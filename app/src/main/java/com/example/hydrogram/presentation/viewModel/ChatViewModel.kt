@@ -196,6 +196,60 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    fun sendListOfImages(
+        senderId: String,
+        chatId: String,
+        imagesUri: List<Uri>,
+        replyData: ReplyData? = null,
+        targetUserId: String,
+        senderName: String,
+        senderAvatar: String,
+    ) {
+        if (_isSending.value) {
+            return
+        }
+        Log.d("ChatVM", "sent image message called")
+        viewModelScope.launch {
+            _isSending.value = true
+            try {
+
+                val imageBytes = mutableListOf<ByteArray>()
+                val types = mutableListOf<String>()
+
+                imagesUri.forEach { uri ->
+                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw Exception("Не удалось прочитать файл: $uri")
+                    imageBytes.add(bytes)
+                    types.add(mime)
+                }
+
+
+                val result = sendMessageUseCase(
+                    senderId = senderId,
+                    chatId = chatId,
+                    messageType = "image",
+                    imagesBytes = imageBytes,
+                    types = types,
+                    replyData = replyData,
+                    targetUserId = targetUserId,
+                    senderName = senderName,
+                    senderAvatar = senderAvatar,
+                )
+                _isSending.value = false
+                Log.d("ChatVM", "sent image message result: $result")
+                result
+                    .onSuccess { _isSuccess.value = true }
+                    .onFailure { _errorMessage.value = it.localizedMessage ?: "Ошибка отправки" }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _errorMessage.value = "Не удалось обработать выбранное изображение"
+            } finally {
+                _isSending.value = false
+            }
+        }
+    }
+
     fun sendCircleVideo(
         senderId: String,
         chatId: String,
