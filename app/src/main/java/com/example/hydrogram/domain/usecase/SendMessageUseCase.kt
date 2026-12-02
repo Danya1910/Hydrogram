@@ -13,6 +13,9 @@ import com.example.hydrogram.domain.repository.NotificationRepository
 import com.example.hydrogram.domain.repository.StorageRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -37,6 +40,7 @@ class SendMessageUseCase @Inject constructor(
         messageType: String,
         imageBytes: ByteArray? = null,
         imagesBytes: List<ByteArray>? = null,
+        types: List<String>? = null,
         type: String? = null,
         replyData: ReplyData? = null,
         targetUserId: String,
@@ -79,16 +83,21 @@ class SendMessageUseCase @Inject constructor(
 
                 "image" -> {
 
-                    val imageUrls = mutableListOf<String>()
+                    val bytes = imagesBytes.orEmpty()
 
-                    imagesBytes?.forEach { bytes ->
-                        val url = storageRepository.uploadImageMessage(
-                            imageBytes = bytes,
-                            type = type ?: "",
-                            userId = senderId,
-                            chatId = chatId,
-                        )
-                        if(url != null) imageUrls.add(url)
+                    val urls = coroutineScope {
+                        bytes.mapIndexed { index, byteArray ->
+                            async {
+                                runCatching {
+                                    storageRepository.uploadImageMessage(
+                                        imageBytes = byteArray,
+                                        type = types?.getOrNull(index) ?: "image/jpeg",
+                                        userId = senderId,
+                                        chatId = chatId,
+                                    )
+                                }.getOrNull()
+                            }
+                        }.awaitAll().filterNotNull()
                     }
 
                     val imageUrl = imageBytes?.let {
@@ -105,7 +114,7 @@ class SendMessageUseCase @Inject constructor(
                             senderId = senderId,
                             status = "sent",
                             timestamp = System.currentTimeMillis(),
-                            images = imageUrls,
+                            images = urls,
                             replyData = replyData,
                         )
                     } else {
