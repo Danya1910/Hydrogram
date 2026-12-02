@@ -15,6 +15,7 @@ data class MessageDto(
     val text: String? = null,
     val stickerPath: String? = null,
     val image: String? = null,
+    val images: List<String>? = emptyList(),
     val audioUrl: String? = "",
     val videoUrl: String? = "",
     val durationSeconds: Int? = 0,
