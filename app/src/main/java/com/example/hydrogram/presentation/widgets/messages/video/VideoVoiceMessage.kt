@@ -183,7 +183,10 @@ fun CircleVideoMessage(
             }
     ) {
         val maxBubbleWidth = maxWidth * 0.85f
-        Column {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
+        ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
