@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import androidx.compose.runtime.structuralEqualityPolicy
 import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.model.ReplyData
 import com.example.hydrogram.domain.repository.ChatRepository
@@ -35,6 +36,7 @@ class SendMessageUseCase @Inject constructor(
         videoDuration: Int? = 0,
         messageType: String,
         imageBytes: ByteArray? = null,
+        imagesBytes: List<ByteArray>? = null,
         type: String? = null,
         replyData: ReplyData? = null,
         targetUserId: String,
@@ -76,6 +78,19 @@ class SendMessageUseCase @Inject constructor(
                 }
 
                 "image" -> {
+
+                    val imageUrls = mutableListOf<String>()
+
+                    imagesBytes?.forEach { bytes ->
+                        val url = storageRepository.uploadImageMessage(
+                            imageBytes = bytes,
+                            type = type ?: "",
+                            userId = senderId,
+                            chatId = chatId,
+                        )
+                        if(url != null) imageUrls.add(url)
+                    }
+
                     val imageUrl = imageBytes?.let {
                         storageRepository.uploadImageMessage(
                             imageBytes = it,
@@ -85,13 +100,23 @@ class SendMessageUseCase @Inject constructor(
                         )
                     }
 
-                    Message.Image(
-                        senderId = senderId,
-                        status = "sent",
-                        timestamp = System.currentTimeMillis(),
-                        image = imageUrl,
-                        replyData = replyData,
-                    )
+                    if(imageUrl.isNullOrBlank()) {
+                        Message.Image(
+                            senderId = senderId,
+                            status = "sent",
+                            timestamp = System.currentTimeMillis(),
+                            images = imageUrls,
+                            replyData = replyData,
+                        )
+                    } else {
+                        Message.Image(
+                            senderId = senderId,
+                            status = "sent",
+                            timestamp = System.currentTimeMillis(),
+                            image = imageUrl,
+                            replyData = replyData,
+                        )
+                    }
                 }
 
                 "circleVideo" ->  {
