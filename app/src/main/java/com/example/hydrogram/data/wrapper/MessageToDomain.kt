@@ -39,6 +39,7 @@ fun MessageDto.toDomain(): Message {
             replyData = replyData,
             isEdited = isEdited,
             image = image,
+            images = images,
         )
         "voice" -> Message.Voice(
             messageId = messageId,
