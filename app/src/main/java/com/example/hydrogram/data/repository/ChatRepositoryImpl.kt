@@ -98,6 +98,7 @@ class ChatRepositoryImpl @Inject constructor(
                         reactions = null,
                         replyData = message.replyData,
                         image = message.image,
+                        images = message.images,
                     )
                 }
 
