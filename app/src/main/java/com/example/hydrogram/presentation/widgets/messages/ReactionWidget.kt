@@ -75,7 +75,7 @@ fun ReactionWidget(
                 ) {
                     if (penpalAvatar != null) {
                         AsyncImage(
-                            model = mineAvatar,
+                            model = penpalAvatar,
                             contentDescription = null,
                             modifier = Modifier.size(25.dp).clip(CircleShape),
                             contentScale = ContentScale.Crop,
