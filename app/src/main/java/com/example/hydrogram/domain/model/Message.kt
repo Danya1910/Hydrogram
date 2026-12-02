@@ -44,6 +44,7 @@ sealed interface Message {
         override val replyData: ReplyData? = null,
         override val isEdited: Boolean = false,
         val image: String? = "",
+        val images: List<String>? = emptyList(),
     ) : Message
 
     data class Voice(
