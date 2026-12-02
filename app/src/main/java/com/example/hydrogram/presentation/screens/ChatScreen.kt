@@ -544,8 +544,6 @@ private fun Content(
     }
 
 
-
-
     val voicePlayer = remember { ExoPlayer.Builder(context).build() }
     val videoPlayer = remember { ExoPlayer.Builder(context).build() }
 
@@ -710,13 +708,13 @@ private fun Content(
     }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris: List<Uri> ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
 
         if (currentEditingMessage != null) {
             val imageData = try {
-                convertImageToOptimizedBase64(context, uri)
+                convertImageToOptimizedBase64(context, uris.first())
             } catch (e: Exception) {
                 Toast.makeText(context, "Ошибка обработки изображения", Toast.LENGTH_SHORT).show()
                 return@rememberLauncherForActivityResult
@@ -734,24 +732,49 @@ private fun Content(
 
         val reply = currentMessageAnswer
         if (reply == null) {
-            chatViewModel.sendImage(
-                senderId = mineId,
-                chatId = chatId,
-                imageUri = uri,
-                targetUserId = penpalData?.uid ?: "",
-                senderName = mineName,
-                senderAvatar = mineData?.avatarUrl ?: "",
-            )
+            if (uris.size == 1) {
+                chatViewModel.sendImage(
+                    senderId = mineId,
+                    chatId = chatId,
+                    imageUri = uris.first(),
+                    targetUserId = penpalData?.uid ?: "",
+                    senderName = mineName,
+                    senderAvatar = mineData?.avatarUrl ?: "",
+                )
+            } else {
+                chatViewModel.sendListOfImages(
+                    senderId = mineId,
+                    chatId = chatId,
+                    imagesUri = uris,
+                    targetUserId = penpalData?.uid ?: "",
+                    senderName = mineName,
+                    senderAvatar = mineData?.avatarUrl ?: "",
+                )
+            }
+
         } else {
-            chatViewModel.sendImage(
-                senderId = mineId,
-                chatId = chatId,
-                imageUri = uri,
-                replyData = reply.toReplyData(),
-                targetUserId = penpalData?.uid ?: "",
-                senderName = mineName,
-                senderAvatar = mineData?.avatarUrl ?: "",
-            )
+            if (uris.size == 1) {
+
+                chatViewModel.sendImage(
+                    senderId = mineId,
+                    chatId = chatId,
+                    imageUri = uris.first(),
+                    replyData = reply.toReplyData(),
+                    targetUserId = penpalData?.uid ?: "",
+                    senderName = mineName,
+                    senderAvatar = mineData?.avatarUrl ?: "",
+                )
+            } else {
+                chatViewModel.sendListOfImages(
+                    senderId = mineId,
+                    chatId = chatId,
+                    imagesUri = uris,
+                    replyData = reply.toReplyData(),
+                    targetUserId = penpalData?.uid ?: "",
+                    senderName = mineName,
+                    senderAvatar = mineData?.avatarUrl ?: "",
+                )
+            }
         }
     }
 
@@ -1117,7 +1140,9 @@ private fun Content(
                     },
                     onAttachClick = {
                         photoPickerLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
                         )
                     },
                     onStickerClick = { isStickerWidgetVisible = !isStickerWidgetVisible },
