@@ -4,16 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.text.format.DateFormat
 import android.util.Log
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Color
@@ -76,8 +69,6 @@ import com.example.hydrogram.domain.model.ReplyData
 import com.example.hydrogram.presentation.screens.PlaceholderContent
 import com.example.hydrogram.presentation.screens.decodeBase64Image
 import com.example.hydrogram.presentation.util.ReactionsBlock
-import com.example.hydrogram.presentation.widgets.messages.ReactionWidget
-import com.example.hydrogram.presentation.widgets.messages.text.MessageReactions
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.LightGreen
@@ -1339,168 +1330,228 @@ fun ImageCollage(
             },
         contentAlignment = Alignment.CenterEnd
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.8f)
-                .aspectRatio(containerAspectRatio)
-                .clip(
-                    shape = RoundedCornerShape(cornerRadius)
-                )
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.animateContentSize(
+                animationSpec = tween(200, easing = FastOutSlowInEasing)
+            )
         ) {
-            when (message.images?.size) {
-                2 -> {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing)
-                    ) {
-                        CollageImage(
-                            url = images[0],
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                        CollageImage(
-                            url = images[1],
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.8f)
+                    .aspectRatio(containerAspectRatio)
+                    .clip(
+                        shape = RoundedCornerShape(cornerRadius)
+                    )
+                    .combinedClickable(
+                        onClick = {
+                            setCurrentFullSizeImage(
+                                message.image,
+                                senderName,
+                                message.timestamp
+                            )
+                        },
+                        onDoubleClick = {
+                            onDoubleClick(
+                                message.reactions?.get(mineId) != null
+                            )
+                        },
+                        onLongClick = {
+                            onLongClick(false)
+                        }
+                    )
+            ) {
+                when (message.images?.size) {
+                    2 -> {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            CollageImage(
+                                url = images[0],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            CollageImage(
+                                url = images[1],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
                     }
-                }
 
-                3 -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing)
-                    ) {
-                        CollageImage(
-                            url = images[0],
+                    3 -> {
+                        Row(
                             modifier = Modifier
-                                .weight(1.5f)
-                                .fillMaxHeight()
-                        )
+                                .fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            CollageImage(
+                                url = images[0],
+                                modifier = Modifier
+                                    .weight(1.5f)
+                                    .fillMaxHeight()
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(spacing)
+                            ) {
+                                CollageImage(
+                                    url = images[1],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                CollageImage(
+                                    url = images[2],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                        }
+                    }
+
+                    4 -> {
                         Column(
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(spacing)
                         ) {
-                            CollageImage(
-                                url = images[1],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                            CollageImage(
-                                url = images[2],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
+                            Row(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing)
+                            ) {
+                                CollageImage(
+                                    url = images[0],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                CollageImage(
+                                    url = images[1],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing)
+                            ) {
+                                CollageImage(
+                                    url = images[2],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                CollageImage(
+                                    url = images[3],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                        }
+                    }
+
+                    5 -> {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(spacing)
+                            ) {
+                                CollageImage(
+                                    url = images[0],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                CollageImage(
+                                    url = images[1],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(spacing)
+                            ) {
+                                CollageImage(
+                                    url = images[2],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                CollageImage(
+                                    url = images[3],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                CollageImage(
+                                    url = images[5],
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
                         }
                     }
                 }
-
-                4 -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(spacing)
+                if (isMine) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 7.dp, bottom = 7.dp)
+                            .background(
+                                color = Color.Black.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Row(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing)
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.End,
                         ) {
-                            CollageImage(
-                                url = images[0],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
+                            Text(
+                                text = formattedTime,
+                                fontFamily = SfProText,
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 11.sp,
+                                color = Color.White,
+                                letterSpacing = (-0.08).sp,
                             )
-                            CollageImage(
-                                url = images[1],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing)
-                        ) {
-                            CollageImage(
-                                url = images[2],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                            CollageImage(
-                                url = images[3],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            if (message.status == "read") {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_read_status),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_sent_status),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
                     }
-                }
-
-                5 -> {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(spacing)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(spacing)
-                        ) {
-                            CollageImage(
-                                url = images[0],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 7.dp, bottom = 7.dp)
+                            .background(
+                                color = Color.Black.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(10.dp)
                             )
-                            CollageImage(
-                                url = images[1],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(spacing)
-                        ) {
-                            CollageImage(
-                                url = images[2],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                            CollageImage(
-                                url = images[3],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                            CollageImage(
-                                url = images[5],
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                        }
-                    }
-                }
-            }
-            if(isMine) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 7.dp, bottom = 7.dp)
-                        .background(
-                            color = Color.Black.copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End,
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = formattedTime,
@@ -1508,47 +1559,19 @@ fun ImageCollage(
                             fontWeight = FontWeight.Normal,
                             fontSize = 11.sp,
                             color = Color.White,
-                            letterSpacing = (-0.08).sp,
+                            letterSpacing = (-0.08).sp
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        if (message.status == "read") {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_read_status),
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sent_status),
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
                     }
                 }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 7.dp, bottom = 7.dp)
-                        .background(
-                            color = Color.Black.copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = formattedTime,
-                        fontFamily = SfProText,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 11.sp,
-                        color = Color.White,
-                        letterSpacing = (-0.08).sp
-                    )
-                }
             }
+            ReactionsBlock(
+                message = message,
+                mineId = mineId,
+                mineAvatar = mineAvatar,
+                penpalAvatar = penpalAvatar,
+                onReactionClick = onReactionClick,
+                mineColors = Color(0xFF40C13B) to Green,
+            )
         }
     }
 
