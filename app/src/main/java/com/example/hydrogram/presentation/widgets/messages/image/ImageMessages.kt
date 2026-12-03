@@ -1,6 +1,7 @@
 package com.example.hydrogram.presentation.widgets.messages.image
 
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
@@ -1287,6 +1288,14 @@ fun ImageCollage(
 
     val images = message.images
 
+    val containerAspectRatio = when (images?.size) {
+        2 -> 16f / 9f   // 2 фото в ряд — шире
+        3 -> 1f         // треугольник — квадрат
+        4 -> 1f         // 2x2 — квадрат
+        5 -> 1f         // 2+3 — квадрат
+        else -> 1f
+    }
+
     val formattedTime = DateFormat.format(
         "HH:mm", Date(message.timestamp)
     ).toString()
@@ -1333,7 +1342,7 @@ fun ImageCollage(
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.8f)
-                .aspectRatio(1f)
+                .aspectRatio(containerAspectRatio)
                 .clip(
                     shape = RoundedCornerShape(cornerRadius)
                 )
@@ -1543,13 +1552,27 @@ private fun CollageImage(
     url: String,
     modifier: Modifier,
 ) {
+
+    var imageAspect by remember { mutableFloatStateOf(1f) }
+
     AsyncImage(
         model = url,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier
+            .aspectRatio(imageAspect)
             .clickable{
                 //доделать
+            },
+        onSuccess = { state ->
+            val drawable = state.result.drawable
+
+            if (drawable is BitmapDrawable) {
+                val width = drawable.bitmap.width
+                val height = drawable.bitmap.height
+                imageAspect = width.toFloat() / height.toFloat()
             }
+        }
+
     )
 }
