@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1278,21 +1279,260 @@ fun ImageCollage(
     penpalAvatar: String,
     senderName: String,
     setCurrentFullSizeImage: (String?, String?, Long?) -> Unit,
+    isMine: Boolean,
 ) {
 
     val spacing = 1.dp
     val cornerRadius = 18.dp
 
+    val images = message.images
+
+    val formattedTime = DateFormat.format(
+        "HH:mm", Date(message.timestamp)
+    ).toString()
+
+    var dragAmount by remember { mutableFloatStateOf(0f) }
+    val haptic = LocalHapticFeedback.current
+    var isHapticTriggered by remember { mutableStateOf(false) }
+
+
     Box(
         modifier = Modifier
-            .fillMaxWidth(0.8f)
-            .aspectRatio(1f)
-            .clip(
-                shape = RoundedCornerShape(cornerRadius)
-            )
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (dragAmount < -150f) {
+                            onReply(message)
+                        }
+                        dragAmount = 0f
+                        isHapticTriggered = false
+                    },
+                    onDragCancel = {
+                        dragAmount = 0f
+                        isHapticTriggered = false
+                    },
+                    onHorizontalDrag = { change, dragAmountPx ->
+                        change.consume()
+
+                        val newOffset = (dragAmount + dragAmountPx).coerceIn(-200f, 0f)
+                        dragAmount = newOffset
+
+                        if (newOffset < -150f && !isHapticTriggered) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            isHapticTriggered = true
+                        } else if (newOffset > -150f && isHapticTriggered) {
+                            isHapticTriggered = false
+                        }
+                    }
+                )
+            },
+        contentAlignment = Alignment.CenterEnd
     ) {
-        when(message.images?.size) {
-            1 -> {}
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.8f)
+                .aspectRatio(1f)
+                .clip(
+                    shape = RoundedCornerShape(cornerRadius)
+                )
+        ) {
+            when (message.images?.size) {
+                2 -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(spacing)
+                    ) {
+                        CollageImage(
+                            url = images[0],
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        CollageImage(
+                            url = images[1],
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                }
+
+                3 -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(spacing)
+                    ) {
+                        CollageImage(
+                            url = images[0],
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            CollageImage(
+                                url = images[1],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            CollageImage(
+                                url = images[2],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    }
+                }
+
+                4 -> {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(spacing)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            CollageImage(
+                                url = images[0],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            CollageImage(
+                                url = images[1],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            CollageImage(
+                                url = images[2],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            CollageImage(
+                                url = images[3],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    }
+                }
+
+                5 -> {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(spacing)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            CollageImage(
+                                url = images[0],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            CollageImage(
+                                url = images[1],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(spacing)
+                        ) {
+                            CollageImage(
+                                url = images[2],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            CollageImage(
+                                url = images[3],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            CollageImage(
+                                url = images[5],
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    }
+                }
+            }
+            if(isMine) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 7.dp, bottom = 7.dp)
+                        .background(
+                            color = Color.Black.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        Text(
+                            text = formattedTime,
+                            fontFamily = SfProText,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 11.sp,
+                            color = Color.White,
+                            letterSpacing = (-0.08).sp,
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        if (message.status == "read") {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_read_status),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sent_status),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 7.dp, bottom = 7.dp)
+                        .background(
+                            color = Color.Black.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = formattedTime,
+                        fontFamily = SfProText,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 11.sp,
+                        color = Color.White,
+                        letterSpacing = (-0.08).sp
+                    )
+                }
+            }
         }
     }
 
