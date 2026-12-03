@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1295,6 +1296,11 @@ fun ImageCollage(
     val haptic = LocalHapticFeedback.current
     var isHapticTriggered by remember { mutableStateOf(false) }
 
+    val animatedOffset by animateFloatAsState(
+        targetValue = if (dragAmount == 0f) 0f else dragAmount,
+        label = "SwipeOffset"
+    )
+
 
     Box(
         modifier = Modifier
@@ -1330,11 +1336,14 @@ fun ImageCollage(
             },
         contentAlignment = Alignment.CenterEnd
     ) {
+
         Column(
             horizontalAlignment = Alignment.End,
-            modifier = Modifier.animateContentSize(
-                animationSpec = tween(200, easing = FastOutSlowInEasing)
-            )
+            modifier = Modifier
+                .offset { IntOffset(animatedOffset.roundToInt(), 0) }
+                .animateContentSize(
+                    animationSpec = tween(200, easing = FastOutSlowInEasing)
+                )
         ) {
             Box(
                 modifier = Modifier
@@ -1352,11 +1361,13 @@ fun ImageCollage(
                             )
                         },
                         onDoubleClick = {
+                            Log.d("Image", "double click")
                             onDoubleClick(
                                 message.reactions?.get(mineId) != null
                             )
                         },
                         onLongClick = {
+                            Log.d("Image", "long click")
                             onLongClick(false)
                         }
                     )
@@ -1371,13 +1382,15 @@ fun ImageCollage(
                                 url = images[0],
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxHeight()
+                                    .fillMaxHeight(),
+                                onClick = {},
                             )
                             CollageImage(
                                 url = images[1],
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxHeight()
+                                    .fillMaxHeight(),
+                                onClick = {},
                             )
                         }
                     }
@@ -1392,7 +1405,8 @@ fun ImageCollage(
                                 url = images[0],
                                 modifier = Modifier
                                     .weight(1.5f)
-                                    .fillMaxHeight()
+                                    .fillMaxHeight(),
+                                onClick = {},
                             )
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -1402,13 +1416,15 @@ fun ImageCollage(
                                     url = images[1],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                                 CollageImage(
                                     url = images[2],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                             }
                         }
@@ -1427,13 +1443,15 @@ fun ImageCollage(
                                     url = images[0],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                                 CollageImage(
                                     url = images[1],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                             }
                             Row(
@@ -1444,13 +1462,15 @@ fun ImageCollage(
                                     url = images[2],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                                 CollageImage(
                                     url = images[3],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                             }
                         }
@@ -1467,13 +1487,15 @@ fun ImageCollage(
                                     url = images[0],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                                 CollageImage(
                                     url = images[1],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                             }
                             Row(
@@ -1483,19 +1505,22 @@ fun ImageCollage(
                                     url = images[2],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                                 CollageImage(
                                     url = images[3],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                                 CollageImage(
                                     url = images[5],
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxHeight(),
+                                    onClick = {},
                                 )
                             }
                         }
@@ -1581,6 +1606,7 @@ fun ImageCollage(
 private fun CollageImage(
     url: String,
     modifier: Modifier,
+    onClick: () -> Unit,
 ) {
 
     var imageAspect by remember { mutableFloatStateOf(1f) }
@@ -1590,10 +1616,7 @@ private fun CollageImage(
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier
-            .fillMaxSize()
-            .clickable{
-                //доделать
-            },
+            .fillMaxSize(),
         onSuccess = { state ->
             val drawable = state.result.drawable
 
