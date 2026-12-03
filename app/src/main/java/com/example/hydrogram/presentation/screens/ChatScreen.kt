@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Popup
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -137,6 +138,7 @@ import com.example.hydrogram.presentation.widgets.ChatInputField
 import com.example.hydrogram.presentation.widgets.MessageActionMenu
 import com.example.hydrogram.presentation.widgets.TopChatBar
 import com.example.hydrogram.presentation.widgets.VideoMessageRecorder
+import com.example.hydrogram.presentation.widgets.messages.image.ImageCollage
 import com.example.hydrogram.presentation.widgets.messages.image.MineImageMessage
 import com.example.hydrogram.presentation.widgets.messages.image.MineReplyImageMessage
 import com.example.hydrogram.presentation.widgets.messages.image.PenpalImageMessage
@@ -1000,7 +1002,7 @@ private fun Content(
             contentAlignment = Alignment.Center
         ) {
             val isVideoUIOpen = isVideoRecording && !isCancelVideo
-            androidx.compose.ui.viewinterop.AndroidView(
+            AndroidView(
                 factory = { cameraHolder.previewView },
                 modifier = if (isVideoUIOpen) {
                     Modifier
@@ -1467,41 +1469,85 @@ private fun MessageItem(
                 else -> {
                     val image = message as Message.Image
                     if (image.replyData == null) {
-                        MineImageMessage(
-                            message = image,
-                            onReply = { onAnswer(it) },
-                            onDoubleClick = callbacks.onDoubleClick,
-                            onLongClick = callbacks.onLongClick,
-                            onReactionClick = callbacks.onReactionClick,
-                            mineId = mineId,
-                            mineAvatar = messageData.mineAvatar,
-                            penpalAvatar = messageData.penpalAvatar,
-                            senderName = mineName,
-                            setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
-                                setCurrentFullSizeImage(
-                                    url, senderName, messageTimestamp
-                                )
-                            },
-                        )
+                        if (image.image?.isEmpty() == false) {
+                            MineImageMessage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = mineName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                            )
+                        } else {
+                            ImageCollage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = mineName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                                isMine = true,
+                                replyName = "", // доделать
+                                onReplyMessageClick = {}, // доделать
+                            )
+                        }
                     } else {
-                        MineReplyImageMessage(
-                            message = image,
-                            onReply = { onAnswer(it) },
-                            replyName = messageData.replyName,
-                            onReplyMessageClick = { onScrollToMessage(it) },
-                            onDoubleClick = callbacks.onDoubleClick,
-                            onLongClick = callbacks.onLongClick,
-                            onReactionClick = callbacks.onReactionClick,
-                            mineId = mineId,
-                            mineAvatar = messageData.mineAvatar,
-                            penpalAvatar = messageData.penpalAvatar,
-                            senderName = mineName,
-                            setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
-                                setCurrentFullSizeImage(
-                                    url, senderName, messageTimestamp
-                                )
-                            },
-                        )
+                        if (image.image?.isEmpty() == false) {
+                            MineReplyImageMessage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                replyName = messageData.replyName,
+                                onReplyMessageClick = { onScrollToMessage(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = mineName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                            )
+                        } else {
+                            ImageCollage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                replyName = messageData.replyName,
+                                onReplyMessageClick = { onScrollToMessage(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = mineName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                                isMine = true,
+                            )
+                        }
                     }
                 }
             }
@@ -1600,41 +1646,86 @@ private fun MessageItem(
                 else -> {
                     val image = message as Message.Image
                     if (image.replyData == null) {
-                        PenpalImageMessage(
-                            message = image,
-                            onReply = { onAnswer(it) },
-                            onDoubleClick = callbacks.onDoubleClick,
-                            onLongClick = callbacks.onLongClick,
-                            onReactionClick = callbacks.onReactionClick,
-                            mineId = mineId,
-                            mineAvatar = messageData.mineAvatar,
-                            penpalAvatar = messageData.penpalAvatar,
-                            senderName = penpalName,
-                            setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
-                                setCurrentFullSizeImage(
-                                    url, senderName, messageTimestamp
-                                )
-                            },
-                        )
+                        if (image.image?.isEmpty() == false) {
+                            PenpalImageMessage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = penpalName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                            )
+                        } else {
+                            ImageCollage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = penpalName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                                replyName = "",
+                                onReplyMessageClick = {},
+                                isMine = false,
+                            )
+                        }
                     } else {
-                        PenpalReplyImageMessage(
-                            message = image,
-                            onReply = { onAnswer(it) },
-                            replyName = messageData.replyName,
-                            onReplyMessageClick = { onScrollToMessage(it) },
-                            onDoubleClick = callbacks.onDoubleClick,
-                            onLongClick = callbacks.onLongClick,
-                            onReactionClick = callbacks.onReactionClick,
-                            mineId = mineId,
-                            mineAvatar = messageData.mineAvatar,
-                            penpalAvatar = messageData.penpalAvatar,
-                            senderName = penpalName,
-                            setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
-                                setCurrentFullSizeImage(
-                                    url, senderName, messageTimestamp
-                                )
-                            },
-                        )
+                        if (image.image?.isEmpty() == false) {
+
+                            PenpalReplyImageMessage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                replyName = messageData.replyName,
+                                onReplyMessageClick = { onScrollToMessage(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = penpalName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                            )
+                        } else {
+                            ImageCollage(
+                                message = image,
+                                onReply = { onAnswer(it) },
+                                onDoubleClick = callbacks.onDoubleClick,
+                                onLongClick = callbacks.onLongClick,
+                                onReactionClick = callbacks.onReactionClick,
+                                mineId = mineId,
+                                mineAvatar = messageData.mineAvatar,
+                                penpalAvatar = messageData.penpalAvatar,
+                                senderName = penpalName,
+                                setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage(
+                                        url, senderName, messageTimestamp
+                                    )
+                                },
+                                replyName = "",
+                                onReplyMessageClick = {},
+                                isMine = false,
+                            )
+                        }
                     }
                 }
             }
