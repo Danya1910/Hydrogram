@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Color
@@ -1260,4 +1262,54 @@ private fun ReplyImagePreview(content: String?) {
             )
         }
     }
+}
+
+@Composable
+fun ImageCollage(
+    message: Message.Image,
+    onReply: (Message.Image) -> Unit,
+    replyName: String,
+    onReplyMessageClick: (String) -> Unit,
+    onDoubleClick: (Boolean) -> Unit,
+    onLongClick: (Boolean) -> Unit,
+    onReactionClick: () -> Unit,
+    mineId: String,
+    mineAvatar: String,
+    penpalAvatar: String,
+    senderName: String,
+    setCurrentFullSizeImage: (String?, String?, Long?) -> Unit,
+) {
+
+    val spacing = 1.dp
+    val cornerRadius = 18.dp
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth(0.8f)
+            .aspectRatio(1f)
+            .clip(
+                shape = RoundedCornerShape(cornerRadius)
+            )
+    ) {
+        when(message.images?.size) {
+            1 -> {}
+        }
+    }
+
+}
+
+@Composable
+private fun CollageImage(
+    url: String,
+    modifier: Modifier,
+) {
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .clickable{
+                //доделать
+            }
+    )
 }
