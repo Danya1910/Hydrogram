@@ -12,8 +12,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1352,25 +1355,6 @@ fun ImageCollage(
                     .clip(
                         shape = RoundedCornerShape(cornerRadius)
                     )
-                    .combinedClickable(
-                        onClick = {
-                            setCurrentFullSizeImage(
-                                message.image,
-                                senderName,
-                                message.timestamp
-                            )
-                        },
-                        onDoubleClick = {
-                            Log.d("Image", "double click")
-                            onDoubleClick(
-                                message.reactions?.get(mineId) != null
-                            )
-                        },
-                        onLongClick = {
-                            Log.d("Image", "long click")
-                            onLongClick(false)
-                        }
-                    )
             ) {
                 when (message.images?.size) {
                     2 -> {
@@ -1383,14 +1367,46 @@ fun ImageCollage(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(),
-                                onClick = {},
+                                onImageClick = {
+                                    setCurrentFullSizeImage(
+                                        images[0],
+                                        senderName,
+                                        message.timestamp
+                                    )
+                                },
+                                onDoubleClick = {
+                                    Log.d("Image", "double click")
+                                    onDoubleClick(
+                                        message.reactions?.get(mineId) != null
+                                    )
+                                },
+                                onLongClick = {
+                                    Log.d("Image", "long click")
+                                    onLongClick(false)
+                                },
                             )
                             CollageImage(
                                 url = images[1],
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(),
-                                onClick = {},
+                                onImageClick = {
+                                    setCurrentFullSizeImage(
+                                        images[1],
+                                        senderName,
+                                        message.timestamp
+                                    )
+                                },
+                                onDoubleClick = {
+                                    Log.d("Image", "double click")
+                                    onDoubleClick(
+                                        message.reactions?.get(mineId) != null
+                                    )
+                                },
+                                onLongClick = {
+                                    Log.d("Image", "long click")
+                                    onLongClick(false)
+                                },
                             )
                         }
                     }
@@ -1406,10 +1422,28 @@ fun ImageCollage(
                                 modifier = Modifier
                                     .weight(1.5f)
                                     .fillMaxHeight(),
-                                onClick = {},
+                                onImageClick = {
+                                    setCurrentFullSizeImage(
+                                        images[0],
+                                        senderName,
+                                        message.timestamp
+                                    )
+                                },
+                                onDoubleClick = {
+                                    Log.d("Image", "double click")
+                                    onDoubleClick(
+                                        message.reactions?.get(mineId) != null
+                                    )
+                                },
+                                onLongClick = {
+                                    Log.d("Image", "long click")
+                                    onLongClick(false)
+                                },
                             )
                             Column(
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
                                 verticalArrangement = Arrangement.spacedBy(spacing)
                             ) {
                                 CollageImage(
@@ -1417,14 +1451,46 @@ fun ImageCollage(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[1],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                                 CollageImage(
                                     url = images[2],
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[2],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                             }
                         }
@@ -1436,7 +1502,9 @@ fun ImageCollage(
                             verticalArrangement = Arrangement.spacedBy(spacing)
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(spacing)
                             ) {
                                 CollageImage(
@@ -1444,18 +1512,52 @@ fun ImageCollage(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[0],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                                 CollageImage(
                                     url = images[1],
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[1],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                             }
                             Row(
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(spacing)
                             ) {
                                 CollageImage(
@@ -1463,14 +1565,46 @@ fun ImageCollage(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[2],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                                 CollageImage(
                                     url = images[3],
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[3],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                             }
                         }
@@ -1488,14 +1622,46 @@ fun ImageCollage(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[0],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                                 CollageImage(
                                     url = images[1],
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[1],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                             }
                             Row(
@@ -1506,21 +1672,69 @@ fun ImageCollage(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[2],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                                 CollageImage(
                                     url = images[3],
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[3],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                                 CollageImage(
-                                    url = images[5],
+                                    url = images[4],
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
-                                    onClick = {},
+                                    onImageClick = {
+                                        setCurrentFullSizeImage(
+                                            images[4],
+                                            senderName,
+                                            message.timestamp
+                                        )
+                                    },
+                                    onDoubleClick = {
+                                        Log.d("Image", "double click")
+                                        onDoubleClick(
+                                            message.reactions?.get(mineId) != null
+                                        )
+                                    },
+                                    onLongClick = {
+                                        Log.d("Image", "long click")
+                                        onLongClick(false)
+                                    },
                                 )
                             }
                         }
@@ -1606,7 +1820,9 @@ fun ImageCollage(
 private fun CollageImage(
     url: String,
     modifier: Modifier,
-    onClick: () -> Unit,
+    onImageClick: () -> Unit,
+    onDoubleClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
 
     var imageAspect by remember { mutableFloatStateOf(1f) }
@@ -1616,7 +1832,16 @@ private fun CollageImage(
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .combinedClickable(
+                onClick = { onImageClick() },
+                onDoubleClick = {
+                    onDoubleClick()
+                },
+                onLongClick = {
+                    onLongClick()
+                }
+            ),
         onSuccess = { state ->
             val drawable = state.result.drawable
 
