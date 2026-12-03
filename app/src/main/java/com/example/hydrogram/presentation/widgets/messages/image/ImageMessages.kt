@@ -1289,7 +1289,7 @@ fun ImageCollage(
     val images = message.images
 
     val containerAspectRatio = when (images?.size) {
-        2 -> 16f / 9f   // 2 фото в ряд — шире
+        2 -> 1.5f    // 2 фото в ряд — шире
         3 -> 1f         // треугольник — квадрат
         4 -> 1f         // 2x2 — квадрат
         5 -> 1f         // 2+3 — квадрат
@@ -1350,6 +1350,7 @@ fun ImageCollage(
             when (message.images?.size) {
                 2 -> {
                     Row(
+                        modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(spacing)
                     ) {
                         CollageImage(
@@ -1369,15 +1370,18 @@ fun ImageCollage(
 
                 3 -> {
                     Row(
+                        modifier = Modifier
+                            .fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(spacing)
                     ) {
                         CollageImage(
                             url = images[0],
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(1.5f)
                                 .fillMaxHeight()
                         )
                         Column(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                             verticalArrangement = Arrangement.spacedBy(spacing)
                         ) {
                             CollageImage(
@@ -1398,9 +1402,11 @@ fun ImageCollage(
 
                 4 -> {
                     Column(
+                        modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(spacing)
                     ) {
                         Row(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(spacing)
                         ) {
                             CollageImage(
@@ -1417,6 +1423,7 @@ fun ImageCollage(
                             )
                         }
                         Row(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(spacing)
                         ) {
                             CollageImage(
@@ -1560,7 +1567,7 @@ private fun CollageImage(
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier
-            .aspectRatio(imageAspect)
+            .fillMaxSize()
             .clickable{
                 //доделать
             },
