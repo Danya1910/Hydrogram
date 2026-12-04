@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.URLConnection
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,8 +61,7 @@ class StorageRepositoryImpl @Inject constructor(
 
         val extension = type.substringAfter("/", "jpg")
 
-        val timestamp = System.currentTimeMillis()
-        val s3Key = "chats/$chatId/${userId}_$timestamp.$extension"
+        val s3Key = "chats/$chatId/${userId}_${UUID.randomUUID()}.$extension"
 
         val metadata = ObjectMetadata().apply {
             contentType = type
