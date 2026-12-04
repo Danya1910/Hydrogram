@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -83,6 +84,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -463,7 +465,7 @@ fun ChatScreen(
                             },
                             text = liveImageOfImagesText,
                             onMoreClick = {
-                                showMore = true
+                                showMore = !showMore
                             }
                         )
                     }
@@ -492,6 +494,46 @@ fun ChatScreen(
                             alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
                         }
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        AnimatedVisibility(
+                            visible = showMore,
+                            enter = fadeIn(animationSpec = tween(200)) +
+                                    scaleIn(
+                                        initialScale = 0.85f,
+                                        transformOrigin = TransformOrigin(1f, 0f), // правый верх
+                                        animationSpec = tween(200)
+                                    ) +
+                                    slideInVertically(
+                                        initialOffsetY = { -it / 4 },
+                                        animationSpec = tween(200)
+                                    ),
+                            exit = fadeOut(animationSpec = tween(150)) +
+                                    scaleOut(
+                                        targetScale = 0.85f,
+                                        transformOrigin = TransformOrigin(1f, 0f),
+                                        animationSpec = tween(150)
+                                    ) +
+                                    slideOutVertically(
+                                        targetOffsetY = { -it / 4 },
+                                        animationSpec = tween(150)
+                                    ),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(y = 48.dp) // сдвиг вниз, чтобы не перекрывать кнопку
+                        ) {
+                            ImageMore(
+                                onToMessageClick = {
+                                    Log.d("ImageMore", "Click")
+                                    showMore = false
+                                }
+                            )
+                        }
+                    }
                     HorizontalPager(
                         state = pagerState,
                         userScrollEnabled = !isDragging,
@@ -569,6 +611,42 @@ fun ChatScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ImageMore(
+    onToMessageClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(
+                shape = CircleShape
+            )
+            .background(
+                color = LightGrayBackground
+            )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable{
+                    onToMessageClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Text(
+                text = "Показать в чате",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Color.Black,
+            )
         }
     }
 }
