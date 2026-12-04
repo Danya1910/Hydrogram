@@ -501,7 +501,11 @@ fun ChatScreen(
                         val imageData = chatsImages!![page]
                         if (imageData != null) {
 
+                            val offset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                                .absoluteValue
+                                .coerceIn(0f, 1f)
 
+                            val sidePadding = (offset * 24).dp
 
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -513,6 +517,7 @@ fun ChatScreen(
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .padding(horizontal = sidePadding)
                                 )
                             }
                         }
