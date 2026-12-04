@@ -172,6 +172,8 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
+import kotlin.math.abs
+import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 
@@ -200,6 +202,9 @@ fun ChatScreen(
     var showButtonsDuringViewingImages by remember {
         mutableStateOf(true)
     }
+
+    var dragOffsetY by remember { mutableStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
 
     val isGalleryOpen = currentFullSizeImageData != null
 
@@ -404,70 +409,113 @@ fun ChatScreen(
         val liveImageOfImagesText = "$liveImageNumber из $liveTotalCount"
 
 
-
-        Scaffold(
-            containerColor = LightBlack,
-            topBar = {
-                AnimatedVisibility(
-                    visible = showButtonsDuringViewingImages,
-                    enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
-                        initialOffsetY = { -it },
-                        animationSpec = tween(300)
-                    ),
-                    exit = fadeOut(animationSpec = tween(300)) + slideOutVertically(
-                        targetOffsetY = { -it },
-                        animationSpec = tween(300)
-                    ),
-                ) {
-                    FullSizeImageTopBar(
-                        data = activeImageData,
-                        onClose = {
-                            currentFullSizeImageData = null
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { isDragging = true },
+                        onDragEnd = {
+                            isDragging = false
+                            val threshold = size.height * 0.25f
+                            if (abs(dragOffsetY) > threshold) {
+                                currentFullSizeImageData = null
+                            }
+                            dragOffsetY = 0f
                         },
-                        text = liveImageOfImagesText,
+                        onDragCancel = {
+                            isDragging = false
+                            dragOffsetY = 0f
+                        },
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            dragOffsetY += dragAmount
+                        }
+
                     )
                 }
-            },
-            bottomBar = {
-                AnimatedVisibility(
-                    visible = showButtonsDuringViewingImages,
-                    enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = tween(300)
-                    ),
-                    exit = fadeOut(animationSpec = tween(300)) + slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = tween(300)
-                    ),
-                ) {
-                    FullSizeImageBottomBar()
+                .graphicsLayer{
+                    alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
                 }
-            }
-        ) { paddingValues ->
-            HorizontalPager(
-                state = pagerState,
-                beyondViewportPageCount = 1,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
+        ) {
+            Scaffold(
+                containerColor = LightBlack,
+                topBar = {
+                    AnimatedVisibility(
+                        visible = showButtonsDuringViewingImages,
+                        enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
+                            initialOffsetY = { -it },
+                            animationSpec = tween(300)
+                        ),
+                        exit = fadeOut(animationSpec = tween(300)) + slideOutVertically(
+                            targetOffsetY = { -it },
+                            animationSpec = tween(300)
+                        ),
                     ) {
-                        showButtonsDuringViewingImages = !showButtonsDuringViewingImages
-                    }
-            ) { page ->
-                val imageData = chatsImages!![page]
-                if (imageData != null) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AsyncImage(
-                            model = imageData.imageUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth()
+                        FullSizeImageTopBar(
+                            data = activeImageData,
+                            onClose = {
+                                currentFullSizeImageData = null
+                            },
+                            text = liveImageOfImagesText,
                         )
+                    }
+                },
+                bottomBar = {
+                    AnimatedVisibility(
+                        visible = showButtonsDuringViewingImages,
+                        enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
+                            initialOffsetY = { it },
+                            animationSpec = tween(300)
+                        ),
+                        exit = fadeOut(animationSpec = tween(300)) + slideOutVertically(
+                            targetOffsetY = { it },
+                            animationSpec = tween(300)
+                        ),
+                    ) {
+                        FullSizeImageBottomBar()
+                    }
+                }
+            ) { paddingValues ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer{
+                            translationY = dragOffsetY
+                            alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
+                        }
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        userScrollEnabled = !isDragging,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                showButtonsDuringViewingImages = !showButtonsDuringViewingImages
+                            }
+                    ) { page ->
+                        val imageData = chatsImages!![page]
+                        if (imageData != null) {
+
+
+
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = imageData.imageUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                )
+                            }
+                        }
                     }
                 }
             }
