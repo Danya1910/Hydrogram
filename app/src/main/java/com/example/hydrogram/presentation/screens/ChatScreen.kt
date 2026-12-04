@@ -373,11 +373,13 @@ fun ChatScreen(
                                     mineData = mineUser,
                                     penpalData = penpalUser,
                                     hazeState = hazeState,
-                                    setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
+                                    setCurrentFullSizeImage = {
+                                        url, senderName, messageTimestamp, messageId ->
                                         currentFullSizeImageData = FullSizeImageData(
                                             imageUrl = url,
                                             senderName = senderName,
                                             messageTimestamp = messageTimestamp,
+                                            messageId = messageId,
                                         )
                                     },
                                     getAllImages = {
@@ -668,7 +670,7 @@ private fun Content(
     mineData: User?,
     penpalData: User?,
     hazeState: HazeState,
-    setCurrentFullSizeImage: (String?, String?, Long?) -> Unit,
+    setCurrentFullSizeImage: (String?, String?, Long?, String?) -> Unit,
     getAllImages: (List<FullSizeImageData?>?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -855,6 +857,7 @@ private fun Content(
                             imageUrl = url,
                             senderName = senderName,
                             messageTimestamp = message.timestamp,
+                            messageId = message.messageId,
                         )
                     }
                 }
@@ -1110,7 +1113,7 @@ private fun Content(
                                 onScrollToMessage = scrollToMessage,
                                 setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
                                     setCurrentFullSizeImage(
-                                        url, senderName, messageTimestamp
+                                        url, senderName, messageTimestamp, message.messageId
                                     )
                                 }
                             )
@@ -2498,6 +2501,7 @@ data class FullSizeImageData(
     val imageUrl: String?,
     val senderName: String?,
     val messageTimestamp: Long?,
+    val messageId: String?,
 )
 
 data class ContextMenuState(
