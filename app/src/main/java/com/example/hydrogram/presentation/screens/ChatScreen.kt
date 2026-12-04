@@ -398,6 +398,8 @@ fun ChatScreen(
             }.coerceAtLeast(0)
         }
 
+        var showMore by remember { mutableStateOf(false) }
+
 
         val pagerState = rememberPagerState(
             initialPage = startIndex,
@@ -436,7 +438,7 @@ fun ChatScreen(
 
                     )
                 }
-                .graphicsLayer{
+                .graphicsLayer {
                     alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
                 }
         ) {
@@ -460,6 +462,9 @@ fun ChatScreen(
                                 currentFullSizeImageData = null
                             },
                             text = liveImageOfImagesText,
+                            onMoreClick = {
+                                showMore = true
+                            }
                         )
                     }
                 },
@@ -482,7 +487,7 @@ fun ChatScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer{
+                        .graphicsLayer {
                             translationY = dragOffsetY
                             alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
                         }
@@ -497,15 +502,17 @@ fun ChatScreen(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
+                                showMore = false
                                 showButtonsDuringViewingImages = !showButtonsDuringViewingImages
                             }
                     ) { page ->
                         val imageData = chatsImages!![page]
                         if (imageData != null) {
 
-                            val offset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
-                                .absoluteValue
-                                .coerceIn(0f, 1f)
+                            val offset =
+                                ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                                    .absoluteValue
+                                    .coerceIn(0f, 1f)
 
                             val sidePadding = (offset * 24).dp
 
@@ -552,7 +559,7 @@ fun ChatScreen(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
-                            )  {
+                            ) {
                                 if (pagerState.currentPage < pagerState.pageCount - 1 && !pagerState.isScrollInProgress) {
                                     coroutineScope.launch {
                                         pagerState.animateScrollToPage(pagerState.currentPage + 1)
@@ -2151,6 +2158,7 @@ private fun FullSizeImageTopBar(
     data: FullSizeImageData?,
     onClose: () -> Unit,
     text: String,
+    onMoreClick: () -> Unit,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -2196,7 +2204,7 @@ private fun FullSizeImageTopBar(
                     FullSizeImageTopBarButton(
                         icon = R.drawable.ic_ellipsis,
                         onClick = {
-
+                            onMoreClick()
                         },
                     )
                 }
