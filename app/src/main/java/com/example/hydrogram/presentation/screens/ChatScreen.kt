@@ -664,12 +664,22 @@ private fun Content(
         if (messages.isNotEmpty()) {
             val imagesList = messages
                 .filter { it.type == "image" }
-                .map { message ->
-                    FullSizeImageData(
-                        imageUrl = (message as Message.Image).image,
-                        senderName = if (message.senderId == mineId) mineName else penpalName,
-                        messageTimestamp = message.timestamp,
-                    )
+                .flatMap { message ->
+                    val image = message as Message.Image
+                    val senderName = if (message.senderId == mineId) mineName else penpalName
+
+                    val urls: List<String?> = buildList {
+                        if (!image.image.isNullOrEmpty()) add(image.image)
+                        image.images?.forEach { add(it) }
+                    }
+
+                    urls.map { url ->
+                        FullSizeImageData(
+                            imageUrl = url,
+                            senderName = senderName,
+                            messageTimestamp = message.timestamp,
+                        )
+                    }
                 }
             allChatsImages = imagesList
         }
@@ -677,9 +687,7 @@ private fun Content(
 
     LaunchedEffect(allChatsImages) {
         if (allChatsImages?.isNotEmpty() == true) {
-            getAllImages(
-                allChatsImages
-            )
+            getAllImages(allChatsImages)
         }
     }
 
