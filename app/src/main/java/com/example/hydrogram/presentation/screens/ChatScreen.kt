@@ -494,46 +494,6 @@ fun ChatScreen(
                             alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
                         }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        AnimatedVisibility(
-                            visible = showMore,
-                            enter = fadeIn(animationSpec = tween(200)) +
-                                    scaleIn(
-                                        initialScale = 0.85f,
-                                        transformOrigin = TransformOrigin(1f, 0f), // правый верх
-                                        animationSpec = tween(200)
-                                    ) +
-                                    slideInVertically(
-                                        initialOffsetY = { -it / 4 },
-                                        animationSpec = tween(200)
-                                    ),
-                            exit = fadeOut(animationSpec = tween(150)) +
-                                    scaleOut(
-                                        targetScale = 0.85f,
-                                        transformOrigin = TransformOrigin(1f, 0f),
-                                        animationSpec = tween(150)
-                                    ) +
-                                    slideOutVertically(
-                                        targetOffsetY = { -it / 4 },
-                                        animationSpec = tween(150)
-                                    ),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(y = 48.dp) // сдвиг вниз, чтобы не перекрывать кнопку
-                        ) {
-                            ImageMore(
-                                onToMessageClick = {
-                                    Log.d("ImageMore", "Click")
-                                    showMore = false
-                                }
-                            )
-                        }
-                    }
                     HorizontalPager(
                         state = pagerState,
                         userScrollEnabled = !isDragging,
@@ -608,6 +568,47 @@ fun ChatScreen(
                                     }
                                 }
                             }
+                    )
+
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = showMore,
+                    enter = fadeIn(animationSpec = tween(200)) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 0f), // правый верх
+                                animationSpec = tween(200)
+                            ) +
+                            slideInVertically(
+                                initialOffsetY = { -it / 4 },
+                                animationSpec = tween(200)
+                            ),
+                    exit = fadeOut(animationSpec = tween(150)) +
+                            scaleOut(
+                                targetScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 0f),
+                                animationSpec = tween(150)
+                            ) +
+                            slideOutVertically(
+                                targetOffsetY = { -it / 4 },
+                                animationSpec = tween(150)
+                            ),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(y = 48.dp) // сдвиг вниз, чтобы не перекрывать кнопку
+                ) {
+                    ImageMore(
+                        onToMessageClick = {
+                            Log.d("ImageMore", "Click")
+                            showMore = false
+                        }
                     )
                 }
             }
