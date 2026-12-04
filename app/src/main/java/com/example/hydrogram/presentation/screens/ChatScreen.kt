@@ -199,6 +199,8 @@ fun ChatScreen(
         mutableStateOf<FullSizeImageData?>(null)
     }
 
+    var scrollToMessageId by remember { mutableStateOf<String?>(null) }
+
     var chatsImages by remember {
         mutableStateOf<List<FullSizeImageData?>?>(null)
     }
@@ -384,7 +386,9 @@ fun ChatScreen(
                                     },
                                     getAllImages = {
                                         chatsImages = it
-                                    }
+                                    },
+                                    scrollToMessageId = scrollToMessageId,
+                                    onScrollToMessageConsumed = { scrollToMessageId = null },
                                 )
                             }
                         }
@@ -609,6 +613,11 @@ fun ChatScreen(
                     ImageMore(
                         onToMessageClick = {
                             Log.d("ImageMore", "Click")
+                            val targetId = activeImageData?.messageId
+                            if (targetId != null) {
+                                scrollToMessageId = targetId
+                                currentFullSizeImageData = null // закрыть галерею
+                            }
                             showMore = false
                         }
                     )
@@ -672,6 +681,8 @@ private fun Content(
     hazeState: HazeState,
     setCurrentFullSizeImage: (String?, String?, Long?, String?) -> Unit,
     getAllImages: (List<FullSizeImageData?>?) -> Unit,
+    scrollToMessageId: String?,
+    onScrollToMessageConsumed: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -809,6 +820,17 @@ private fun Content(
                 Toast.makeText(context, "Сообщение не найдено", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    LaunchedEffect(scrollToMessageId) {
+        val targetId = scrollToMessageId ?: return@LaunchedEffect
+        val index = messageIndices[targetId]
+        if (index != null) {
+            listState.scrollToItem(index = index, scrollOffset = -150)
+        } else {
+            Toast.makeText(context, "Сообщение не найдено", Toast.LENGTH_SHORT).show()
+        }
+        onScrollToMessageConsumed()
     }
 
     val visibleMessageIds by remember {
