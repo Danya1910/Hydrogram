@@ -191,6 +191,8 @@ fun ChatScreen(
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
 
+    val coroutineScope = rememberCoroutineScope()
+
     var currentFullSizeImageData by remember {
         mutableStateOf<FullSizeImageData?>(null)
     }
@@ -522,6 +524,42 @@ fun ChatScreen(
                             }
                         }
                     }
+                    Box(
+                        modifier = Modifier
+                            .align(
+                                Alignment.CenterStart
+                            )
+                            .fillMaxWidth(0.1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (pagerState.currentPage > 0 && !pagerState.isScrollInProgress) {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                    }
+                                }
+                            }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(
+                                Alignment.CenterEnd
+                            )
+                            .fillMaxWidth(0.1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            )  {
+                                if (pagerState.currentPage < pagerState.pageCount - 1 && !pagerState.isScrollInProgress) {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    }
+                                }
+                            }
+                    )
                 }
             }
         }
