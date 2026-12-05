@@ -377,12 +377,13 @@ fun ChatScreen(
                                     penpalData = penpalUser,
                                     hazeState = hazeState,
                                     setCurrentFullSizeImage = {
-                                        url, senderName, messageTimestamp, messageId ->
+                                        url, senderName, messageTimestamp, messageId, isCollage ->
                                         currentFullSizeImageData = FullSizeImageData(
                                             imageUrl = url,
                                             senderName = senderName,
                                             messageTimestamp = messageTimestamp,
                                             messageId = messageId,
+                                            isCollage = isCollage == true,
                                         )
                                     },
                                     getAllImages = {
@@ -622,7 +623,20 @@ fun ChatScreen(
                             showMore = false
                         },
                         onLoadClick = {},
-                        onDeleteClick = {},
+                        onDeleteClick = {
+                            if(currentFullSizeImageData?.isCollage == true) {
+                                chatViewModel.deleteImageFromCollage(
+                                    chatId = chatId,
+                                    messageId = currentFullSizeImageData?.messageId ?: "",
+                                    photoUrl = currentFullSizeImageData?.imageUrl ?: "",
+                                )
+                            } else {
+                                chatViewModel.deleteMessage(
+                                    chatId = chatId,
+                                    messageId = currentFullSizeImageData?.messageId ?: "",
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -724,7 +738,7 @@ private fun Content(
     mineData: User?,
     penpalData: User?,
     hazeState: HazeState,
-    setCurrentFullSizeImage: (String?, String?, Long?, String?) -> Unit,
+    setCurrentFullSizeImage: (String?, String?, Long?, String?, Boolean?) -> Unit,
     getAllImages: (List<FullSizeImageData?>?) -> Unit,
     scrollToMessageId: String?,
     onScrollToMessageConsumed: () -> Unit,
@@ -1183,7 +1197,11 @@ private fun Content(
                                 onScrollToMessage = scrollToMessage,
                                 setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
                                     setCurrentFullSizeImage(
-                                        url, senderName, messageTimestamp, message.messageId
+                                        url,
+                                        senderName,
+                                        messageTimestamp,
+                                        message.messageId,
+                                        (message as Message.Image).images?.isNotEmpty()
                                     )
                                 }
                             )
