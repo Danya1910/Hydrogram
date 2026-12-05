@@ -670,7 +670,7 @@ private fun ImageMore(
             modifier = Modifier
                 .height(45.dp)
                 .clickable{
-                    onDeleteClick()
+                    onLoadClick()
                 }
                 .padding(
                     start = 28.dp,
