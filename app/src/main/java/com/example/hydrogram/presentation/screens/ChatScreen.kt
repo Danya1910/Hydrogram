@@ -919,12 +919,15 @@ private fun Content(
                         image.images?.forEach { add(it) }
                     }
 
+                    val isCollage = urls.isNotEmpty()
+
                     urls.map { url ->
                         FullSizeImageData(
                             imageUrl = url,
                             senderName = senderName,
                             messageTimestamp = message.timestamp,
                             messageId = message.messageId,
+                            isCollage = isCollage
                         )
                     }
                 }
@@ -2569,6 +2572,7 @@ data class FullSizeImageData(
     val senderName: String?,
     val messageTimestamp: Long?,
     val messageId: String?,
+    val isCollage: Boolean,
 )
 
 data class ContextMenuState(
