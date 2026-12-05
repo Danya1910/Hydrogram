@@ -32,6 +32,12 @@ interface ChatRepository {
         messageId: String,
     ): Result<Unit>
 
+    suspend fun deletePhotoFromCollage(
+        chatId: String,
+        messageId: String,
+        photoUrl: String,
+    ) : Result<Unit>
+
     suspend fun changeMessage(
         chatId: String,
         messageId: String,
