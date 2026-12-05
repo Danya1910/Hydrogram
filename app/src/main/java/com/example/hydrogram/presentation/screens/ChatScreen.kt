@@ -416,6 +416,18 @@ fun ChatScreen(
             pageCount = { chatsImages!!.size }
         )
 
+        LaunchedEffect(chatsImages, pagerState.currentPage) {
+            val images = chatsImages.orEmpty().filterNotNull()
+
+            if (images.isEmpty()) {
+                currentFullSizeImageData = null
+            } else if (pagerState.currentPage >= images.size) {
+                pagerState.animateScrollToPage(images.lastIndex)
+            } else {
+                currentFullSizeImageData = images[pagerState.currentPage]
+            }
+        }
+
         val activeImageData = chatsImages?.getOrNull(pagerState.currentPage)
 
         val liveImageNumber = pagerState.currentPage + 1
@@ -635,6 +647,11 @@ fun ChatScreen(
                                     chatId = chatId,
                                     messageId = currentFullSizeImageData?.messageId ?: "",
                                 )
+                            }
+                            chatsImages?.size?.let {
+                                if (it <= 1) {
+                                    currentFullSizeImageData = null
+                                }
                             }
                         },
                     )
