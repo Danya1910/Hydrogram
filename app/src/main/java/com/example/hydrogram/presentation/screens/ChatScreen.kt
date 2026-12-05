@@ -660,6 +660,26 @@ private fun ImageMore(
                 color = Color.Black,
             )
         }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable{
+                    onToMessageClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Text(
+                text = "Удалить",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Color.Black,
+            )
+        }
     }
 }
 
