@@ -252,13 +252,26 @@ class ChatRepositoryImpl @Inject constructor(
         photoUrl: String
     ): Result<Unit> {
         return try {
-
-            firestore.collection("chats")
+            val messageRef = firestore.collection("chats")
                 .document(chatId)
                 .collection("messages")
                 .document(messageId)
-                .update("images", FieldValue.arrayRemove(photoUrl))
-                .await()
+
+            firestore.runTransaction { transaction ->
+                val snapshot = transaction.get(messageRef)
+
+                val currentImages = snapshot.get("images") as? List<*> ?: emptyList<String>()
+
+                val text = snapshot.getString("text") ?: ""
+
+                val isLastImage = currentImages.size <= 1 && currentImages.contains(photoUrl)
+
+                if (isLastImage && text.isBlank()) {
+                    transaction.delete(messageRef)
+                } else {
+                    transaction.update(messageRef, "images", FieldValue.arrayRemove(photoUrl))
+                }
+            }.await()
 
             Result.success(Unit)
         } catch (e: Exception) {
