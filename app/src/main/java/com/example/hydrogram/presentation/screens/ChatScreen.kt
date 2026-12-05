@@ -619,7 +619,8 @@ fun ChatScreen(
                                 currentFullSizeImageData = null // закрыть галерею
                             }
                             showMore = false
-                        }
+                        },
+                        onDeleteClick = {},
                     )
                 }
             }
@@ -630,6 +631,7 @@ fun ChatScreen(
 @Composable
 private fun ImageMore(
     onToMessageClick: () -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -665,7 +667,7 @@ private fun ImageMore(
             modifier = Modifier
                 .height(45.dp)
                 .clickable{
-                    onToMessageClick()
+                    onDeleteClick()
                 }
                 .padding(
                     start = 28.dp,
