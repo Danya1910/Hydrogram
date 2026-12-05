@@ -653,6 +653,7 @@ fun ChatScreen(
                                     currentFullSizeImageData = null
                                 }
                             }
+                            showMore = false
                         },
                     )
                 }
