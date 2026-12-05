@@ -15,6 +15,7 @@ import com.example.hydrogram.domain.model.ReplyData
 import com.example.hydrogram.domain.usecase.ChangeMessageStatusUseCase
 import com.example.hydrogram.domain.usecase.ChangeMessageUseCase
 import com.example.hydrogram.domain.usecase.DeleteMessageUseCase
+import com.example.hydrogram.domain.usecase.DeletePhotoFromCollageUseCase
 import com.example.hydrogram.domain.usecase.GetChatHistoryUseCase
 import com.example.hydrogram.domain.usecase.GetCurrentUserIdUseCase
 import com.example.hydrogram.domain.usecase.SendMessageUseCase
@@ -41,6 +42,7 @@ class ChatViewModel @Inject constructor(
     private val changeMessageStatusUseCase: ChangeMessageStatusUseCase,
     private val toggleReactionUseCase: ToggleReactionUseCase,
     private val deleteMessageUseCase: DeleteMessageUseCase,
+    private val deletePhotoFromCollage: DeletePhotoFromCollageUseCase,
     private val changeMessageUseCase: ChangeMessageUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -516,6 +518,33 @@ class ChatViewModel @Inject constructor(
                 val result = deleteMessageUseCase(
                     chatId = chatId,
                     messageId = messageId,
+                )
+
+                _isSending.value = false
+
+                result
+                    .onSuccess { _isSuccess.value = true }
+                    .onFailure { _errorMessage.value = it.localizedMessage ?: "Ошибка удаления" }
+            }
+        }
+    }
+
+    fun deleteImageFromCollage(
+        chatId: String,
+        messageId: String,
+        photoUrl: String,
+    ) {
+        if (_isSending.value) {
+            return
+        }
+        viewModelScope.launch {
+            viewModelScope.launch {
+                _isSending.value = true
+
+                val result = deletePhotoFromCollage(
+                    chatId = chatId,
+                    messageId = messageId,
+                    photoUrl = photoUrl,
                 )
 
                 _isSending.value = false
