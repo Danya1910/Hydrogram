@@ -609,7 +609,7 @@ fun ChatScreen(
                             ),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(y = 48.dp) // сдвиг вниз, чтобы не перекрывать кнопку
+                        .offset(y = 48.dp)
                 ) {
                     ImageMore(
                         onToMessageClick = {
@@ -617,7 +617,7 @@ fun ChatScreen(
                             val targetId = activeImageData?.messageId
                             if (targetId != null) {
                                 scrollToMessageId = targetId
-                                currentFullSizeImageData = null // закрыть галерею
+                                currentFullSizeImageData = null
                             }
                             showMore = false
                         },
