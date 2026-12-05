@@ -160,6 +160,7 @@ import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.DateSeparatorGreen
 import com.example.hydrogram.ui.theme.LightBlack
 import com.example.hydrogram.ui.theme.LightGrayBackground
+import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.Separator
 import com.example.hydrogram.ui.theme.SfProText
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -620,6 +621,7 @@ fun ChatScreen(
                             }
                             showMore = false
                         },
+                        onLoadClick = {},
                         onDeleteClick = {},
                     )
                 }
@@ -631,6 +633,7 @@ fun ChatScreen(
 @Composable
 private fun ImageMore(
     onToMessageClick: () -> Unit,
+    onLoadClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
     Column(
@@ -675,11 +678,31 @@ private fun ImageMore(
                 )
         ) {
             Text(
+                text = "Сохранить фото",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Color.White,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable{
+                    onDeleteClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Text(
                 text = "Удалить",
                 fontFamily = SfProText,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
-                color = Color.Black,
+                color = Red,
             )
         }
     }
