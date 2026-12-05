@@ -246,6 +246,26 @@ class ChatRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun deletePhotoFromCollage(
+        chatId: String,
+        messageId: String,
+        photoUrl: String
+    ): Result<Unit> {
+        return try {
+
+            firestore.collection("chats")
+                .document(chatId)
+                .collection("messages")
+                .document(messageId)
+                .update("images", FieldValue.arrayRemove(photoUrl))
+                .await()
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun changeMessage(
         chatId: String,
         messageId: String,
