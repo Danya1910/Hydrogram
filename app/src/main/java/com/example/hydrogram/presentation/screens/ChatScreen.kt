@@ -699,9 +699,30 @@ fun ChatScreen(
                         .offset(y = (-48).dp)
                 ) {
                     DeleteImageSelection(
-                        onDeleteAllClick = TODO(),
-                        onDeleteImageClick = TODO(),
-                        imagesCount = TODO()
+                        onDeleteAllClick = {
+                            chatViewModel.deleteMessage(
+                                chatId = chatId,
+                                messageId = currentFullSizeImageData?.messageId ?: "",
+                            )
+                            showDeleteSelectionWidget = false
+                            currentFullSizeImageData = null
+                        },
+                        onDeleteImageClick = {
+                            if(currentFullSizeImageData?.isCollage == true) {
+                                chatViewModel.deleteImageFromCollage(
+                                    chatId = chatId,
+                                    messageId = currentFullSizeImageData?.messageId ?: "",
+                                    photoUrl = currentFullSizeImageData?.imageUrl ?: "",
+                                )
+                            }
+                            chatsImages?.size?.let {
+                                if (it <= 1) {
+                                    currentFullSizeImageData = null
+                                }
+                            }
+                            showDeleteSelectionWidget = false
+                        },
+                        imagesCount = fsd,
                     )
                 }
             }
