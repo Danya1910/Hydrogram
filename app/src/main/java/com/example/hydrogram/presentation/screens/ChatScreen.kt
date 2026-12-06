@@ -129,6 +129,7 @@ import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
+import com.example.hydrogram.presentation.util.formatDeleteText
 import com.example.hydrogram.presentation.util.formatHeaderDate
 import com.example.hydrogram.presentation.util.generateChatId
 import com.example.hydrogram.presentation.util.getStartOfDay
@@ -744,8 +745,13 @@ private fun ImageMore(
 private fun DeleteImageSelection(
     onDeleteAllClick: () -> Unit,
     onDeleteImageClick: () -> Unit,
-    imagesCount: String,
+    imagesCount: Int,
 ) {
+
+    val imagesInCollage = formatDeleteText(
+        countOfImages = imagesCount
+    )
+
     Column(
         modifier = Modifier
             .clip(
@@ -788,7 +794,7 @@ private fun DeleteImageSelection(
                 )
         ) {
             Text(
-                text = "Все $imagesCount фотографий",
+                text = imagesInCollage,
                 fontFamily = SfProText,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
