@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -773,12 +774,18 @@ private fun DeleteImageSelection(
                     end = 20.dp
                 )
         ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_trashbox),
+                contentDescription = null,
+                tint = Red,
+            )
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Выбрать эту /n фотографию ",
                 fontFamily = SfProText,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
-                color = Color.Black,
+                color = Red,
             )
         }
         Row(
@@ -793,12 +800,18 @@ private fun DeleteImageSelection(
                     end = 20.dp
                 )
         ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_trashbox),
+                contentDescription = null,
+                tint = Red,
+            )
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = imagesInCollage,
                 fontFamily = SfProText,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
-                color = Color.White,
+                color = Red,
             )
         }
 
