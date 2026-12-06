@@ -3,13 +3,11 @@ package com.example.hydrogram.presentation.screens
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.util.Base64
 import android.util.Log
 import android.widget.Toast
@@ -519,6 +517,9 @@ fun ChatScreen(
                         FullSizeImageBottomBar(
                             onDeleteClick = {
                                 showDeleteSelectionWidget = !showDeleteSelectionWidget
+                            },
+                            onReplyClick = {
+                                // сделать ответ и прокинуть значение в Content
                             }
                         )
                     }
@@ -2623,6 +2624,7 @@ private fun FullSizeImageTopBar(
 @Composable
 private fun FullSizeImageBottomBar(
     onDeleteClick: () -> Unit,
+    onReplyClick: () -> Unit,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -2641,7 +2643,7 @@ private fun FullSizeImageBottomBar(
             FullSizeImageTopBarButton(
                 icon = R.drawable.ic_reply,
                 onClick = {
-
+                    onReplyClick()
                 },
             )
         }
