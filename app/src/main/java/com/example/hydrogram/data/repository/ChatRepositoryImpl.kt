@@ -260,16 +260,51 @@ class ChatRepositoryImpl @Inject constructor(
             firestore.runTransaction { transaction ->
                 val snapshot = transaction.get(messageRef)
 
-                val currentImages = snapshot.get("images") as? List<*> ?: emptyList<String>()
+                // Собираем все актуальные url: и одиночное image, и images
+                val currentImage = snapshot.getString("image")
+                val rawImages = snapshot.get("images") as? List<*>
+                val currentImages: List<String> = rawImages
+                    ?.mapNotNull { it as? String }
+                    ?.filter { it.isNotBlank() }
+                    .orEmpty()
 
-                val text = snapshot.getString("text") ?: ""
+                val allUrls = buildList {
+                    if (!currentImage.isNullOrBlank()) add(currentImage)
+                    addAll(currentImages)
+                }
 
-                val isLastImage = currentImages.size <= 1 && currentImages.contains(photoUrl)
+                // Убираем удаляемый url
+                val newUrls = allUrls.filterNot { it == photoUrl }
 
-                if (isLastImage && text.isBlank()) {
-                    transaction.delete(messageRef)
-                } else {
-                    transaction.update(messageRef, "images", FieldValue.arrayRemove(photoUrl))
+                when {
+                    // Больше ничего не осталось — удаляем сообщение
+                    newUrls.isEmpty() -> {
+                        transaction.delete(messageRef)
+                    }
+
+                    // Осталось одно — переносим в image, images очищаем
+                    newUrls.size == 1 -> {
+                        transaction.update(
+                            messageRef,
+                            mapOf(
+                                "image" to newUrls.first(),
+                                "images" to FieldValue.delete(),   // поле исчезнет
+                                "isEdited" to true,
+                            )
+                        )
+                    }
+
+                    // Осталось ≥2 — оставляем коллаж
+                    else -> {
+                        transaction.update(
+                            messageRef,
+                            mapOf(
+                                "image" to FieldValue.delete(),
+                                "images" to newUrls,
+                                "isEdited" to true,
+                            )
+                        )
+                    }
                 }
             }.await()
 
