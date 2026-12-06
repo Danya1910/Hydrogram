@@ -412,6 +412,8 @@ fun ChatScreen(
 
         var showMore by remember { mutableStateOf(false) }
 
+        var showDeleteSelectionWidget by remember { mutableStateOf(false) }
+
 
         val pagerState = rememberPagerState(
             initialPage = startIndex,
@@ -639,11 +641,12 @@ fun ChatScreen(
                         onLoadClick = {},
                         onDeleteClick = {
                             if(currentFullSizeImageData?.isCollage == true) {
-                                chatViewModel.deleteImageFromCollage(
-                                    chatId = chatId,
-                                    messageId = currentFullSizeImageData?.messageId ?: "",
-                                    photoUrl = currentFullSizeImageData?.imageUrl ?: "",
-                                )
+                                showDeleteSelectionWidget = true
+//                                chatViewModel.deleteImageFromCollage(
+//                                    chatId = chatId,
+//                                    messageId = currentFullSizeImageData?.messageId ?: "",
+//                                    photoUrl = currentFullSizeImageData?.imageUrl ?: "",
+//                                )
                             } else {
                                 chatViewModel.deleteMessage(
                                     chatId = chatId,
@@ -657,6 +660,48 @@ fun ChatScreen(
                             }
                             showMore = false
                         },
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(
+                        bottom = 46.dp
+                    )
+            ) {
+                AnimatedVisibility(
+                    visible = showDeleteSelectionWidget,
+                    enter = fadeIn(animationSpec = tween(200)) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 1f),
+                                animationSpec = tween(200)
+                            ) +
+                            slideInVertically(
+                                initialOffsetY = { it / 4 },
+                                animationSpec = tween(200)
+                            ),
+                    exit = fadeOut(animationSpec = tween(150)) +
+                            scaleOut(
+                                targetScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 1f),
+                                animationSpec = tween(150)
+                            ) +
+                            slideOutVertically(
+                                targetOffsetY = { it / 4 },
+                                animationSpec = tween(150)
+                            ),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(y = (-48).dp)
+                ) {
+                    DeleteImageSelection(
+                        onDeleteAllClick = TODO(),
+                        onDeleteImageClick = TODO(),
+                        imagesCount = TODO()
                     )
                 }
             }
