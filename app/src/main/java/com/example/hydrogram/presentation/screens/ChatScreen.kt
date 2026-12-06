@@ -509,7 +509,11 @@ fun ChatScreen(
                             animationSpec = tween(300)
                         ),
                     ) {
-                        FullSizeImageBottomBar()
+                        FullSizeImageBottomBar(
+                            onDeleteClick = {
+                                showDeleteSelectionWidget = true
+                            }
+                        )
                     }
                 }
             ) { paddingValues ->
@@ -831,57 +835,86 @@ private fun DeleteImageSelection(
                 color = LightGrayBackground
             )
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .height(45.dp)
-                .clickable{
-                    onDeleteImageClick()
-                }
-                .padding(
-                    start = 28.dp,
-                    end = 20.dp
+        if(imagesCount == 0) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(45.dp)
+                    .clickable {
+                        onDeleteAllClick()
+                    }
+                    .padding(
+                        start = 28.dp,
+                        end = 20.dp
+                    )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_trashbox),
+                    contentDescription = null,
+                    tint = Red,
                 )
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_trashbox),
-                contentDescription = null,
-                tint = Red,
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = "Выбрать эту /n фотографию ",
-                fontFamily = SfProText,
-                fontWeight = FontWeight.Normal,
-                fontSize = 17.sp,
-                color = Red,
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .height(45.dp)
-                .clickable{
-                    onDeleteAllClick()
-                }
-                .padding(
-                    start = 28.dp,
-                    end = 20.dp
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Удалить сообщение",
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 17.sp,
+                    color = Red,
                 )
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_trashbox),
-                contentDescription = null,
-                tint = Red,
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = imagesInCollage,
-                fontFamily = SfProText,
-                fontWeight = FontWeight.Normal,
-                fontSize = 17.sp,
-                color = Red,
-            )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(45.dp)
+                    .clickable {
+                        onDeleteImageClick()
+                    }
+                    .padding(
+                        start = 28.dp,
+                        end = 20.dp
+                    )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_trashbox),
+                    contentDescription = null,
+                    tint = Red,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Выбрать эту /n фотографию ",
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 17.sp,
+                    color = Red,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(45.dp)
+                    .clickable {
+                        onDeleteAllClick()
+                    }
+                    .padding(
+                        start = 28.dp,
+                        end = 20.dp
+                    )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_trashbox),
+                    contentDescription = null,
+                    tint = Red,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = imagesInCollage,
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 17.sp,
+                    color = Red,
+                )
+            }
         }
 
     }
@@ -2556,6 +2589,7 @@ private fun FullSizeImageTopBar(
 
 @Composable
 private fun FullSizeImageBottomBar(
+    onDeleteClick: () -> Unit,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -2584,7 +2618,7 @@ private fun FullSizeImageBottomBar(
             FullSizeImageTopBarButton(
                 icon = R.drawable.ic_trashbox,
                 onClick = {
-
+onDeleteClick()
                 },
             )
         }
