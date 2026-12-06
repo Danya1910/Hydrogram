@@ -785,7 +785,7 @@ private fun ImageMore(
                 fontFamily = SfProText,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
-                color = Color.Black,
+                color = Color.White,
             )
         }
         Row(
