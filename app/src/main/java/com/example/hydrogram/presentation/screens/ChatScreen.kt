@@ -428,11 +428,18 @@ fun ChatScreen(
 
             if (images.isEmpty()) {
                 currentFullSizeImageData = null
+                showMore = false
+                showDeleteSelectionWidget = false
             } else if (pagerState.currentPage >= images.size) {
                 pagerState.animateScrollToPage(images.lastIndex)
             } else {
                 currentFullSizeImageData = images[pagerState.currentPage]
             }
+        }
+
+        LaunchedEffect(pagerState.currentPage) {
+            showMore = false
+            showDeleteSelectionWidget = false
         }
 
         val activeImageData = chatsImages?.getOrNull(pagerState.currentPage)
@@ -511,7 +518,7 @@ fun ChatScreen(
                     ) {
                         FullSizeImageBottomBar(
                             onDeleteClick = {
-                                showDeleteSelectionWidget = true
+                                showDeleteSelectionWidget = !showDeleteSelectionWidget
                             }
                         )
                     }
@@ -749,7 +756,7 @@ private fun ImageMore(
                 shape = CircleShape
             )
             .background(
-                color = LightGrayBackground
+                color = Color.DarkGray
             )
     ) {
         Row(
@@ -764,6 +771,14 @@ private fun ImageMore(
                     end = 20.dp
                 )
         ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_to_message),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Показать в чате",
                 fontFamily = SfProText,
@@ -784,6 +799,14 @@ private fun ImageMore(
                     end = 20.dp
                 )
         ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_download),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Сохранить фото",
                 fontFamily = SfProText,
@@ -804,6 +827,14 @@ private fun ImageMore(
                     end = 20.dp
                 )
         ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_trashbox),
+                contentDescription = null,
+                tint = Red,
+                modifier = Modifier
+                    .size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Удалить",
                 fontFamily = SfProText,
@@ -835,7 +866,7 @@ private fun DeleteImageSelection(
                 color = LightGrayBackground
             )
     ) {
-        if(imagesCount == 0) {
+        if(imagesCount == 1) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -882,7 +913,7 @@ private fun DeleteImageSelection(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Выбрать эту /n фотографию ",
+                    text = "Выбрать эту \nфотографию ",
                     fontFamily = SfProText,
                     fontWeight = FontWeight.Normal,
                     fontSize = 17.sp,
