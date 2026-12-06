@@ -753,11 +753,12 @@ private fun ImageMore(
     Column(
         modifier = Modifier
             .clip(
-                shape = CircleShape
+                shape = RoundedCornerShape(30.dp)
             )
             .background(
                 color = Color.DarkGray
             )
+            .padding(vertical = 5.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -860,11 +861,12 @@ private fun DeleteImageSelection(
     Column(
         modifier = Modifier
             .clip(
-                shape = CircleShape
+                shape = RoundedCornerShape(30.dp)
             )
             .background(
                 color = LightGrayBackground
             )
+            .padding(vertical = 5.dp)
     ) {
         if(imagesCount == 1) {
             Row(
