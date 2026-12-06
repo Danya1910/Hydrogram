@@ -740,6 +740,65 @@ private fun ImageMore(
     }
 }
 
+@Composable
+private fun DeleteImageSelection(
+    onDeleteAllClick: () -> Unit,
+    onDeleteImageClick: () -> Unit,
+    imagesCount: String,
+) {
+    Column(
+        modifier = Modifier
+            .clip(
+                shape = CircleShape
+            )
+            .background(
+                color = LightGrayBackground
+            )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable{
+                    onDeleteImageClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Text(
+                text = "Выбрать эту /n фотографию ",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Color.Black,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable{
+                    onDeleteAllClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Text(
+                text = "Все $imagesCount фотографий",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Color.White,
+            )
+        }
+
+    }
+}
+
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalHazeMaterialsApi::class)
 @RequiresApi(Build.VERSION_CODES.S)
