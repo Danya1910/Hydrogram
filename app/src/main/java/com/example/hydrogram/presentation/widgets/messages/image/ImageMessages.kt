@@ -1399,6 +1399,9 @@ fun ImageCollage(
                         modifier = Modifier
                             .width(naturalWidthDp)
                             .height(naturalHeightDp)
+                            .clip(
+                                shape = RoundedCornerShape(12.dp)
+                            )
                             .combinedClickable(
                                 onClick = {
                                     setCurrentFullSizeImage(
