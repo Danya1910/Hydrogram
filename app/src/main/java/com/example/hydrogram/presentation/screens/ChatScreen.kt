@@ -379,13 +379,16 @@ fun ChatScreen(
                                     penpalData = penpalUser,
                                     hazeState = hazeState,
                                     setCurrentFullSizeImage = {
-                                        url, senderName, messageTimestamp, messageId, isCollage ->
+                                        url, senderName,
+                                        messageTimestamp, messageId,
+                                        isCollage, imagesCount ->
                                         currentFullSizeImageData = FullSizeImageData(
                                             imageUrl = url,
                                             senderName = senderName,
                                             messageTimestamp = messageTimestamp,
                                             messageId = messageId,
                                             isCollage = isCollage == true,
+                                            imagesInCollageCount = imagesCount ?: 0,
                                         )
                                     },
                                     getAllImages = {
@@ -722,7 +725,7 @@ fun ChatScreen(
                             }
                             showDeleteSelectionWidget = false
                         },
-                        imagesCount = fsd,
+                        imagesCount = currentFullSizeImageData?.imagesInCollageCount ?: 0,
                     )
                 }
             }
@@ -900,7 +903,7 @@ private fun Content(
     mineData: User?,
     penpalData: User?,
     hazeState: HazeState,
-    setCurrentFullSizeImage: (String?, String?, Long?, String?, Boolean?) -> Unit,
+    setCurrentFullSizeImage: (String?, String?, Long?, String?, Boolean?, Int?) -> Unit,
     getAllImages: (List<FullSizeImageData?>?) -> Unit,
     scrollToMessageId: String?,
     onScrollToMessageConsumed: () -> Unit,
@@ -1103,7 +1106,8 @@ private fun Content(
                             senderName = senderName,
                             messageTimestamp = message.timestamp,
                             messageId = message.messageId,
-                            isCollage = isCollage
+                            isCollage = isCollage,
+                            imagesInCollageCount = if(isCollage) urls.size else 0,
                         )
                     }
                 }
@@ -1363,7 +1367,8 @@ private fun Content(
                                         senderName,
                                         messageTimestamp,
                                         message.messageId,
-                                        (message as Message.Image).images?.isNotEmpty()
+                                        (message as Message.Image).images?.isNotEmpty(),
+                                        message.images?.size
                                     )
                                 }
                             )
@@ -2753,6 +2758,7 @@ data class FullSizeImageData(
     val messageTimestamp: Long?,
     val messageId: String?,
     val isCollage: Boolean,
+    val imagesInCollageCount: Int,
 )
 
 data class ContextMenuState(
