@@ -260,7 +260,6 @@ class ChatRepositoryImpl @Inject constructor(
             firestore.runTransaction { transaction ->
                 val snapshot = transaction.get(messageRef)
 
-                // Собираем все актуальные url: и одиночное image, и images
                 val currentImage = snapshot.getString("image")
                 val rawImages = snapshot.get("images") as? List<*>
                 val currentImages: List<String> = rawImages
@@ -273,28 +272,24 @@ class ChatRepositoryImpl @Inject constructor(
                     addAll(currentImages)
                 }
 
-                // Убираем удаляемый url
                 val newUrls = allUrls.filterNot { it == photoUrl }
 
                 when {
-                    // Больше ничего не осталось — удаляем сообщение
                     newUrls.isEmpty() -> {
                         transaction.delete(messageRef)
                     }
 
-                    // Осталось одно — переносим в image, images очищаем
                     newUrls.size == 1 -> {
                         transaction.update(
                             messageRef,
                             mapOf(
                                 "image" to newUrls.first(),
-                                "images" to FieldValue.delete(),   // поле исчезнет
+                                "images" to FieldValue.delete(),
                                 "isEdited" to true,
                             )
                         )
                     }
 
-                    // Осталось ≥2 — оставляем коллаж
                     else -> {
                         transaction.update(
                             messageRef,
