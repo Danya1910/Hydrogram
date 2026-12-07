@@ -194,6 +194,8 @@ fun ChatScreen(
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
 
+    var currentMessageAnswer by remember { mutableStateOf<Message?>(null) }
+
     val coroutineScope = rememberCoroutineScope()
 
     var currentFullSizeImageData by remember {
@@ -376,10 +378,10 @@ fun ChatScreen(
                                     mineData = mineUser,
                                     penpalData = penpalUser,
                                     hazeState = hazeState,
-                                    setCurrentFullSizeImage = {
-                                        url, senderName,
-                                        messageTimestamp, messageId,
-                                        isCollage, imagesCount ->
+                                    setCurrentFullSizeImage = { url, senderName,
+                                                                messageTimestamp, messageId,
+                                                                isCollage, imagesCount,
+                                                                message ->
                                         currentFullSizeImageData = FullSizeImageData(
                                             imageUrl = url,
                                             senderName = senderName,
@@ -387,6 +389,7 @@ fun ChatScreen(
                                             messageId = messageId,
                                             isCollage = isCollage == true,
                                             imagesInCollageCount = imagesCount ?: 0,
+                                            message = message,
                                         )
                                     },
                                     getAllImages = {
@@ -394,6 +397,10 @@ fun ChatScreen(
                                     },
                                     scrollToMessageId = scrollToMessageId,
                                     onScrollToMessageConsumed = { scrollToMessageId = null },
+                                    currentMessageAnswer = currentMessageAnswer,
+                                    currentMessageAnswerChange = {
+                                        currentMessageAnswer = it
+                                    }
                                 )
                             }
                         }
@@ -520,6 +527,7 @@ fun ChatScreen(
                             },
                             onReplyClick = {
                                 // сделать ответ и прокинуть значение в Content
+                                currentMessageAnswer = currentFullSizeImageData?.message
                             }
                         )
                     }
@@ -655,7 +663,7 @@ fun ChatScreen(
                         },
                         onLoadClick = {},
                         onDeleteClick = {
-                            if(currentFullSizeImageData?.isCollage == true) {
+                            if (currentFullSizeImageData?.isCollage == true) {
                                 showDeleteSelectionWidget = true
 //                                chatViewModel.deleteImageFromCollage(
 //                                    chatId = chatId,
@@ -723,7 +731,7 @@ fun ChatScreen(
                             currentFullSizeImageData = null
                         },
                         onDeleteImageClick = {
-                            if(currentFullSizeImageData?.isCollage == true) {
+                            if (currentFullSizeImageData?.isCollage == true) {
                                 chatViewModel.deleteImageFromCollage(
                                     chatId = chatId,
                                     messageId = currentFullSizeImageData?.messageId ?: "",
@@ -765,7 +773,7 @@ private fun ImageMore(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .height(45.dp)
-                .clickable{
+                .clickable {
                     onToMessageClick()
                 }
                 .padding(
@@ -793,7 +801,7 @@ private fun ImageMore(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .height(45.dp)
-                .clickable{
+                .clickable {
                     onLoadClick()
                 }
                 .padding(
@@ -821,7 +829,7 @@ private fun ImageMore(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .height(45.dp)
-                .clickable{
+                .clickable {
                     onDeleteClick()
                 }
                 .padding(
@@ -869,7 +877,7 @@ private fun DeleteImageSelection(
             )
             .padding(vertical = 5.dp)
     ) {
-        if(imagesCount == 1) {
+        if (imagesCount == 1) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -970,10 +978,12 @@ private fun Content(
     mineData: User?,
     penpalData: User?,
     hazeState: HazeState,
-    setCurrentFullSizeImage: (String?, String?, Long?, String?, Boolean?, Int?) -> Unit,
+    setCurrentFullSizeImage: (String?, String?, Long?, String?, Boolean?, Int?, Message?) -> Unit,
     getAllImages: (List<FullSizeImageData?>?) -> Unit,
     scrollToMessageId: String?,
     onScrollToMessageConsumed: () -> Unit,
+    currentMessageAnswer: Message?,
+    currentMessageAnswerChange: (Message?) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -986,7 +996,6 @@ private fun Content(
     var isVideoButton by remember { mutableStateOf(false) }
     var isRecording by remember { mutableStateOf(false) }
     var isStickerWidgetVisible by remember { mutableStateOf(false) }
-    var currentMessageAnswer by remember { mutableStateOf<Message?>(null) }
     var currentEditingMessage by remember { mutableStateOf<Message?>(null) }
     var currentReactingMessage by remember { mutableStateOf<Message?>(null) }
     var currentPlayingMessageId by remember { mutableStateOf("") }
@@ -1174,7 +1183,8 @@ private fun Content(
                             messageTimestamp = message.timestamp,
                             messageId = message.messageId,
                             isCollage = isCollage,
-                            imagesInCollageCount = if(isCollage) urls.size else 0,
+                            imagesInCollageCount = if (isCollage) urls.size else 0,
+                            message = message,
                         )
                     }
                 }
@@ -1422,7 +1432,7 @@ private fun Content(
                                 globalIndex = messageIndices[message.messageId],
                                 currentPlayingMessageId = currentPlayingMessageId,
                                 onSetCurrentVideo = { currentPlayingMessageId = it },
-                                onAnswer = { currentMessageAnswer = it },
+                                onAnswer = { currentMessageAnswerChange(it) },
                                 onLongClick = { msg, pos, size ->
                                     contextMenuState = ContextMenuState(msg, pos, true, size)
                                     currentReactingMessage = msg
@@ -1435,7 +1445,8 @@ private fun Content(
                                         messageTimestamp,
                                         message.messageId,
                                         (message as Message.Image).images?.isNotEmpty(),
-                                        message.images?.size
+                                        message.images?.size,
+                                        message,
                                     )
                                 }
                             )
@@ -1480,7 +1491,7 @@ private fun Content(
                         }
                     } else null,
                     onAnswerClick = {
-                        currentMessageAnswer = currentReactingMessage
+                        currentMessageAnswerChange(currentReactingMessage)
                         contextMenuState = null
                     },
                     onDeleteClick = {
@@ -1500,7 +1511,7 @@ private fun Content(
                             textState = (currentEditingMessage as Message.Text).text ?: ""
                             contextMenuState = null
                             currentReactingMessage = null
-                            currentMessageAnswer = null
+                            currentMessageAnswerChange(null)
                         }
                     } else null
                 )
@@ -1647,7 +1658,7 @@ private fun Content(
                                 senderName = mineName,
                                 senderAvatar = mineData?.avatarUrl ?: "",
                             )
-                            currentMessageAnswer = null
+                            currentMessageAnswerChange(null)
                         }
                     },
                     onAttachClick = {
@@ -1662,7 +1673,7 @@ private fun Content(
                     isEditing = currentEditingMessage != null,
                     replyMessage = currentMessageAnswer,
                     replyName = if (currentMessageAnswer?.senderId == mineId) mineName else penpalName,
-                    onCancelClick = { currentMessageAnswer = null },
+                    onCancelClick = { currentMessageAnswerChange(null) },
                     onReplyMessageClick = scrollToMessage,
                     editingMessage = currentEditingMessage,
                     onCancelEditClick = { currentEditingMessage = null },
@@ -1682,7 +1693,7 @@ private fun Content(
                             senderName = mineName,
                             senderAvatar = mineData?.avatarUrl ?: "",
                         )
-                        currentMessageAnswer = null
+                        currentMessageAnswerChange(null)
                     },
                     onRecordCancel = { chatViewModel.cancelRecording() },
                     videoRecordingToggle = { isVideoNow ->
@@ -1781,7 +1792,7 @@ private fun Content(
                                 senderAvatar = mineData?.avatarUrl ?: "",
                             )
                             isStickerWidgetVisible = false
-                            currentMessageAnswer = null
+                            currentMessageAnswerChange(null)
                         },
                         modifier = Modifier
                             .offset { IntOffset(0, stickerDragOffset.roundToInt()) }
@@ -2653,7 +2664,7 @@ private fun FullSizeImageBottomBar(
             FullSizeImageTopBarButton(
                 icon = R.drawable.ic_trashbox,
                 onClick = {
-onDeleteClick()
+                    onDeleteClick()
                 },
             )
         }
@@ -2828,6 +2839,7 @@ data class FullSizeImageData(
     val messageId: String?,
     val isCollage: Boolean,
     val imagesInCollageCount: Int,
+    val message: Message?,
 )
 
 data class ContextMenuState(
