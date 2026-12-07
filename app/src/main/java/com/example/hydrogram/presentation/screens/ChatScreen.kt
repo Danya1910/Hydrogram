@@ -2017,8 +2017,8 @@ private fun MessageItem(
                                     )
                                 },
                                 isMine = true,
-                                replyName = "", // доделать
-                                onReplyMessageClick = {}, // доделать
+                                replyName = messageData.replyName,
+                                onReplyMessageClick = { onScrollToMessage(it) },
                             )
                         }
                     } else {
@@ -2193,8 +2193,8 @@ private fun MessageItem(
                                         url, senderName, messageTimestamp
                                     )
                                 },
-                                replyName = "",
-                                onReplyMessageClick = {},
+                                replyName = messageData.replyName,
+                                onReplyMessageClick = { onScrollToMessage(it) },
                                 isMine = false,
                             )
                         }
@@ -2235,8 +2235,8 @@ private fun MessageItem(
                                         url, senderName, messageTimestamp
                                     )
                                 },
-                                replyName = "",
-                                onReplyMessageClick = {},
+                                replyName = messageData.replyName,
+                                onReplyMessageClick = { onScrollToMessage(it) },
                                 isMine = false,
                             )
                         }
