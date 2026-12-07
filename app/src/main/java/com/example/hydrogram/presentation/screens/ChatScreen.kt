@@ -526,7 +526,6 @@ fun ChatScreen(
                                 showDeleteSelectionWidget = !showDeleteSelectionWidget
                             },
                             onReplyClick = {
-                                // сделать ответ и прокинуть значение в Content
                                 currentMessageAnswer = currentFullSizeImageData?.message
                             }
                         )
@@ -630,7 +629,7 @@ fun ChatScreen(
                     enter = fadeIn(animationSpec = tween(200)) +
                             scaleIn(
                                 initialScale = 0.85f,
-                                transformOrigin = TransformOrigin(1f, 0f), // правый верх
+                                transformOrigin = TransformOrigin(1f, 0f),
                                 animationSpec = tween(200)
                             ) +
                             slideInVertically(
@@ -665,11 +664,6 @@ fun ChatScreen(
                         onDeleteClick = {
                             if (currentFullSizeImageData?.isCollage == true) {
                                 showDeleteSelectionWidget = true
-//                                chatViewModel.deleteImageFromCollage(
-//                                    chatId = chatId,
-//                                    messageId = currentFullSizeImageData?.messageId ?: "",
-//                                    photoUrl = currentFullSizeImageData?.imageUrl ?: "",
-//                                )
                             } else {
                                 chatViewModel.deleteMessage(
                                     chatId = chatId,
@@ -1644,7 +1638,6 @@ private fun Content(
                             textState = ""
                             return@ChatInputField
                         }
-                        // Send
                         if (textState.isNotBlank()) {
                             val text = textState
                             textState = ""
