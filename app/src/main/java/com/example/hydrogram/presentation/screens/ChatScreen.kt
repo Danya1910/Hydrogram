@@ -2249,12 +2249,13 @@ private fun MessageItem(
 
 
 private fun Message.toReplyData(): ReplyData {
+
     val content = when (this) {
         is Message.Text -> text ?: ""
         is Message.Image -> when {
-            !images.isNullOrEmpty() -> images.first()          // коллаж (или список) — первый элемент
-            !image.isNullOrEmpty() -> image                    // одиночная картинка
-            else -> ""                                         // пусто
+            !images.isNullOrEmpty() -> images.first()
+            !image.isNullOrEmpty() -> image
+            else -> ""
         }
         is Message.Sticker -> stickerPath ?: ""
         is Message.Voice -> audioUrl ?: ""
@@ -2264,7 +2265,7 @@ private fun Message.toReplyData(): ReplyData {
         messageId = messageId,
         senderId = senderId,
         type = type,
-        content = content ?: "",
+        content = content,
     )
 }
 
