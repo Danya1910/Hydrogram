@@ -1319,7 +1319,6 @@ fun ImageCollage(
             intrinsic.width > 0f &&
             intrinsic.height > 0f
 
-    // Натуральные размеры картинки, вписанные в maxWidth × maxHeight
     val (naturalWidthPx, naturalHeightPx) = remember(intrinsic, maxWidth, maxHeight, density) {
         if (hasIntrinsic) {
             val maxW = with(density) { maxWidth.toPx() }
