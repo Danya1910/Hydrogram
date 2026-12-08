@@ -4,10 +4,16 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.text.format.DateFormat
 import android.util.Log
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -2001,18 +2007,31 @@ fun ImageCollage(
                                 }
                             }
                         }
-                        ReactionsBlock(
-                            message = message,
-                            mineId = mineId,
-                            mineAvatar = mineAvatar,
-                            penpalAvatar = penpalAvatar,
-                            onReactionClick = onReactionClick,
-                            mineColors = Color(0xFF40C13B) to Green,
-                        )
                     }
-
                 }
             }
+            val hasReaction = remember(message.reactions, mineId) {
+                message.reactions?.get(mineId) != null ||
+                        (message.reactions?.values?.any { it != null } == true)
+            }
+
+            AnimatedVisibility(
+                visible = hasReaction,
+                enter = expandVertically(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                        fadeIn(tween(200)),
+                exit = shrinkVertically(animationSpec = tween(180, easing = FastOutLinearInEasing)) +
+                        fadeOut(tween(180)),
+            ) {
+                Spacer(modifier = Modifier.height(5.dp))
+            }
+            ReactionsBlock(
+                message = message,
+                mineId = mineId,
+                mineAvatar = mineAvatar,
+                penpalAvatar = penpalAvatar,
+                onReactionClick = onReactionClick,
+                mineColors = Color(0xFF40C13B) to Green,
+            )
         }
     }
 }
