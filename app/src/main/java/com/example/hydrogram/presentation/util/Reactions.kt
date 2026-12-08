@@ -83,11 +83,11 @@ fun ReactionsBlock(
         enter = fadeIn(tween(200)) +
                 expandVertically(
                     animationSpec = tween(200, easing = FastOutSlowInEasing),
-                    expandFrom = Alignment.Top
+                    expandFrom = Alignment.Bottom          // ← снизу вверх
                 ) +
                 scaleIn(
                     initialScale = 0.85f,
-                    transformOrigin = TransformOrigin(0.5f, 0f),
+                    transformOrigin = TransformOrigin(0.5f, 1f),  // ← низ по центру
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessMediumLow
@@ -96,11 +96,11 @@ fun ReactionsBlock(
         exit = fadeOut(tween(180)) +
                 shrinkVertically(
                     animationSpec = tween(180, easing = FastOutLinearInEasing),
-                    shrinkTowards = Alignment.Top
+                    shrinkTowards = Alignment.Bottom       // ← схлопывание к низу
                 ) +
                 scaleOut(
                     targetScale = 0.9f,
-                    transformOrigin = TransformOrigin(0.5f, 0f),
+                    transformOrigin = TransformOrigin(0.5f, 1f),  // ← низ по центру
                     animationSpec = tween(180)
                 ),
     ) {
