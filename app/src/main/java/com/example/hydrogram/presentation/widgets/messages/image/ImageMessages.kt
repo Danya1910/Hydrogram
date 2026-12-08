@@ -1275,7 +1275,6 @@ fun ImageCollage(
 ) {
 
     val spacing = 1.dp
-    val cornerRadius = 18.dp
 
     val images = message.images
 
@@ -1348,6 +1347,10 @@ fun ImageCollage(
 
     val naturalWidthDp = with(density) { naturalWidthPx.toDp() }
     val naturalHeightDp = with(density) { naturalHeightPx.toDp() }
+
+    LaunchedEffect(message.replyData) {
+        Log.d("Reply", message.replyData.toString())
+    }
 
 
     Box(
