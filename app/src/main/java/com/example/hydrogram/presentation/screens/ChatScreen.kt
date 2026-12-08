@@ -2251,7 +2251,7 @@ private fun MessageItem(
 private fun Message.toReplyData(): ReplyData {
     val content = when (this) {
         is Message.Text -> text ?: ""
-        is Message.Image -> image ?: ""
+        is Message.Image -> if(image == "") images?.first() else image
         is Message.Sticker -> stickerPath ?: ""
         is Message.Voice -> audioUrl ?: ""
         else -> ""
@@ -2260,7 +2260,7 @@ private fun Message.toReplyData(): ReplyData {
         messageId = messageId,
         senderId = senderId,
         type = type,
-        content = content,
+        content = content ?: "",
     )
 }
 
