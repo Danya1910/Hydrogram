@@ -3,10 +3,14 @@ package com.example.hydrogram.presentation.util
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.hydrogram.domain.model.Message
@@ -58,34 +63,45 @@ fun ReactionsBlock(
 
     val haveReaction = currentReactions != null
 
-    var lastReactions by remember { mutableStateOf(currentReactions) }
-    var lastMineEmoji by remember { mutableStateOf(mineReactionEmoji) }
-    var lastPenpalEmoji by remember { mutableStateOf(penpalReactionEmoji) }
+    var lastReactions by remember { mutableStateOf<MessageReactions?>(null) }
+    var lastMineEmoji by remember { mutableStateOf<String?>(null) }
+    var lastPenpalEmoji by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(currentReactions, mineReactionEmoji, penpalReactionEmoji) {
-        if (currentReactions != null) {
-            lastReactions = currentReactions
-            lastMineEmoji = mineReactionEmoji
-            lastPenpalEmoji = penpalReactionEmoji
-        }
+    if (currentReactions != null) {
+        lastReactions = currentReactions
+        lastMineEmoji = mineReactionEmoji
+        lastPenpalEmoji = penpalReactionEmoji
     }
 
     val displayReactions = currentReactions ?: lastReactions
-    val displayMine = if (currentReactions != null) mineReactionEmoji else lastMineEmoji
-    val displayPenpal = if (currentReactions != null) penpalReactionEmoji else lastPenpalEmoji
+    val displayMine = mineReactionEmoji ?: lastMineEmoji
+    val displayPenpal = penpalReactionEmoji ?: lastPenpalEmoji
 
     AnimatedVisibility(
         visible = haveReaction,
         modifier = Modifier.padding(end = extraPadding),
-        enter = fadeIn(animationSpec = tween(200)) +
+        enter = fadeIn(tween(200)) +
                 expandVertically(
                     animationSpec = tween(200, easing = FastOutSlowInEasing),
                     expandFrom = Alignment.Top
+                ) +
+                scaleIn(
+                    initialScale = 0.85f,
+                    transformOrigin = TransformOrigin(0.5f, 0f),
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
                 ),
-        exit = fadeOut(animationSpec = tween(180)) +
+        exit = fadeOut(tween(180)) +
                 shrinkVertically(
                     animationSpec = tween(180, easing = FastOutLinearInEasing),
                     shrinkTowards = Alignment.Top
+                ) +
+                scaleOut(
+                    targetScale = 0.9f,
+                    transformOrigin = TransformOrigin(0.5f, 0f),
+                    animationSpec = tween(180)
                 ),
     ) {
         val reactions = displayReactions ?: return@AnimatedVisibility
