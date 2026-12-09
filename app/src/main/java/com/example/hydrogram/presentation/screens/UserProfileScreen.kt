@@ -105,9 +105,14 @@ private fun Content(
 ) {
     val userData by userViewModel.userState.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
+    val currentUserMedia by userViewModel.sharedMediaState.collectAsStateWithLifecycle()
 
     LaunchedEffect(userId) {
         userViewModel.setTargetUserId(uid = userId)
+    }
+
+    LaunchedEffect(currentUserMedia) {
+        Log.d("Media", currentUserMedia.toString())
     }
 
     val scrollState = rememberLazyListState()
