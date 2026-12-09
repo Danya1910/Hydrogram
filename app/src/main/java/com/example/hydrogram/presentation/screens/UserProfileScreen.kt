@@ -33,16 +33,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -116,6 +120,8 @@ private fun Content(
     val coroutineScope = rememberCoroutineScope()
     val overScrollAnim = remember { Animatable(0f) }
     val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
 
     val items = if (userData is UserState.Success) {
         val user = (userData as UserState.Success).user
@@ -141,16 +147,24 @@ private fun Content(
         emptyList()
     }
 
+    // Высота блоков в закрытом (обычном) состоянии:
+    // TopPadding(56) + Avatar(104) + Space(12) + Name/Status(56) + ActionRow(76) + MenuRow
+    val actionRowTotalHeight = 76.dp
     val menuHeight = if (items.isEmpty()) 0.dp else (items.size * 68 + 16).dp
-    val baseHatHeight = 56.dp + 104.dp + 12.dp + 56.dp + menuHeight + 60.dp + 16.dp
+    val baseHatHeight = 56.dp + 104.dp + 12.dp + 56.dp + actionRowTotalHeight + menuHeight
     val topBarHeight = 60.dp
     val chatDataRowHeight = 56.dp
 
+    // Высота шапки при полностью развернутом квадратном аватаре (ширина экрана + MenuRow)
+    val expandedHatHeight = screenWidth + 8.dp + menuHeight
+    val maxStretchPx = with(density) { (screenWidth - 104.dp).toPx().coerceAtLeast(300f) }
+
     val baseHatHeightPx = with(density) { baseHatHeight.toPx() }
+    val expandedHatHeightPx = with(density) { expandedHatHeight.toPx() }
     val topBarHeightPx = with(density) { topBarHeight.toPx() }
     val collapseThresholdPx = (baseHatHeightPx - topBarHeightPx).coerceAtLeast(1f)
 
-    val nestedScrollConnection = remember(collapseThresholdPx) {
+    val nestedScrollConnection = remember(collapseThresholdPx, maxStretchPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val atTop = scrollState.firstVisibleItemIndex == 0 &&
@@ -165,7 +179,7 @@ private fun Content(
                 // Тянем вниз в самом верху -> разворачиваем аватарку
                 if (atTop && available.y > 0f) {
                     coroutineScope.launch {
-                        val newValue = (overScrollAnim.value + available.y * 0.55f).coerceIn(0f, 500f)
+                        val newValue = (overScrollAnim.value + available.y * 0.65f).coerceIn(0f, maxStretchPx)
                         overScrollAnim.snapTo(newValue)
                     }
                     return Offset(0f, available.y)
@@ -185,9 +199,9 @@ private fun Content(
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 if (overScrollAnim.value > 0f) {
-                    if (overScrollAnim.value > 150f) {
+                    if (overScrollAnim.value > maxStretchPx * 0.35f) {
                         overScrollAnim.animateTo(
-                            500f,
+                            maxStretchPx,
                             spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
                         )
                     } else {
@@ -223,16 +237,18 @@ private fun Content(
             }
         }
     }
-
     val collapseFraction by remember(collapseThresholdPx) {
         derivedStateOf {
             (scrollOffsetPx / collapseThresholdPx).coerceIn(0f, 1f)
         }
     }
-
     val overScrollPx by remember { derivedStateOf { overScrollAnim.value } }
-    val overScrollDp = with(density) { overScrollPx.toDp() }
-
+    val stretchProgress by remember(maxStretchPx) {
+        derivedStateOf { (overScrollPx / maxStretchPx).coerceIn(0f, 1f) }
+    }
+// Текущая высота шапки с учетом прогресса растяжения аватара
+    val currentHatHeightPx = baseHatHeightPx + (expandedHatHeightPx - baseHatHeightPx) * stretchProgress
+    val currentHatHeightDp = with(density) { currentHatHeightPx.toDp() }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -245,12 +261,12 @@ private fun Content(
             is UserState.Error -> User(name = "Error...")
             is UserState.Success -> state.user
         }
-// 1. Шапка профиля (аватарка и все остальное сверху, пропадает при пролистывании вниз)
+// 1. Шапка профиля
         UserInfoHat(
             user = currentUser,
             presenceState = presenceState,
             collapseFraction = collapseFraction,
-            overScrollValue = overScrollPx,
+            stretchProgress = stretchProgress,
             modifier = Modifier.zIndex(1f),
             items = items.toTypedArray()
         )
@@ -265,7 +281,7 @@ private fun Content(
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(baseHatHeight + chatDataRowHeight + overScrollDp)
+                        .height(currentHatHeightDp + chatDataRowHeight)
                 )
             }
             item(key = "media_grid") {
@@ -278,8 +294,8 @@ private fun Content(
                 Spacer(modifier = Modifier.height(300.dp))
             }
         }
-// 3. ChatDataRow (прилипает вверху под кнопками TopBar при пролистывании фоток)
-        val stickyBarY = (baseHatHeightPx - scrollOffsetPx + overScrollPx)
+// 3. ChatDataRow (прилипает под кнопками TopBar при пролистывании фоток)
+        val stickyBarY = (currentHatHeightPx - scrollOffsetPx)
             .coerceAtLeast(topBarHeightPx)
         Box(
             modifier = Modifier
@@ -293,9 +309,9 @@ private fun Content(
         }
 // 4. Кнопки TopBar
         TopBarButtons(
-            isExpanded = overScrollPx > 10f,
+            isExpanded = stretchProgress > 0.1f,
             onBackClick = {
-                if (overScrollPx > 10f) {
+                if (stretchProgress > 0.1f) {
                     coroutineScope.launch {
                         overScrollAnim.animateTo(
                             0f,
@@ -341,15 +357,17 @@ private fun UserInfoHat(
     user: User?,
     presenceState: UserPresence,
     collapseFraction: Float,
-    overScrollValue: Float,
+    stretchProgress: Float,
     modifier: Modifier = Modifier,
     vararg items: UserInfoRowItem
 ) {
-    val stretchProgress = (overScrollValue / 500f).coerceIn(0f, 1f)
     val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
     val screenWidth = configuration.screenWidthDp.dp
     val targetScale = screenWidth.value / 104f
     val cornerRadius = 52f * (1f - stretchProgress)
+    var nameWidthPx by remember { mutableFloatStateOf(0f) }
+    var presenceWidthPx by remember { mutableFloatStateOf(0f) }
     val now by produceState(
         initialValue = System.currentTimeMillis(),
         presenceState.isOnline,
@@ -369,27 +387,39 @@ private fun UserInfoHat(
             else -> formatLastSeen(lastSeenTimestamp = presenceState.lastSeen, now = now)
         }
     }
-    val contentAlpha = (1f - collapseFraction * 1.8f - stretchProgress * 2f).coerceIn(0f, 1f)
+    val collapseOffset = -collapseFraction * 300f
+    val collapseAlpha = (1f - collapseFraction * 1.8f).coerceIn(0f, 1f)
+// Позиция имени и статуса по Y:
+// В обычном состоянии: 172.dp (под аватаром)
+// В развернутом состоянии: левый нижний угол квадратного аватара (screenWidth - 68.dp)
+    val startNameY = 172.dp
+    val endNameY = screenWidth - 68.dp
+    val currentNameY = startNameY + (endNameY - startNameY) * stretchProgress
+// Позиция блока Info (MenuRow) по Y:
+// В обычном состоянии: 172.dp + 56.dp (Имя/Статус) + 76.dp (ActionRow) = 304.dp
+// В развернутом состоянии: сразу под развернутым аватаром (screenWidth + 8.dp), так как ActionRow убирается
+    val startMenuY = 304.dp
+    val endMenuY = screenWidth + 8.dp
+    val currentMenuY = startMenuY + (endMenuY - startMenuY) * stretchProgress
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(color = LightGrayBackground)
     ) {
-// Аватар
+// 1. Аватар
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 56.dp * (1f - stretchProgress))
                 .graphicsLayer {
-                    val stretch = stretchProgress
-                    val collapse = collapseFraction * (1f - stretch)
+                    val collapse = collapseFraction * (1f - stretchProgress)
                     val collapseScale = 1f - collapse * 0.4f
-                    val stretchScale = 1f + (targetScale - 1f) * stretch
+                    val stretchScale = 1f + (targetScale - 1f) * stretchProgress
                     scaleX = collapseScale * stretchScale
                     scaleY = collapseScale * stretchScale
                     val expandedOffsetY = (screenWidth.toPx() - 104.dp.toPx()) / 2f
-                    translationY = (collapse * -150f) + (stretch * expandedOffsetY)
-                    alpha = if (stretch > 0f) 1f else (1f - collapseFraction * 2f).coerceIn(0f, 1f)
+                    translationY = (collapse * -150f) + (stretchProgress * expandedOffsetY)
+                    alpha = if (stretchProgress > 0f) 1f else collapseAlpha
                 }
         ) {
             AsyncImage(
@@ -402,56 +432,107 @@ private fun UserInfoHat(
                     .size(104.dp)
                     .clip(RoundedCornerShape(cornerRadius.dp)),
             )
+// Затемнение снизу развернутой аватарки для читаемости белого текста имени и статуса
+            if (stretchProgress > 0.05f) {
+                Box(
+                    modifier = Modifier
+                        .size(104.dp)
+                        .clip(RoundedCornerShape(cornerRadius.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.55f * stretchProgress)
+                                ),
+                                startY = 45f
+                            )
+                        )
+                )
+            }
         }
-// Остальной контент шапки
+// 2. Имя и Статус (при разворачивании переезжают в левый нижний угол авы)
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 172.dp)
+                .padding(top = currentNameY)
                 .graphicsLayer {
-                    val collapseOffset = -collapseFraction * 300f
-                    translationY = if (overScrollValue > 0f) overScrollValue else collapseOffset
-                    alpha = contentAlpha
+                    translationY = collapseOffset
+                    alpha = collapseAlpha
                 }
         ) {
+            val containerWidthPx = with(density) { (screenWidth - 32.dp).toPx() }
             Text(
                 text = user?.name ?: "Unknown",
                 fontFamily = SfProText,
                 fontSize = 28.sp,
-                color = LightBlack,
+                color = lerp(LightBlack, Color.White, stretchProgress),
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.38.sp,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
+                onTextLayout = { result ->
+                    if (result.lineCount > 0) {
+                        nameWidthPx = result.getLineRight(0) - result.getLineLeft(0)
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
+                    .graphicsLayer {
+                        val leftShift = -((containerWidthPx - nameWidthPx) / 2f).coerceAtLeast(0f)
+                        translationX = leftShift * stretchProgress
+                    }
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = presenceText,
                 fontFamily = SfProText,
                 fontSize = 15.sp,
-                color = Color.Gray,
+                color = lerp(Color.Gray, Color.White.copy(alpha = 0.85f), stretchProgress),
                 fontWeight = FontWeight.Medium,
                 letterSpacing = (-0.25).sp,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
+                onTextLayout = { result ->
+                    if (result.lineCount > 0) {
+                        presenceWidthPx = result.getLineRight(0) - result.getLineLeft(0)
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
+                    .graphicsLayer {
+                        val leftShift = -((containerWidthPx - presenceWidthPx) / 2f).coerceAtLeast(0f)
+                        translationX = leftShift * stretchProgress
+                    }
             )
-            Spacer(modifier = Modifier.height(16.dp))
+        }
+// 3. ActionRow (теперь идет сразу под именем; при разворачивании авы плавно исчезает)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 228.dp, start = 16.dp, end = 16.dp, bottom = 8.dp)
+                .graphicsLayer {
+                    translationY = collapseOffset + (stretchProgress * 40f)
+                    alpha = (collapseAlpha * (1f - stretchProgress * 2.5f)).coerceIn(0f, 1f)
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            ActionRow()
+        }
+// 4. Info (MenuRow — теперь идет ниже ActionRow и остается при разворачивании авы)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = currentMenuY)
+                .graphicsLayer {
+                    translationY = collapseOffset
+                    alpha = collapseAlpha
+                }
+        ) {
             MenuRow(items = items)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                ActionRow()
-            }
         }
     }
 }
