@@ -18,6 +18,7 @@ import com.example.hydrogram.domain.usecase.SaveUserProfileUseCase
 import com.example.hydrogram.presentation.states.MineState
 import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.SharedMediaState
+import com.example.hydrogram.presentation.util.SharedPhotoItem
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -105,32 +107,63 @@ class UserViewModel @Inject constructor(
 
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val sharedMediaState: StateFlow<SharedMediaState> = _targetUserId
-        .flatMapLatest { targetUid ->
-            val myUid = auth.currentUser?.uid
+    val sharedMediaState: StateFlow<SharedMediaState> = combine(
+        _targetUserId,
+        userState,
+        mineState
+    ) { targetUid, opponentState, myState ->
+        Triple(targetUid, opponentState, myState)
+    }.flatMapLatest { (targetUid, opponentState, myState) ->
+        val myUid = auth.currentUser?.uid
 
-            if (targetUid.isBlank() || myUid.isNullOrBlank() || targetUid == myUid) {
-                flowOf(SharedMediaState())
-            } else {
-                val chatId = buildChatId(myUid, targetUid)
+        if (targetUid.isBlank() || myUid.isNullOrBlank() || targetUid == myUid) {
+            flowOf(SharedMediaState())
+        } else {
+            val chatId = buildChatId(myUid, targetUid)
 
-                getChatHistoryUseCase(chatId)
-                    .map { messages ->
-                        val sortedMessages = messages.sortedByDescending { it.timestamp }
+            val opponentName = (opponentState as? UserState.Success)?.user?.name ?: "Собеседник"
+            val myName = (myState as? MineState.Success)?.user?.name ?: "Вы"
 
-                        SharedMediaState(
-                            photos = sortedMessages.filter { it.type == "image" },
-                            voices = sortedMessages.filter { it.type == "voice" || it.type == "circleVideo" },
-                        )
-                    }
-                    .catch { emit(SharedMediaState()) }
-            }
+            getChatHistoryUseCase(chatId)
+                .map { messages ->
+                    val sortedMessages = messages.sortedByDescending { it.timestamp }
+
+                    val photos = sortedMessages
+                        .filterIsInstance<Message.Image>()
+                        .flatMap { msg ->
+                            val senderName = if (msg.senderId == myUid) myName else opponentName
+
+                            val urls = when {
+                                !msg.images.isNullOrEmpty() -> msg.images
+                                !msg.image.isNullOrBlank() -> listOf(msg.image)
+                                else -> emptyList()
+                            }
+
+                            urls.mapIndexed { index, url ->
+                                SharedPhotoItem(
+                                    id = "${msg.messageId}_$index",
+                                    messageId = msg.messageId,
+                                    imageUrl = url,
+                                    timestamp = msg.timestamp,
+                                    senderId = msg.senderId,
+                                    senderName = senderName
+                                )
+                            }
+                        }
+
+                    SharedMediaState(
+                        photos = photos,
+                        voices = sortedMessages.filter { it.type == "voice" || it.type == "circleVideo" }
+                    )
+                }
+                .catch { emit(SharedMediaState()) }
         }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = SharedMediaState()
-        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = SharedMediaState()
+    )
+
 
 
 
