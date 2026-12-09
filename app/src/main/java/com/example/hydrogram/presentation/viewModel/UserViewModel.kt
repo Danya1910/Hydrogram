@@ -5,8 +5,10 @@ import android.net.Uri
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.model.UserPresence
 import com.example.hydrogram.domain.usecase.ChangeAvatarUseCase
+import com.example.hydrogram.domain.usecase.GetChatHistoryUseCase
 import com.example.hydrogram.domain.usecase.GetCurrentUserIdUseCase
 import com.example.hydrogram.domain.usecase.GetUserByIdUseCase
 import com.example.hydrogram.domain.usecase.LogoutUseCase
@@ -15,6 +17,7 @@ import com.example.hydrogram.domain.usecase.SaveUserNameUseCase
 import com.example.hydrogram.domain.usecase.SaveUserProfileUseCase
 import com.example.hydrogram.presentation.states.MineState
 import com.example.hydrogram.presentation.states.UserState
+import com.example.hydrogram.presentation.util.SharedMediaState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -45,6 +48,7 @@ class UserViewModel @Inject constructor(
     private val observeUserPresenceUseCase: ObserveUserPresenceUseCase,
     private val changeAvatarUseCase: ChangeAvatarUseCase,
     private val logoutUseCase: LogoutUseCase,
+    private val getChatHistoryUseCase: GetChatHistoryUseCase,
 ) : ViewModel() {
 
     private val auth = Firebase.auth
@@ -99,8 +103,39 @@ class UserViewModel @Inject constructor(
             initialValue = MineState.Loading
         )
 
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val sharedMediaState: StateFlow<SharedMediaState> = _targetUserId
+        .flatMapLatest { targetUid ->
+            val myUid = auth.currentUser?.uid
+
+            if (targetUid.isBlank() || myUid.isNullOrBlank() || targetUid == myUid) {
+                flowOf(SharedMediaState())
+            } else {
+                val chatId = buildChatId(myUid, targetUid)
+
+                getChatHistoryUseCase(chatId)
+                    .map { messages ->
+                        SharedMediaState(
+                            photos = messages.filter { it.type == "image" },
+                            voices = messages.filter { it.type == "voice" || it.type == "circleVideo" },
+                        )
+                    }
+                    .catch { emit(SharedMediaState()) }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = SharedMediaState()
+        )
+
+
+
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
+
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage = _errorMessage.asStateFlow()
@@ -277,6 +312,10 @@ class UserViewModel @Inject constructor(
 
     fun resetSaveResult() {
         _saveResult.value = null
+    }
+
+    private fun buildChatId(myUid: String, targetUid: String): String {
+        return if (myUid < targetUid) "${myUid}_${targetUid}" else "${targetUid}_${myUid}"
     }
 
 }
