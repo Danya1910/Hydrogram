@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -57,7 +56,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -152,8 +150,6 @@ private fun Content(
     val actionRowTotalHeight = 76.dp
     val menuHeight = if (items.isEmpty()) 0.dp else (items.size * 68 + 16).dp
     val baseHatHeight = 56.dp + 104.dp + 12.dp + 56.dp + actionRowTotalHeight + menuHeight
-    val topBarHeight = 60.dp
-    val chatDataRowHeight = 56.dp
 
     // Высота шапки при полностью развернутом квадратном аватаре (ширина экрана + MenuRow)
     val expandedHatHeight = screenWidth + 8.dp + menuHeight
@@ -161,8 +157,7 @@ private fun Content(
 
     val baseHatHeightPx = with(density) { baseHatHeight.toPx() }
     val expandedHatHeightPx = with(density) { expandedHatHeight.toPx() }
-    val topBarHeightPx = with(density) { topBarHeight.toPx() }
-    val collapseThresholdPx = (baseHatHeightPx - topBarHeightPx).coerceAtLeast(1f)
+    val collapseThresholdPx = baseHatHeightPx.coerceAtLeast(1f)
 
     val nestedScrollConnection = remember(collapseThresholdPx, maxStretchPx) {
         object : NestedScrollConnection {
@@ -237,6 +232,7 @@ private fun Content(
             }
         }
     }
+
     val collapseFraction by remember(collapseThresholdPx) {
         derivedStateOf {
             (scrollOffsetPx / collapseThresholdPx).coerceIn(0f, 1f)
@@ -261,7 +257,7 @@ private fun Content(
             is UserState.Error -> User(name = "Error...")
             is UserState.Success -> state.user
         }
-// 1. Шапка профиля
+// 1. Шапка профиля (на заднем плане, уезжает вверх при скролле)
         UserInfoHat(
             user = currentUser,
             presenceState = presenceState,
@@ -270,7 +266,7 @@ private fun Content(
             modifier = Modifier.zIndex(1f),
             items = items.toTypedArray()
         )
-// 2. Список фоток
+// 2. Список с ChatDataRow и фотками (ChatDataRow уходит вверх вместе с фотками)
         LazyColumn(
             state = scrollState,
             modifier = Modifier
@@ -281,8 +277,18 @@ private fun Content(
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(currentHatHeightDp + chatDataRowHeight)
+                        .height(currentHatHeightDp)
                 )
+            }
+            item(key = "chat_data_row") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(LightGrayBackground)
+                        .padding(vertical = 8.dp)
+                ) {
+                    ChatDataRow()
+                }
             }
             item(key = "media_grid") {
                 MediaList(
@@ -294,20 +300,7 @@ private fun Content(
                 Spacer(modifier = Modifier.height(300.dp))
             }
         }
-// 3. ChatDataRow (прилипает под кнопками TopBar при пролистывании фоток)
-        val stickyBarY = (currentHatHeightPx - scrollOffsetPx)
-            .coerceAtLeast(topBarHeightPx)
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(0, stickyBarY.roundToInt()) }
-                .fillMaxWidth()
-                .background(LightGrayBackground)
-                .padding(vertical = 8.dp)
-                .zIndex(3f)
-        ) {
-            ChatDataRow()
-        }
-// 4. Кнопки TopBar
+// 3. Кнопки TopBar поверх всего
         TopBarButtons(
             isExpanded = stretchProgress > 0.1f,
             onBackClick = {
@@ -325,7 +318,7 @@ private fun Content(
             onEditClick = {},
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .zIndex(4f)
+                .zIndex(3f)
         )
     }
 }
@@ -509,7 +502,7 @@ private fun UserInfoHat(
                     }
             )
         }
-// 3. ActionRow (теперь идет сразу под именем; при разворачивании авы плавно исчезает)
+// 3. ActionRow (идет сразу под именем; при разворачивании авы плавно исчезает)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -522,7 +515,7 @@ private fun UserInfoHat(
         ) {
             ActionRow()
         }
-// 4. Info (MenuRow — теперь идет ниже ActionRow и остается при разворачивании авы)
+// 4. Info (MenuRow — идет ниже ActionRow и остается при разворачивании авы)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
