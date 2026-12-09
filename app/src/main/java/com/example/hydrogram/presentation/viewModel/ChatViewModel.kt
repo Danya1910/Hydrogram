@@ -382,7 +382,6 @@ class ChatViewModel @Inject constructor(
     ) {
         Log.d("Recording", "stopAndSendRecording вызвана!")
 
-        // Сразу останавливаем сбор амплитуд
         isRecordingAmplitudes = false
 
         val recorder = mediaRecorder
@@ -399,7 +398,6 @@ class ChatViewModel @Inject constructor(
             return
         }
 
-        // Всё в главном потоке, БЕЗ delay перед stop()
         viewModelScope.launch(Dispatchers.Main) {
             val endTime = System.currentTimeMillis()
             val durationSeconds = ((endTime - startTime) / 1000).toInt()
@@ -415,7 +413,7 @@ class ChatViewModel @Inject constructor(
 
             var stopSucceeded = false
             try {
-                recorder.stop()          // ← СРАЗУ, без delay
+                recorder.stop()
                 stopSucceeded = true
             } catch (e: Exception) {
                 Log.e("Recording", "stop failed", e)
