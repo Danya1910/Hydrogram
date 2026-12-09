@@ -116,9 +116,11 @@ class UserViewModel @Inject constructor(
 
                 getChatHistoryUseCase(chatId)
                     .map { messages ->
+                        val sortedMessages = messages.sortedByDescending { it.timestamp }
+
                         SharedMediaState(
-                            photos = messages.filter { it.type == "image" },
-                            voices = messages.filter { it.type == "voice" || it.type == "circleVideo" },
+                            photos = sortedMessages.filter { it.type == "image" },
+                            voices = sortedMessages.filter { it.type == "voice" || it.type == "circleVideo" },
                         )
                     }
                     .catch { emit(SharedMediaState()) }
