@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,6 +72,7 @@ import com.example.hydrogram.domain.model.UserPresence
 import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
+import com.example.hydrogram.presentation.util.SharedPhotoItem
 import com.example.hydrogram.presentation.util.UserInfoRowItem
 import com.example.hydrogram.presentation.util.formatLastSeen
 import com.example.hydrogram.presentation.util.formatPhoneNumber
@@ -482,8 +484,6 @@ private fun UserInfoHat(
                 ).coerceIn(0f, 1f)
 
 
-
-
     val now by produceState(
         initialValue = System.currentTimeMillis(),
         presenceState.isOnline,
@@ -497,9 +497,15 @@ private fun UserInfoHat(
         }
     }
 
-    Log.d("LastSeen", "screen=X, lastSeen=${presenceState.lastSeen}, now=${System.currentTimeMillis()}")
+    Log.d(
+        "LastSeen",
+        "screen=X, lastSeen=${presenceState.lastSeen}, now=${System.currentTimeMillis()}"
+    )
 
-    Log.d("LastSeen", "BEFORE format: presenceState.lastSeen=${presenceState.lastSeen}, isOnline=${presenceState.isOnline}")
+    Log.d(
+        "LastSeen",
+        "BEFORE format: presenceState.lastSeen=${presenceState.lastSeen}, isOnline=${presenceState.isOnline}"
+    )
     val presenceText = remember(
         presenceState.lastSeen,
         now,
@@ -1065,7 +1071,7 @@ private fun ChatDataItem(
 
 @Composable
 private fun MediaList(
-    images: List<Message.Image>,
+    images: List<SharedPhotoItem>,
     onImageClick: (String) -> Unit,
 ) {
 
@@ -1079,8 +1085,30 @@ private fun MediaList(
     ) {
         items(
             items = images,
-        ) { image ->
-
+            key = { it.id },
+        ) { photoItem->
+            MediaListItem(
+                photoUrl = photoItem.imageUrl,
+                onClick = { onImageClick(photoItem.messageId) },
+            )
         }
     }
+}
+
+@Composable
+private fun MediaListItem(
+    photoUrl: String,
+    onClick: () -> Unit,
+) {
+    AsyncImage(
+        model = photoUrl,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clickable{
+                onClick()
+            }
+        )
 }
