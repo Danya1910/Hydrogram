@@ -1,7 +1,6 @@
 package com.example.hydrogram.presentation.screens
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -18,13 +17,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -36,11 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,16 +47,17 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
@@ -83,7 +79,7 @@ import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
+import kotlin.math.roundToInt
 
 @Composable
 fun UserProfileScreen(
@@ -118,51 +114,68 @@ private fun Content(
 
     val scrollState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-
     val overScrollAnim = remember { Animatable(0f) }
-
-    var isDragging by remember { mutableStateOf(false) }
-
     val density = LocalDensity.current
-    val baseHatHeight = 318.dp
+
+    val items = if (userData is UserState.Success) {
+        val user = (userData as UserState.Success).user
+        listOfNotNull(
+            UserInfoRowItem("мобильный", formatPhoneNumber(user?.phone ?: ""), Blue, {}),
+            if (!user?.userName.isNullOrEmpty()) {
+                UserInfoRowItem("имя пользователя", "@${user?.userName}", Blue, {})
+            } else {
+                null
+            },
+            if (!user?.birthdayDate.isNullOrEmpty()) {
+                UserInfoRowItem("день рождения", user?.birthdayDate ?: "", LightBlack, {})
+            } else {
+                null
+            },
+            if (!user?.aboutUser.isNullOrEmpty()) {
+                UserInfoRowItem("о себе", user?.aboutUser ?: "", LightBlack, {})
+            } else {
+                null
+            },
+        )
+    } else {
+        emptyList()
+    }
+
+    val menuHeight = if (items.isEmpty()) 0.dp else (items.size * 68 + 16).dp
+    val baseHatHeight = 56.dp + 104.dp + 12.dp + 56.dp + menuHeight + 60.dp + 16.dp
+    val topBarHeight = 60.dp
+    val chatDataRowHeight = 56.dp
+
     val baseHatHeightPx = with(density) { baseHatHeight.toPx() }
+    val topBarHeightPx = with(density) { topBarHeight.toPx() }
+    val collapseThresholdPx = (baseHatHeightPx - topBarHeightPx).coerceAtLeast(1f)
 
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(collapseThresholdPx) {
         object : NestedScrollConnection {
-
-            override fun onPreScroll(
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val atTop = scrollState.firstVisibleItemIndex == 0 &&
                         scrollState.firstVisibleItemScrollOffset == 0
 
-                if (!atTop && isDragging) {
-                    isDragging = false
+                if (!atTop && overScrollAnim.value > 0f) {
                     coroutineScope.launch {
-                        overScrollAnim.animateTo(
-                            targetValue = 0f,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        )
+                        overScrollAnim.snapTo(0f)
                     }
                 }
 
-                if (atTop && available.y > 0f && overScrollAnim.value >= 0f) {
-                    isDragging = true
+                // Тянем вниз в самом верху -> разворачиваем аватарку
+                if (atTop && available.y > 0f) {
                     coroutineScope.launch {
-                        overScrollAnim.snapTo(
-                            (overScrollAnim.value + available.y * 0.45f).coerceIn(0f, 400f)
-                        )
+                        val newValue = (overScrollAnim.value + available.y * 0.55f).coerceIn(0f, 500f)
+                        overScrollAnim.snapTo(newValue)
                     }
                     return Offset(0f, available.y)
                 }
 
+                // Тянем вверх, когда аватарка развернута -> сворачиваем обратно
                 if (overScrollAnim.value > 0f && available.y < 0f) {
-                    isDragging = true
                     coroutineScope.launch {
-                        overScrollAnim.snapTo(
-                            (overScrollAnim.value + available.y).coerceAtLeast(0f)
-                        )
+                        val newValue = (overScrollAnim.value + available.y).coerceAtLeast(0f)
+                        overScrollAnim.snapTo(newValue)
                     }
                     return Offset(0f, available.y)
                 }
@@ -170,220 +183,173 @@ private fun Content(
                 return Offset.Zero
             }
 
-            override suspend fun onPostFling(
-                consumed: Velocity,
-                available: Velocity,
-            ): Velocity {
-                if (!isDragging) return Velocity.Zero
-                isDragging = false
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (overScrollAnim.value > 0f) {
+                    if (overScrollAnim.value > 150f) {
+                        overScrollAnim.animateTo(
+                            500f,
+                            spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
+                        )
+                    } else {
+                        overScrollAnim.animateTo(
+                            0f,
+                            spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
+                        )
+                    }
+                    return Velocity.Zero
+                }
 
-                if (overScrollAnim.value > 120f) {
-                    overScrollAnim.animateTo(
-                        targetValue = 400f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow,
-                        ),
-                    )
-                } else {
-                    overScrollAnim.animateTo(
-                        targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    )
+                val currentOffset = scrollState.firstVisibleItemScrollOffset.toFloat()
+                val currentIndex = scrollState.firstVisibleItemIndex
+
+                if (currentIndex == 0 && currentOffset > 0f && currentOffset < collapseThresholdPx) {
+                    if (currentOffset < collapseThresholdPx * 0.5f) {
+                        scrollState.animateScrollToItem(0, 0)
+                    } else {
+                        scrollState.animateScrollToItem(0, collapseThresholdPx.roundToInt())
+                    }
                 }
                 return Velocity.Zero
             }
         }
     }
 
-    val collapseFraction by remember(baseHatHeightPx) {
+    val scrollOffsetPx by remember(collapseThresholdPx) {
         derivedStateOf {
             if (scrollState.firstVisibleItemIndex == 0) {
-                (scrollState.firstVisibleItemScrollOffset / baseHatHeightPx).coerceIn(0f, 1f)
+                scrollState.firstVisibleItemScrollOffset.toFloat().coerceIn(0f, collapseThresholdPx)
             } else {
-                1f
+                collapseThresholdPx
             }
         }
     }
+
+    val collapseFraction by remember(collapseThresholdPx) {
+        derivedStateOf {
+            (scrollOffsetPx / collapseThresholdPx).coerceIn(0f, 1f)
+        }
+    }
+
+    val overScrollPx by remember { derivedStateOf { overScrollAnim.value } }
+    val overScrollDp = with(density) { overScrollPx.toDp() }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(LightGrayBackground)
             .padding(paddingValues)
             .nestedScroll(nestedScrollConnection)
     ) {
-
-        when (val state = userData) {
-
-            is UserState.Loading -> {
-                UserInfoHat(
-                    user = User(name = "Loading..."),
-                    navController = navController,
-                    presenceState = presenceState,
-                    collapseFraction = collapseFraction,
-                    overScrollAnim = overScrollAnim,
-                    onCloseExpanded = {
-                        coroutineScope.launch {
-                            overScrollAnim.animateTo(
-                                targetValue = 0f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMedium,
-                                ),
-                            )
-                        }
-                    },
-                )
-            }
-
-            is UserState.Error -> {
-                UserInfoHat(
-                    user = User(name = "Error..."),
-                    navController = navController,
-                    presenceState = presenceState,
-                    collapseFraction = collapseFraction,
-                    overScrollAnim = overScrollAnim,
-                    onCloseExpanded = {
-                        coroutineScope.launch {
-                            overScrollAnim.animateTo(
-                                targetValue = 0f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMedium,
-                                ),
-                            )
-                        }
-                    },
-                )
-            }
-
-            is UserState.Success -> {
-
-                val user = state.user
-
-                val aboutUser = user?.aboutUser
-                val birthday = user?.birthdayDate
-                val userName = user?.userName
-
-                val items = listOfNotNull(
-                    UserInfoRowItem(
-                        title = "мобильный",
-                        text = formatPhoneNumber(rawInput = user?.phone ?: ""),
-                        textColor = Blue,
-                        onClick = {},
-                    ),
-                    if (!userName.isNullOrEmpty()) {
-                        UserInfoRowItem(
-                            title = "имя пользователя",
-                            text = "@$userName",
-                            textColor = Blue,
-                            onClick = {},
-                        )
-                    } else null,
-                    if (!birthday.isNullOrEmpty()) {
-                        UserInfoRowItem(
-                            title = "день рождения",
-                            text = birthday,
-                            textColor = LightBlack,
-                            onClick = {},
-                        )
-                    } else null,
-                    if (!aboutUser.isNullOrEmpty()) {
-                        UserInfoRowItem(
-                            title = "о себе",
-                            text = aboutUser,
-                            textColor = LightBlack,
-                            onClick = {},
-                        )
-                    } else null,
-                )
-
-                LazyColumn(
-                    state = scrollState,
+        val currentUser = when (val state = userData) {
+            is UserState.Loading -> User(name = "Loading...")
+            is UserState.Error -> User(name = "Error...")
+            is UserState.Success -> state.user
+        }
+// 1. Шапка профиля (аватарка и все остальное сверху, пропадает при пролистывании вниз)
+        UserInfoHat(
+            user = currentUser,
+            presenceState = presenceState,
+            collapseFraction = collapseFraction,
+            overScrollValue = overScrollPx,
+            modifier = Modifier.zIndex(1f),
+            items = items.toTypedArray()
+        )
+// 2. Список фоток
+        LazyColumn(
+            state = scrollState,
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(2f)
+        ) {
+            item(key = "header_spacer") {
+                Spacer(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(color = LightGrayBackground)
-                ) {
-
-                    item {
-                        Spacer(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(baseHatHeight)
-                                .background(color = LightGrayBackground)
-                        )
-                    }
-
-                    item {
-                        MenuRow(items = items)
-                    }
-
-                    item {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        ChatDataRow()
-                    }
-
-                    item {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        MediaList(
-                            images = currentUserMedia.photos,
-                            onImageClick = {},
-                        )
-                    }
-
-                    item {
-                        Spacer(modifier = Modifier.height(40.dp))
-                    }
-                }
-
-                UserInfoHat(
-                    user = user,
-                    navController = navController,
-                    presenceState = presenceState,
-                    collapseFraction = collapseFraction,
-                    overScrollAnim = overScrollAnim,
-                    onCloseExpanded = {
-                        coroutineScope.launch {
-                            overScrollAnim.animateTo(
-                                targetValue = 0f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMedium,
-                                ),
-                            )
-                        }
-                    },
+                        .fillMaxWidth()
+                        .height(baseHatHeight + chatDataRowHeight + overScrollDp)
                 )
             }
+            item(key = "media_grid") {
+                MediaList(
+                    onImageClick = {},
+                    images = currentUserMedia.photos.toTypedArray()
+                )
+            }
+            item(key = "bottom_spacer") {
+                Spacer(modifier = Modifier.height(300.dp))
+            }
+        }
+// 3. ChatDataRow (прилипает вверху под кнопками TopBar при пролистывании фоток)
+        val stickyBarY = (baseHatHeightPx - scrollOffsetPx + overScrollPx)
+            .coerceAtLeast(topBarHeightPx)
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(0, stickyBarY.roundToInt()) }
+                .fillMaxWidth()
+                .background(LightGrayBackground)
+                .padding(vertical = 8.dp)
+                .zIndex(3f)
+        ) {
+            ChatDataRow()
+        }
+// 4. Кнопки TopBar
+        TopBarButtons(
+            isExpanded = overScrollPx > 10f,
+            onBackClick = {
+                if (overScrollPx > 10f) {
+                    coroutineScope.launch {
+                        overScrollAnim.animateTo(
+                            0f,
+                            spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
+                        )
+                    }
+                } else {
+                    navController.popBackStack()
+                }
+            },
+            onEditClick = {},
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .zIndex(4f)
+        )
+    }
+}
+@Composable
+private fun TopBarButtons(
+    isExpanded: Boolean,
+    onBackClick: () -> Unit,
+    onEditClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        GlassButton(
+            icon = R.drawable.ic_arrow_left,
+            onClick = onBackClick
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        if (!isExpanded) {
+            GlassButton(text = "Edit", onClick = onEditClick)
         }
     }
 }
-
-
 @Composable
 private fun UserInfoHat(
     user: User?,
-    navController: NavController,
     presenceState: UserPresence,
     collapseFraction: Float,
-    overScrollAnim: Animatable<Float, AnimationVector1D>,
-    onCloseExpanded: () -> Unit,
+    overScrollValue: Float,
+    modifier: Modifier = Modifier,
+    vararg items: UserInfoRowItem
 ) {
-
-    val density = LocalDensity.current
-
-    val overScrollY by remember { derivedStateOf { overScrollAnim.value } }
-    val stretchProgress by remember { derivedStateOf { (overScrollAnim.value / 400f).coerceIn(0f, 1f) } }
-
+    val stretchProgress = (overScrollValue / 500f).coerceIn(0f, 1f)
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
     val targetScale = screenWidth.value / 104f
-
     val cornerRadius = 52f * (1f - stretchProgress)
-
     val now by produceState(
         initialValue = System.currentTimeMillis(),
         presenceState.isOnline,
@@ -396,218 +362,105 @@ private fun UserInfoHat(
             delay(30_000)
         }
     }
-
     val presenceText = remember(presenceState.lastSeen, now) {
         when {
             user == null -> "был(а) недавно"
             presenceState.isOnline -> "онлайн"
-            else -> formatLastSeen(
-                lastSeenTimestamp = presenceState.lastSeen,
-                now = now,
-            )
+            else -> formatLastSeen(lastSeenTimestamp = presenceState.lastSeen, now = now)
         }
     }
-
-    var textWidthPx by remember { mutableStateOf(0f) }
-    var presenceTextWidthPx by remember { mutableStateOf(0f) }
-
+    val contentAlpha = (1f - collapseFraction * 1.8f - stretchProgress * 2f).coerceIn(0f, 1f)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(color = LightGrayBackground)
     ) {
-
+// Аватар
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 56.dp)
+                .padding(top = 56.dp * (1f - stretchProgress))
                 .graphicsLayer {
-                    val os = overScrollAnim.value
-                    val stretch = (os / 400f).coerceIn(0f, 1f)
+                    val stretch = stretchProgress
                     val collapse = collapseFraction * (1f - stretch)
-
-                    translationX = collapse * -100f
-                    translationY = collapse * -10f + os * 0.35f
-
-                    val collapseScale = 1f - collapse * 0.2f
+                    val collapseScale = 1f - collapse * 0.4f
                     val stretchScale = 1f + (targetScale - 1f) * stretch
                     scaleX = collapseScale * stretchScale
                     scaleY = collapseScale * stretchScale
+                    val expandedOffsetY = (screenWidth.toPx() - 104.dp.toPx()) / 2f
+                    translationY = (collapse * -150f) + (stretch * expandedOffsetY)
+                    alpha = if (stretch > 0f) 1f else (1f - collapseFraction * 2f).coerceIn(0f, 1f)
                 }
         ) {
-            val avatarModifier = Modifier
-                .size(104.dp)
-                .clip(RoundedCornerShape(cornerRadius.dp))
-
             AsyncImage(
                 model = user?.avatarUrl,
                 contentDescription = null,
                 placeholder = painterResource(R.drawable.ic_avatar),
                 error = painterResource(R.drawable.ic_avatar),
                 contentScale = ContentScale.Crop,
-                modifier = avatarModifier,
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            GlassButton(
-                icon = R.drawable.ic_arrow_left,
-                onClick = {
-                    if (overScrollY > 0f) {
-                        onCloseExpanded()
-                    } else {
-                        navController.popBackStack()
-                    }
-                }
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            GlassButton(
-                text = "Edit",
-                onClick = {}
-            )
-        }
-
-        Column(
-            horizontalAlignment = Alignment.Start,
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    val os = overScrollAnim.value
-                    val stretch = (os / 400f).coerceIn(0f, 1f)
-                    val collapse = collapseFraction * (1f - stretch)
-                    translationY = -collapse * 145f + os
-                }
-        ) {
-            Spacer(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .layout { measurable, constraints ->
-                        val dynamicHeightDp =
-                            (165f - (collapseFraction * 150f)).coerceAtLeast(15f).dp
-                        val dynamicHeightPx = dynamicHeightDp.roundToPx()
-
-                        val placeable = measurable.measure(
-                            constraints.copy(
-                                minHeight = dynamicHeightPx,
-                                maxHeight = dynamicHeightPx
-                            )
-                        )
-                        layout(placeable.width, placeable.height) {
-                            placeable.placeRelative(0, 0)
-                        }
-                    }
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(cornerRadius.dp)),
             )
-
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                Text(
-                    text = user?.name ?: "Unknown",
-                    onTextLayout = { result ->
-                        if (result.lineCount > 0) {
-                            val lineLeft = result.getLineLeft(0)
-                            val lineRight = result.getLineRight(0)
-                            textWidthPx = lineRight - lineLeft
-                        }
-                    },
-                    fontFamily = SfProText,
-                    fontSize = (28 - (collapseFraction * 8f)).sp,
-                    color = LightBlack,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.38.sp,
-                    maxLines = 1,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            val os = overScrollAnim.value
-                            val stretch = (os / 400f).coerceIn(0f, 1f)
-                            val collapse = collapseFraction * (1f - stretch)
-
-                            val containerWidthPx = size.width
-                            val fullShift = -(containerWidthPx - textWidthPx) / 2f
-
-                            translationX = (collapse + stretch) * fullShift
-                            translationY = -collapse * 145f + os
-                        }
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = presenceText,
-                    onTextLayout = { result ->
-                        if (result.lineCount > 0) {
-                            val lineLeft = result.getLineLeft(0)
-                            val lineRight = result.getLineRight(0)
-                            presenceTextWidthPx = lineRight - lineLeft
-                        }
-                    },
-                    fontFamily = SfProText,
-                    fontSize = (15 - (collapseFraction * 3f)).sp,
-                    color = Color.Gray,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = (-0.25).sp,
-                    maxLines = 1,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 5.dp)
-                        .graphicsLayer {
-                            val os = overScrollAnim.value
-                            val stretch = (os / 400f).coerceIn(0f, 1f)
-                            val collapse = collapseFraction * (1f - stretch)
-
-                            val containerWidthPx = size.width
-                            val shiftName = -(containerWidthPx - textWidthPx) / 2f
-                            val presenceCompensation = (presenceTextWidthPx - textWidthPx) / 2f
-                            val fullShift = shiftName + presenceCompensation
-
-                            translationX = (collapse + stretch) * fullShift
-                            translationY = -collapse * 145f + os
-                        }
-                )
-
-                Spacer(modifier = Modifier.height((16 - (collapseFraction * 16f)).dp))
-            }
-
-            Box(
+        }
+// Остальной контент шапки
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 172.dp)
+                .graphicsLayer {
+                    val collapseOffset = -collapseFraction * 300f
+                    translationY = if (overScrollValue > 0f) overScrollValue else collapseOffset
+                    alpha = contentAlpha
+                }
+        ) {
+            Text(
+                text = user?.name ?: "Unknown",
+                fontFamily = SfProText,
+                fontSize = 28.sp,
+                color = LightBlack,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.38.sp,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .graphicsLayer {
-                        val os = overScrollAnim.value
-                        val stretch = (os / 400f).coerceIn(0f, 1f)
-                        val collapse = collapseFraction * (1f - stretch)
-
-                        alpha = (1f - collapse * 3f - stretch * 2.2f).coerceIn(0f, 1f)
-                        translationY = os * 0.1f
-                    },
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = presenceText,
+                fontFamily = SfProText,
+                fontSize = 15.sp,
+                color = Color.Gray,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = (-0.25).sp,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            MenuRow(items = items)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 ActionRow()
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
-
-
 @Composable
 private fun GlassButton(
     icon: Int? = null,
     text: String? = null,
     onClick: () -> Unit,
 ) {
-
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -617,7 +470,7 @@ private fun GlassButton(
                 elevation = 12.dp,
                 shape = CircleShape,
                 clip = true,
-                ambientColor = Color.Black.copy(alpha = 0.9f),
+                ambientColor = Color.Black.copy(alpha = 0.9f)
             )
             .clip(shape = CircleShape)
             .background(brush = GlassBackground, shape = CircleShape)
@@ -631,27 +484,25 @@ private fun GlassButton(
                 fontFamily = SfProText,
                 color = Color.Black,
                 fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Medium
             )
         }
         if (icon != null) {
             Icon(
                 painter = painterResource(id = icon),
                 contentDescription = null,
-                tint = Color.Black,
+                tint = Color.Black
             )
         }
     }
 }
-
 @Composable
-private fun MenuRow(
-    items: List<UserInfoRowItem>,
-) {
+private fun MenuRow(vararg items: UserInfoRowItem) {
+    if (items.isEmpty()) return
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp, horizontal = 16.dp)
+            .padding(vertical = 8.dp, horizontal = 16.dp)
             .clip(shape = RoundedCornerShape(26.dp))
             .background(color = Color.White)
     ) {
@@ -667,11 +518,8 @@ private fun MenuRow(
         }
     }
 }
-
 @Composable
-private fun MenuRowItem(
-    item: UserInfoRowItem,
-) {
+private fun MenuRowItem(item: UserInfoRowItem) {
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
@@ -687,7 +535,7 @@ private fun MenuRowItem(
             color = LightBlack,
             letterSpacing = (-0.23).sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(5.dp))
         Text(
@@ -696,58 +544,25 @@ private fun MenuRowItem(
             fontWeight = FontWeight.Medium,
             fontSize = 17.sp,
             color = item.textColor,
-            letterSpacing = (-0.43).sp,
+            letterSpacing = (-0.43).sp
         )
     }
 }
-
 @Composable
 private fun ActionRow() {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        ActionRowItem(
-            icon = R.drawable.ic_phone,
-            title = "звонок",
-            onClick = {},
-            modifier = Modifier.weight(1f),
-        )
-        ActionRowItem(
-            icon = R.drawable.ic_camera,
-            title = "видео",
-            onClick = {},
-            modifier = Modifier.weight(1f),
-        )
-        ActionRowItem(
-            icon = R.drawable.ic_bell,
-            title = "звук",
-            onClick = {},
-            modifier = Modifier.weight(1f),
-        )
-        ActionRowItem(
-            icon = R.drawable.ic_search_action_row,
-            title = "поиск",
-            onClick = {},
-            modifier = Modifier.weight(1f),
-        )
-        ActionRowItem(
-            icon = R.drawable.ic_ellipsis,
-            title = "ещё",
-            onClick = {},
-            modifier = Modifier.weight(1f),
-        )
+        ActionRowItem(R.drawable.ic_phone, "звонок", {}, Modifier.weight(1f))
+        ActionRowItem(R.drawable.ic_camera, "видео", {}, Modifier.weight(1f))
+        ActionRowItem(R.drawable.ic_bell, "звук", {}, Modifier.weight(1f))
+        ActionRowItem(R.drawable.ic_search_action_row, "поиск", {}, Modifier.weight(1f))
+        ActionRowItem(R.drawable.ic_ellipsis, "ещё", {}, Modifier.weight(1f))
     }
 }
-
-
 @Composable
-private fun ActionRowItem(
-    icon: Int,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
+private fun ActionRowItem(icon: Int, title: String, onClick: () -> Unit, modifier: Modifier) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -770,23 +585,18 @@ private fun ActionRowItem(
                 .fillMaxSize()
                 .padding(vertical = 10.dp)
         ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                tint = Blue
-            )
-            Spacer(modifier = Modifier.height(5.dp))
+            Icon(painterResource(icon), null, tint = Blue)
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = title,
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
                 fontFamily = SfProText,
-                color = Blue,
+                color = Blue
             )
         }
     }
 }
-
 @Composable
 private fun ChatDataRow() {
     Row(
@@ -800,27 +610,21 @@ private fun ChatDataRow() {
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 2.dp),
     ) {
-        ChatDataItem(text = "Posts", isSelected = true)
-        ChatDataItem(text = "Gifts", isSelected = false)
-        ChatDataItem(text = "Media", isSelected = false)
-        ChatDataItem(text = "Files", isSelected = false)
-        ChatDataItem(text = "Music", isSelected = false)
+        ChatDataItem("Posts", true)
+        ChatDataItem("Gifts", false)
+        ChatDataItem("Media", false)
+        ChatDataItem("Files", false)
+        ChatDataItem("Music", false)
     }
 }
-
 @Composable
-private fun ChatDataItem(
-    text: String,
-    isSelected: Boolean,
-) {
-    val boxColor = if (isSelected) LightGrayBackground else Color.Transparent
-
+private fun ChatDataItem(text: String, isSelected: Boolean) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .height(35.dp)
             .clip(shape = CircleShape)
-            .background(color = boxColor)
+            .background(color = if (isSelected) LightGrayBackground else Color.Transparent)
             .padding(horizontal = 19.dp)
     ) {
         Text(
@@ -831,34 +635,29 @@ private fun ChatDataItem(
             color = LightBlack,
             letterSpacing = (-0.08).sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
-
 @Composable
-private fun MediaList(
-    images: List<SharedPhotoItem>,
-    onImageClick: (String) -> Unit,
-) {
+private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhotoItem) {
     if (images.isEmpty()) return
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(color = LightGrayBackground),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        images.chunked(3).forEach { rowItems ->
+        images.toList().chunked(3).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 rowItems.forEach { photoItem ->
                     MediaListItem(
                         photoUrl = photoItem.imageUrl,
                         onClick = { onImageClick(photoItem.messageId) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 repeat(3 - rowItems.size) {
@@ -868,13 +667,8 @@ private fun MediaList(
         }
     }
 }
-
 @Composable
-private fun MediaListItem(
-    photoUrl: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun MediaListItem(photoUrl: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AsyncImage(
         model = photoUrl,
         contentDescription = null,
