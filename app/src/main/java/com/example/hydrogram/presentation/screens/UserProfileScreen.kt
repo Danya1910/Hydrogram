@@ -113,31 +113,16 @@ private fun Content(
     val scrollState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
-    /*
-     * Расстояние растягивания фотографии.
-     *
-     * 0f   = обычное состояние
-     * 400f = полностью раскрытая фотография
-     */
     val overScrollAnim = remember {
         Animatable(0f)
     }
 
     val overScrollY = overScrollAnim.value
 
-    /*
-     * Состояние жеста.
-     *
-     * Нужно для того, чтобы не запускать несколько
-     * анимаций одновременно.
-     */
     var isDragging by remember {
         mutableStateOf(false)
     }
 
-    /*
-     * NestedScroll отвечает за Pull-To-Expand.
-     */
     val nestedScrollConnection = remember {
         object : NestedScrollConnection {
 
@@ -146,17 +131,9 @@ private fun Content(
                 source: NestedScrollSource,
             ): Offset {
 
-                /*
-                 * Только когда LazyColumn находится
-                 * в самом верху.
-                 */
                 val atTop =
                     scrollState.firstVisibleItemIndex == 0 &&
                             scrollState.firstVisibleItemScrollOffset == 0
-
-                /*
-                 * Свайп вниз.
-                 */
                 if (atTop && available.y > 0f) {
 
                     isDragging = true
@@ -213,10 +190,6 @@ private fun Content(
 
                 isDragging = false
 
-                /*
-                 * Если пользователь потянул достаточно далеко,
-                 * раскрываем фотографию.
-                 */
                 if (overScrollAnim.value > 120f) {
 
                     overScrollAnim.animateTo(
@@ -229,9 +202,6 @@ private fun Content(
 
                 } else {
 
-                    /*
-                     * Иначе возвращаем фотографию назад.
-                     */
                     overScrollAnim.animateTo(
                         targetValue = 0f,
                         animationSpec = spring(
@@ -249,12 +219,6 @@ private fun Content(
         }
     }
 
-    /*
-     * Закрытие раскрытой фотографии свайпом вверх.
-     *
-     * Это дополнительно обрабатывает случай,
-     * когда фотография уже раскрыта.
-     */
     val collapseFraction by remember {
         derivedStateOf {
 
@@ -399,9 +363,6 @@ private fun Content(
                 }
                 val baseHatHeight = 318.dp
 
-                /*
-                 * Основной контент.
-                 */
                 LazyColumn(
                     state = scrollState,
                     modifier = Modifier
