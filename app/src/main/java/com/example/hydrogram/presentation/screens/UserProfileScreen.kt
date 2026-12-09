@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -62,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.hydrogram.R
+import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.model.User
 import com.example.hydrogram.domain.model.UserPresence
 import com.example.hydrogram.presentation.states.UserState
@@ -1056,5 +1060,27 @@ private fun ChatDataItem(
             overflow = TextOverflow.Ellipsis,
 
             )
+    }
+}
+
+@Composable
+private fun MediaList(
+    images: List<Message.Image>,
+    onImageClick: (String) -> Unit,
+) {
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = LightGrayBackground)
+    ) {
+        items(
+            items = images,
+        ) { image ->
+
+        }
     }
 }
