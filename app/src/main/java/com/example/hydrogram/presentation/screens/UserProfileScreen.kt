@@ -1,7 +1,7 @@
 package com.example.hydrogram.presentation.screens
 
-import android.util.Log
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -66,7 +66,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.hydrogram.R
-import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.model.User
 import com.example.hydrogram.domain.model.UserPresence
 import com.example.hydrogram.presentation.states.UserState
@@ -117,22 +116,16 @@ private fun Content(
         userViewModel.setTargetUserId(uid = userId)
     }
 
-    LaunchedEffect(currentUserMedia) {
-        Log.d("Media", currentUserMedia.toString())
-    }
-
     val scrollState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
-    val overScrollAnim = remember {
-        Animatable(0f)
-    }
+    val overScrollAnim = remember { Animatable(0f) }
 
-    val overScrollY = overScrollAnim.value
+    var isDragging by remember { mutableStateOf(false) }
 
-    var isDragging by remember {
-        mutableStateOf(false)
-    }
+    val density = LocalDensity.current
+    val baseHatHeight = 318.dp
+    val baseHatHeightPx = with(density) { baseHatHeight.toPx() }
 
     val nestedScrollConnection = remember {
         object : NestedScrollConnection {
@@ -141,47 +134,37 @@ private fun Content(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
+                val atTop = scrollState.firstVisibleItemIndex == 0 &&
+                        scrollState.firstVisibleItemScrollOffset == 0
 
-                val atTop =
-                    scrollState.firstVisibleItemIndex == 0 &&
-                            scrollState.firstVisibleItemScrollOffset == 0
-                if (atTop && available.y > 0f) {
-
-                    isDragging = true
-
+                if (!atTop && isDragging) {
+                    isDragging = false
                     coroutineScope.launch {
-
-                        val newValue =
-                            (overScrollAnim.value + available.y * 0.45f)
-                                .coerceIn(0f, 400f)
-
-                        overScrollAnim.snapTo(newValue)
+                        overScrollAnim.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        )
                     }
-
-                    return Offset(
-                        x = 0f,
-                        y = available.y,
-                    )
                 }
 
+                if (atTop && available.y > 0f && overScrollAnim.value >= 0f) {
+                    isDragging = true
+                    coroutineScope.launch {
+                        overScrollAnim.snapTo(
+                            (overScrollAnim.value + available.y * 0.45f).coerceIn(0f, 400f)
+                        )
+                    }
+                    return Offset(0f, available.y)
+                }
 
                 if (overScrollAnim.value > 0f && available.y < 0f) {
-
                     isDragging = true
-
                     coroutineScope.launch {
-
-                        val newValue =
-                            (overScrollAnim.value + available.y)
-                                .coerceAtLeast(0f)
-
-                        overScrollAnim.snapTo(newValue)
+                        overScrollAnim.snapTo(
+                            (overScrollAnim.value + available.y).coerceAtLeast(0f)
+                        )
                     }
-
-                    return Offset(
-                        x = 0f,
-                        y = available.y,
-                    )
+                    return Offset(0f, available.y)
                 }
 
                 return Offset.Zero
@@ -191,18 +174,10 @@ private fun Content(
                 consumed: Velocity,
                 available: Velocity,
             ): Velocity {
-
-                if (!isDragging) {
-                    return super.onPostFling(
-                        consumed,
-                        available
-                    )
-                }
-
+                if (!isDragging) return Velocity.Zero
                 isDragging = false
 
                 if (overScrollAnim.value > 120f) {
-
                     overScrollAnim.animateTo(
                         targetValue = 400f,
                         animationSpec = spring(
@@ -210,9 +185,7 @@ private fun Content(
                             stiffness = Spring.StiffnessLow,
                         ),
                     )
-
                 } else {
-
                     overScrollAnim.animateTo(
                         targetValue = 0f,
                         animationSpec = spring(
@@ -221,26 +194,15 @@ private fun Content(
                         ),
                     )
                 }
-
-                return super.onPostFling(
-                    consumed,
-                    available
-                )
+                return Velocity.Zero
             }
         }
     }
 
-    val collapseFraction by remember {
+    val collapseFraction by remember(baseHatHeightPx) {
         derivedStateOf {
-
             if (scrollState.firstVisibleItemIndex == 0) {
-
-                (
-                        scrollState.firstVisibleItemScrollOffset
-                            .toFloat() / 240f
-                        )
-                    .coerceIn(0f, 1f)
-
+                (scrollState.firstVisibleItemScrollOffset / baseHatHeightPx).coerceIn(0f, 1f)
             } else {
                 1f
             }
@@ -257,15 +219,12 @@ private fun Content(
         when (val state = userData) {
 
             is UserState.Loading -> {
-
                 UserInfoHat(
-                    user = User(
-                        name = "Loading...",
-                    ),
+                    user = User(name = "Loading..."),
                     navController = navController,
                     presenceState = presenceState,
                     collapseFraction = collapseFraction,
-                    overScrollY = overScrollY,
+                    overScrollAnim = overScrollAnim,
                     onCloseExpanded = {
                         coroutineScope.launch {
                             overScrollAnim.animateTo(
@@ -281,15 +240,12 @@ private fun Content(
             }
 
             is UserState.Error -> {
-
                 UserInfoHat(
-                    user = User(
-                        name = "Error...",
-                    ),
+                    user = User(name = "Error..."),
                     navController = navController,
                     presenceState = presenceState,
                     collapseFraction = collapseFraction,
-                    overScrollY = overScrollY,
+                    overScrollAnim = overScrollAnim,
                     onCloseExpanded = {
                         coroutineScope.launch {
                             overScrollAnim.animateTo(
@@ -313,118 +269,84 @@ private fun Content(
                 val userName = user?.userName
 
                 val items = listOfNotNull(
-
                     UserInfoRowItem(
                         title = "мобильный",
-                        text = formatPhoneNumber(
-                            rawInput = user?.phone ?: ""
-                        ),
+                        text = formatPhoneNumber(rawInput = user?.phone ?: ""),
                         textColor = Blue,
                         onClick = {},
                     ),
-
                     if (!userName.isNullOrEmpty()) {
-
                         UserInfoRowItem(
                             title = "имя пользователя",
                             text = "@$userName",
                             textColor = Blue,
                             onClick = {},
                         )
-
-                    } else {
-                        null
-                    },
-
+                    } else null,
                     if (!birthday.isNullOrEmpty()) {
-
                         UserInfoRowItem(
                             title = "день рождения",
                             text = birthday,
                             textColor = LightBlack,
                             onClick = {},
                         )
-
-                    } else {
-                        null
-                    },
-
+                    } else null,
                     if (!aboutUser.isNullOrEmpty()) {
-
                         UserInfoRowItem(
                             title = "о себе",
                             text = aboutUser,
                             textColor = LightBlack,
                             onClick = {},
                         )
-
-                    } else {
-                        null
-                    },
+                    } else null,
                 )
-
-                Log.d(
-                    "UserProfileScreen",
-                    "данные пользователя: $user"
-                )
-
-                val density = LocalDensity.current
-                val overScrollDp = remember(overScrollY) {
-                    with(density) { (overScrollY * 0.40f).toDp() }
-                }
-                val baseHatHeight = 318.dp
 
                 LazyColumn(
                     state = scrollState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            color = LightGrayBackground
-                        )
+                        .background(color = LightGrayBackground)
                 ) {
 
                     item {
                         Spacer(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(baseHatHeight + overScrollDp)
-                                .background(
-                                    color = LightGrayBackground
-                                )
+                                .height(baseHatHeight)
+                                .background(color = LightGrayBackground)
                         )
                     }
-
 
                     item {
                         MenuRow(items = items)
                     }
 
                     item {
-
-                        Spacer(
-                            modifier = Modifier.height(16.dp)
-                        )
-
+                        Spacer(modifier = Modifier.height(16.dp))
                         ChatDataRow()
                     }
 
                     item {
-
-                        Spacer(
-                            modifier = Modifier.height(40.dp)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        MediaList(
+                            images = currentUserMedia.photos,
+                            onImageClick = {},
                         )
                     }
+
+                    item {
+                        Spacer(modifier = Modifier.height(40.dp))
+                    }
                 }
+
                 UserInfoHat(
                     user = user,
                     navController = navController,
                     presenceState = presenceState,
                     collapseFraction = collapseFraction,
-                    overScrollY = overScrollY,
+                    overScrollAnim = overScrollAnim,
                     onCloseExpanded = {
-
                         coroutineScope.launch {
-
                             overScrollAnim.animateTo(
                                 targetValue = 0f,
                                 animationSpec = spring(
@@ -435,7 +357,6 @@ private fun Content(
                         }
                     },
                 )
-
             }
         }
     }
@@ -448,41 +369,20 @@ private fun UserInfoHat(
     navController: NavController,
     presenceState: UserPresence,
     collapseFraction: Float,
-    overScrollY: Float,
+    overScrollAnim: Animatable<Float, AnimationVector1D>,
     onCloseExpanded: () -> Unit,
 ) {
 
     val density = LocalDensity.current
 
-
-    val stretchProgress =
-        (overScrollY / 400f)
-            .coerceIn(0f, 1f)
-
+    val overScrollY by remember { derivedStateOf { overScrollAnim.value } }
+    val stretchProgress by remember { derivedStateOf { (overScrollAnim.value / 400f).coerceIn(0f, 1f) } }
 
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
+    val targetScale = screenWidth.value / 104f
 
-    val targetScale =
-        screenWidth.value / 104f
-
-    val avatarScale =
-        1f + (targetScale - 1f) * stretchProgress
-
-
-    val avatarTranslationY =
-        overScrollY * 0.35f
-
-
-    val cornerRadius =
-        52f * (1f - stretchProgress)
-
-
-    val contentAlpha =
-        (
-                1f - stretchProgress * 2.2f
-                ).coerceIn(0f, 1f)
-
+    val cornerRadius = 52f * (1f - stretchProgress)
 
     val now by produceState(
         initialValue = System.currentTimeMillis(),
@@ -497,19 +397,7 @@ private fun UserInfoHat(
         }
     }
 
-    Log.d(
-        "LastSeen",
-        "screen=X, lastSeen=${presenceState.lastSeen}, now=${System.currentTimeMillis()}"
-    )
-
-    Log.d(
-        "LastSeen",
-        "BEFORE format: presenceState.lastSeen=${presenceState.lastSeen}, isOnline=${presenceState.isOnline}"
-    )
-    val presenceText = remember(
-        presenceState.lastSeen,
-        now,
-    ) {
+    val presenceText = remember(presenceState.lastSeen, now) {
         when {
             user == null -> "был(а) недавно"
             presenceState.isOnline -> "онлайн"
@@ -519,12 +407,6 @@ private fun UserInfoHat(
             )
         }
     }
-    Log.d("LastSeen", "AFTER format: '$presenceText'")
-
-    val maxShiftPx = with(density) { 10.dp.toPx() }
-
-    val bottomPaddingPx = (overScrollY * 0.05f)
-        .coerceIn(0f, maxShiftPx)
 
     var textWidthPx by remember { mutableStateOf(0f) }
     var presenceTextWidthPx by remember { mutableStateOf(0f) }
@@ -532,65 +414,36 @@ private fun UserInfoHat(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                color = LightGrayBackground,
-            )
+            .background(color = LightGrayBackground)
     ) {
-
 
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 56.dp)
                 .graphicsLayer {
+                    val os = overScrollAnim.value
+                    val stretch = (os / 400f).coerceIn(0f, 1f)
+                    val collapse = collapseFraction * (1f - stretch)
 
-                    if (overScrollY == 0f) {
+                    translationX = collapse * -100f
+                    translationY = collapse * -10f + os * 0.35f
 
-
-                        translationX =
-                            collapseFraction * -100f
-
-                        translationY =
-                            collapseFraction * -10f
-
-                        val collapseScale =
-                            1f -
-                                    collapseFraction * 0.2f
-
-                        scaleX = collapseScale
-                        scaleY = collapseScale
-
-                    } else {
-
-
-                        scaleX = avatarScale
-                        scaleY = avatarScale
-
-                        translationY =
-                            avatarTranslationY
-                    }
+                    val collapseScale = 1f - collapse * 0.2f
+                    val stretchScale = 1f + (targetScale - 1f) * stretch
+                    scaleX = collapseScale * stretchScale
+                    scaleY = collapseScale * stretchScale
                 }
         ) {
-
-            val avatarModifier =
-                Modifier
-                    .size(104.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            cornerRadius.dp
-                        )
-                    )
-
+            val avatarModifier = Modifier
+                .size(104.dp)
+                .clip(RoundedCornerShape(cornerRadius.dp))
 
             AsyncImage(
                 model = user?.avatarUrl,
                 contentDescription = null,
-                placeholder = painterResource(
-                    R.drawable.ic_avatar
-                ),
-                error = painterResource(
-                    R.drawable.ic_avatar
-                ),
+                placeholder = painterResource(R.drawable.ic_avatar),
+                error = painterResource(R.drawable.ic_avatar),
                 contentScale = ContentScale.Crop,
                 modifier = avatarModifier,
             )
@@ -600,30 +453,20 @@ private fun UserInfoHat(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 8.dp
-                )
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-
             GlassButton(
                 icon = R.drawable.ic_arrow_left,
                 onClick = {
-
                     if (overScrollY > 0f) {
-
                         onCloseExpanded()
-
                     } else {
-
                         navController.popBackStack()
                     }
                 }
             )
 
-            Spacer(
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(modifier = Modifier.weight(1f))
 
             GlassButton(
                 text = "Edit",
@@ -631,19 +474,15 @@ private fun UserInfoHat(
             )
         }
 
-        val configuration = LocalConfiguration.current
-        val screenWidthPx = configuration.screenWidthDp * density.density
-
         Column(
             horizontalAlignment = Alignment.Start,
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer {
-                    if (overScrollY == 0f) {
-                        translationY = collapseFraction * -145f
-                    } else {
-                        translationY = overScrollY
-                    }
+                    val os = overScrollAnim.value
+                    val stretch = (os / 400f).coerceIn(0f, 1f)
+                    val collapse = collapseFraction * (1f - stretch)
+                    translationY = -collapse * 145f + os
                 }
         ) {
             Spacer(
@@ -665,11 +504,9 @@ private fun UserInfoHat(
                         }
                     }
             )
+
             Column(
-                modifier = Modifier
-                    .padding(
-                        horizontal = 16.dp,
-                    )
+                modifier = Modifier.padding(horizontal = 16.dp)
             ) {
                 Text(
                     text = user?.name ?: "Unknown",
@@ -690,15 +527,15 @@ private fun UserInfoHat(
                     modifier = Modifier
                         .fillMaxWidth()
                         .graphicsLayer {
+                            val os = overScrollAnim.value
+                            val stretch = (os / 400f).coerceIn(0f, 1f)
+                            val collapse = collapseFraction * (1f - stretch)
+
                             val containerWidthPx = size.width
                             val fullShift = -(containerWidthPx - textWidthPx) / 2f
 
-                            if (overScrollY == 0f) {
-                                translationX = collapseFraction * fullShift
-                            } else {
-                                translationX = stretchProgress * fullShift
-                                translationY = -bottomPaddingPx
-                            }
+                            translationX = (collapse + stretch) * fullShift
+                            translationY = -collapse * 145f + os
                         }
                 )
 
@@ -724,20 +561,17 @@ private fun UserInfoHat(
                         .fillMaxWidth()
                         .padding(bottom = 5.dp)
                         .graphicsLayer {
+                            val os = overScrollAnim.value
+                            val stretch = (os / 400f).coerceIn(0f, 1f)
+                            val collapse = collapseFraction * (1f - stretch)
+
                             val containerWidthPx = size.width
-
                             val shiftName = -(containerWidthPx - textWidthPx) / 2f
-
                             val presenceCompensation = (presenceTextWidthPx - textWidthPx) / 2f
-
                             val fullShift = shiftName + presenceCompensation
 
-                            if (overScrollY == 0f) {
-                                translationX = collapseFraction * fullShift
-                            } else {
-                                translationX = stretchProgress * fullShift
-                                translationY = -bottomPaddingPx - 2.dp.toPx()
-                            }
+                            translationX = (collapse + stretch) * fullShift
+                            translationY = -collapse * 145f + os
                         }
                 )
 
@@ -749,14 +583,12 @@ private fun UserInfoHat(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .graphicsLayer {
-                        alpha = if (overScrollY == 0f) (1f - collapseFraction * 3f).coerceIn(
-                            0f,
-                            1f
-                        ) else contentAlpha
+                        val os = overScrollAnim.value
+                        val stretch = (os / 400f).coerceIn(0f, 1f)
+                        val collapse = collapseFraction * (1f - stretch)
 
-                        if (overScrollY > 0f) {
-                            translationY = overScrollY * 0.1f
-                        }
+                        alpha = (1f - collapse * 3f - stretch * 2.2f).coerceIn(0f, 1f)
+                        translationY = os * 0.1f
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -787,21 +619,10 @@ private fun GlassButton(
                 clip = true,
                 ambientColor = Color.Black.copy(alpha = 0.9f),
             )
-            .clip(
-                shape = CircleShape
-            )
-            .background(
-                brush = GlassBackground,
-                shape = CircleShape
-            )
-            .border(
-                width = 1.dp,
-                shape = CircleShape,
-                brush = GlassBorder,
-            )
-            .clickable {
-                onClick()
-            }
+            .clip(shape = CircleShape)
+            .background(brush = GlassBackground, shape = CircleShape)
+            .border(width = 1.dp, shape = CircleShape, brush = GlassBorder)
+            .clickable { onClick() }
             .padding(horizontal = 10.dp)
     ) {
         if (text != null) {
@@ -830,16 +651,9 @@ private fun MenuRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                vertical = 16.dp,
-                horizontal = 16.dp,
-            )
-            .clip(
-                shape = RoundedCornerShape(26.dp)
-            )
-            .background(
-                color = Color.White,
-            )
+            .padding(vertical = 16.dp, horizontal = 16.dp)
+            .clip(shape = RoundedCornerShape(26.dp))
+            .background(color = Color.White)
     ) {
         items.forEachIndexed { index, item ->
             MenuRowItem(item = item)
@@ -863,9 +677,7 @@ private fun MenuRowItem(
         modifier = Modifier
             .height(68.dp)
             .fillMaxWidth()
-            .padding(
-                horizontal = 16.dp,
-            )
+            .padding(horizontal = 16.dp)
     ) {
         Text(
             text = item.title,
@@ -893,43 +705,37 @@ private fun MenuRowItem(
 private fun ActionRow() {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     ) {
         ActionRowItem(
             icon = R.drawable.ic_phone,
             title = "звонок",
             onClick = {},
-            modifier = Modifier
-                .weight(1f),
+            modifier = Modifier.weight(1f),
         )
         ActionRowItem(
             icon = R.drawable.ic_camera,
             title = "видео",
             onClick = {},
-            modifier = Modifier
-                .weight(1f),
+            modifier = Modifier.weight(1f),
         )
         ActionRowItem(
             icon = R.drawable.ic_bell,
             title = "звук",
             onClick = {},
-            modifier = Modifier
-                .weight(1f),
+            modifier = Modifier.weight(1f),
         )
         ActionRowItem(
             icon = R.drawable.ic_search_action_row,
             title = "поиск",
             onClick = {},
-            modifier = Modifier
-                .weight(1f),
+            modifier = Modifier.weight(1f),
         )
         ActionRowItem(
             icon = R.drawable.ic_ellipsis,
             title = "ещё",
             onClick = {},
-            modifier = Modifier
-                .weight(1f),
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -953,24 +759,16 @@ private fun ActionRowItem(
                 ambientColor = Color.Black.copy(alpha = 0.9f),
                 spotColor = Color.Black.copy(alpha = 0.2f)
             )
-            .clip(
-                shape = RoundedCornerShape(24.dp)
-            )
-            .background(
-                color = Color.White,
-            )
-            .clickable {
-                onClick()
-            }
+            .clip(shape = RoundedCornerShape(24.dp))
+            .background(color = Color.White)
+            .clickable { onClick() }
     ) {
         Column(
             verticalArrangement = Arrangement.Bottom,
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    vertical = 10.dp
-                )
+                .padding(vertical = 10.dp)
         ) {
             Icon(
                 painter = painterResource(icon),
@@ -986,7 +784,6 @@ private fun ActionRowItem(
                 color = Blue,
             )
         }
-
     }
 }
 
@@ -997,41 +794,17 @@ private fun ChatDataRow() {
         modifier = Modifier
             .height(41.dp)
             .padding(horizontal = 16.dp)
-            .clip(
-                shape = CircleShape
-            )
-            .background(
-                brush = GlassBackground,
-                shape = CircleShape,
-            )
-            .border(
-                width = 1.dp,
-                brush = GlassBorder,
-                shape = CircleShape
-            )
+            .clip(shape = CircleShape)
+            .background(brush = GlassBackground, shape = CircleShape)
+            .border(width = 1.dp, brush = GlassBorder, shape = CircleShape)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 2.dp),
     ) {
-        ChatDataItem(
-            text = "Posts",
-            isSelected = true,
-        )
-        ChatDataItem(
-            text = "Gifts",
-            isSelected = false,
-        )
-        ChatDataItem(
-            text = "Media",
-            isSelected = false,
-        )
-        ChatDataItem(
-            text = "Files",
-            isSelected = false,
-        )
-        ChatDataItem(
-            text = "Music",
-            isSelected = false,
-        )
+        ChatDataItem(text = "Posts", isSelected = true)
+        ChatDataItem(text = "Gifts", isSelected = false)
+        ChatDataItem(text = "Media", isSelected = false)
+        ChatDataItem(text = "Files", isSelected = false)
+        ChatDataItem(text = "Music", isSelected = false)
     }
 }
 
@@ -1040,19 +813,14 @@ private fun ChatDataItem(
     text: String,
     isSelected: Boolean,
 ) {
-
     val boxColor = if (isSelected) LightGrayBackground else Color.Transparent
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .height(35.dp)
-            .clip(
-                shape = CircleShape,
-            )
-            .background(
-                color = boxColor,
-            )
+            .clip(shape = CircleShape)
+            .background(color = boxColor)
             .padding(horizontal = 19.dp)
     ) {
         Text(
@@ -1064,8 +832,7 @@ private fun ChatDataItem(
             letterSpacing = (-0.08).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-
-            )
+        )
     }
 }
 
@@ -1074,23 +841,30 @@ private fun MediaList(
     images: List<SharedPhotoItem>,
     onImageClick: (String) -> Unit,
 ) {
+    if (images.isEmpty()) return
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    Column(
         modifier = Modifier
-            .fillMaxSize()
-            .background(color = LightGrayBackground)
+            .fillMaxWidth()
+            .background(color = LightGrayBackground),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        items(
-            items = images,
-            key = { it.id },
-        ) { photoItem->
-            MediaListItem(
-                photoUrl = photoItem.imageUrl,
-                onClick = { onImageClick(photoItem.messageId) },
-            )
+        images.chunked(3).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                rowItems.forEach { photoItem ->
+                    MediaListItem(
+                        photoUrl = photoItem.imageUrl,
+                        onClick = { onImageClick(photoItem.messageId) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(3 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -1099,16 +873,14 @@ private fun MediaList(
 private fun MediaListItem(
     photoUrl: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AsyncImage(
         model = photoUrl,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .aspectRatio(1f)
-            .clickable{
-                onClick()
-            }
-        )
+            .clickable { onClick() }
+    )
 }
