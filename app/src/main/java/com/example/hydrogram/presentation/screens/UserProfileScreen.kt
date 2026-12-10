@@ -866,9 +866,7 @@ private fun VoiceMessageItem(
                     withContext(Dispatchers.IO) {
                         val retriever = MediaMetadataRetriever()
                         try {
-                            // Если это ссылка из интернета, передаем пустую карту заголовков
                             retriever.setDataSource(message.videoUrl, HashMap())
-                            // Получаем кадр на 0-й микросекунде
                             thumbnail = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                         } catch (e: Exception) {
                             e.printStackTrace()
@@ -887,7 +885,6 @@ private fun VoiceMessageItem(
                             .clip(CircleShape)
                     )
                 } else {
-                    // Заглушка, пока кадр грузится
                     Box(
                         modifier = Modifier
                             .size(40.dp)
