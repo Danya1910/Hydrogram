@@ -799,6 +799,23 @@ private fun VoiceList(
 
     if (messages.isEmpty()) return
 
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = LightGrayBackground),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items(
+            items = audioVideoMessages,
+            key = { it.messageId }
+        ) { message ->
+            VoiceMessageItem(
+                message = message,
+                onVoiceClick = { onVoiceClick() },
+                isPlaying = false,
+            )
+        }
+    }
 
 }
 
