@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,9 +97,6 @@ import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.internal.concurrent.formatDuration
-import org.jetbrains.annotations.Async
-import kotlin.collections.chunked
-import kotlin.collections.forEach
 import kotlin.math.roundToInt
 
 @Composable
@@ -133,6 +130,9 @@ private fun Content(
         userViewModel.setTargetUserId(uid = userId)
     }
 
+    // Состояние выбранной вкладки ("Media" или "Voice")
+    var selectedTab by remember { mutableStateOf("Media") }
+
     val scrollState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val overScrollAnim = remember { Animatable(0f) }
@@ -164,13 +164,10 @@ private fun Content(
         emptyList()
     }
 
-    // Высота блоков в закрытом (обычном) состоянии:
-    // TopPadding(56) + Avatar(104) + Space(12) + Name/Status(56) + ActionRow(76) + MenuRow
     val actionRowTotalHeight = 76.dp
     val menuHeight = if (items.isEmpty()) 0.dp else (items.size * 68 + 16).dp
     val baseHatHeight = 56.dp + 104.dp + 12.dp + 56.dp + actionRowTotalHeight + menuHeight
 
-    // Высота шапки при полностью развернутом квадратном аватаре (ширина экрана + MenuRow)
     val expandedHatHeight = screenWidth + 8.dp + menuHeight
     val maxStretchPx = with(density) { (screenWidth - 104.dp).toPx().coerceAtLeast(300f) }
 
@@ -190,17 +187,14 @@ private fun Content(
                     }
                 }
 
-                // Тянем вниз в самом верху -> разворачиваем аватарку
                 if (atTop && available.y > 0f) {
                     coroutineScope.launch {
-                        val newValue =
-                            (overScrollAnim.value + available.y * 0.65f).coerceIn(0f, maxStretchPx)
+                        val newValue = (overScrollAnim.value + available.y * 0.65f).coerceIn(0f, maxStretchPx)
                         overScrollAnim.snapTo(newValue)
                     }
                     return Offset(0f, available.y)
                 }
 
-                // Тянем вверх, когда аватарка развернута -> сворачиваем обратно
                 if (overScrollAnim.value > 0f && available.y < 0f) {
                     coroutineScope.launch {
                         val newValue = (overScrollAnim.value + available.y).coerceAtLeast(0f)
@@ -242,7 +236,6 @@ private fun Content(
             }
         }
     }
-
     val scrollOffsetPx by remember(collapseThresholdPx) {
         derivedStateOf {
             if (scrollState.firstVisibleItemIndex == 0) {
@@ -252,7 +245,6 @@ private fun Content(
             }
         }
     }
-
     val collapseFraction by remember(collapseThresholdPx) {
         derivedStateOf {
             (scrollOffsetPx / collapseThresholdPx).coerceIn(0f, 1f)
@@ -262,10 +254,11 @@ private fun Content(
     val stretchProgress by remember(maxStretchPx) {
         derivedStateOf { (overScrollPx / maxStretchPx).coerceIn(0f, 1f) }
     }
-// Текущая высота шапки с учетом прогресса растяжения аватара
-    val currentHatHeightPx =
-        baseHatHeightPx + (expandedHatHeightPx - baseHatHeightPx) * stretchProgress
+    val currentHatHeightPx = baseHatHeightPx + (expandedHatHeightPx - baseHatHeightPx) * stretchProgress
     val currentHatHeightDp = with(density) { currentHatHeightPx.toDp() }
+    val audioVideoMessages = remember(currentUserMedia.voices) {
+        currentUserMedia.voices.filter { it is Message.Voice || it is Message.CircleVideo }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -278,7 +271,7 @@ private fun Content(
             is UserState.Error -> User(name = "Error...")
             is UserState.Success -> state.user
         }
-// 1. Шапка профиля (на заднем плане, уезжает вверх при скролле)
+// 1. Шапка профиля
         UserInfoHat(
             user = currentUser,
             presenceState = presenceState,
@@ -287,7 +280,7 @@ private fun Content(
             modifier = Modifier.zIndex(1f),
             items = items.toTypedArray()
         )
-// 2. Список с ChatDataRow и фотками (ChatDataRow уходит вверх вместе с фотками)
+// 2. Общий список с ChatDataRow и выбранным контентом (фотки или голосовые)
         LazyColumn(
             state = scrollState,
             modifier = Modifier
@@ -308,14 +301,30 @@ private fun Content(
                         .background(LightGrayBackground)
                         .padding(vertical = 8.dp)
                 ) {
-                    ChatDataRow()
+                    ChatDataRow(
+                        selectedTab = selectedTab,
+                        onTabSelected = { newTab -> selectedTab = newTab }
+                    )
                 }
             }
-            item(key = "media_grid") {
-                MediaList(
-                    onImageClick = {},
-                    images = currentUserMedia.photos.toTypedArray()
-                )
+            if (selectedTab == "Media") {
+                item(key = "media_grid") {
+                    MediaList(
+                        onImageClick = {},
+                        images = currentUserMedia.photos.toTypedArray()
+                    )
+                }
+            } else if (selectedTab == "Voice") {
+                items(
+                    items = audioVideoMessages,
+                    key = { it.messageId }
+                ) { message ->
+                    VoiceMessageItem(
+                        message = message,
+                        onVoiceClick = {},
+                        isPlaying = false,
+                    )
+                }
             }
             item(key = "bottom_spacer") {
                 Spacer(modifier = Modifier.height(300.dp))
@@ -343,7 +352,6 @@ private fun Content(
         )
     }
 }
-
 @Composable
 private fun TopBarButtons(
     isExpanded: Boolean,
@@ -367,7 +375,6 @@ private fun TopBarButtons(
         }
     }
 }
-
 @Composable
 private fun UserInfoHat(
     user: User?,
@@ -405,15 +412,9 @@ private fun UserInfoHat(
     }
     val collapseOffset = -collapseFraction * 300f
     val collapseAlpha = (1f - collapseFraction * 1.8f).coerceIn(0f, 1f)
-// Позиция имени и статуса по Y:
-// В обычном состоянии: 172.dp (под аватаром)
-// В развернутом состоянии: левый нижний угол квадратного аватара (screenWidth - 68.dp)
     val startNameY = 172.dp
     val endNameY = screenWidth - 68.dp
     val currentNameY = startNameY + (endNameY - startNameY) * stretchProgress
-// Позиция блока Info (MenuRow) по Y:
-// В обычном состоянии: 172.dp + 56.dp (Имя/Статус) + 76.dp (ActionRow) = 304.dp
-// В развернутом состоянии: сразу под развернутым аватаром (screenWidth + 8.dp), так как ActionRow убирается
     val startMenuY = 304.dp
     val endMenuY = screenWidth + 8.dp
     val currentMenuY = startMenuY + (endMenuY - startMenuY) * stretchProgress
@@ -448,7 +449,6 @@ private fun UserInfoHat(
                     .size(104.dp)
                     .clip(RoundedCornerShape(cornerRadius.dp)),
             )
-// Затемнение снизу развернутой аватарки для читаемости белого текста имени и статуса
             if (stretchProgress > 0.05f) {
                 Box(
                     modifier = Modifier
@@ -466,7 +466,7 @@ private fun UserInfoHat(
                 )
             }
         }
-// 2. Имя и Статус (при разворачивании переезжают в левый нижний угол авы)
+// 2. Имя и Статус
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -520,13 +520,12 @@ private fun UserInfoHat(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .graphicsLayer {
-                        val leftShift =
-                            -((containerWidthPx - presenceWidthPx) / 2f).coerceAtLeast(0f)
+                        val leftShift = -((containerWidthPx - presenceWidthPx) / 2f).coerceAtLeast(0f)
                         translationX = leftShift * stretchProgress
                     }
             )
         }
-// 3. ActionRow (идет сразу под именем; при разворачивании авы плавно исчезает)
+// 3. ActionRow
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -539,7 +538,7 @@ private fun UserInfoHat(
         ) {
             ActionRow()
         }
-// 4. Info (MenuRow — идет ниже ActionRow и остается при разворачивании авы)
+// 4. Info (MenuRow)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -553,7 +552,6 @@ private fun UserInfoHat(
         }
     }
 }
-
 @Composable
 private fun GlassButton(
     icon: Int? = null,
@@ -595,7 +593,6 @@ private fun GlassButton(
         }
     }
 }
-
 @Composable
 private fun MenuRow(vararg items: UserInfoRowItem) {
     if (items.isEmpty()) return
@@ -618,7 +615,6 @@ private fun MenuRow(vararg items: UserInfoRowItem) {
         }
     }
 }
-
 @Composable
 private fun MenuRowItem(item: UserInfoRowItem) {
     Column(
@@ -649,7 +645,6 @@ private fun MenuRowItem(item: UserInfoRowItem) {
         )
     }
 }
-
 @Composable
 private fun ActionRow() {
     Row(
@@ -663,7 +658,6 @@ private fun ActionRow() {
         ActionRowItem(R.drawable.ic_ellipsis, "ещё", {}, Modifier.weight(1f))
     }
 }
-
 @Composable
 private fun ActionRowItem(icon: Int, title: String, onClick: () -> Unit, modifier: Modifier) {
     Box(
@@ -700,9 +694,11 @@ private fun ActionRowItem(icon: Int, title: String, onClick: () -> Unit, modifie
         }
     }
 }
-
 @Composable
-private fun ChatDataRow() {
+private fun ChatDataRow(
+    selectedTab: String,
+    onTabSelected: (String) -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -714,22 +710,51 @@ private fun ChatDataRow() {
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 2.dp),
     ) {
-        ChatDataItem("Posts", true)
-        ChatDataItem("Gifts", false)
-        ChatDataItem("Media", false)
-        ChatDataItem("Files", false)
-        ChatDataItem("Music", false)
+        ChatDataItem(
+            text = "Media",
+            isSelected = selectedTab == "Media",
+            onClick = { onTabSelected("Media") }
+        )
+        ChatDataItem(
+            text = "Voice",
+            isSelected = selectedTab == "Voice",
+            onClick = { onTabSelected("Voice") }
+        )
+        ChatDataItem(
+            text = "Posts",
+            isSelected = selectedTab == "Posts",
+            onClick = { onTabSelected("Posts") }
+        )
+        ChatDataItem(
+            text = "Gifts",
+            isSelected = selectedTab == "Gifts",
+            onClick = { onTabSelected("Gifts") }
+        )
+        ChatDataItem(
+            text = "Files",
+            isSelected = selectedTab == "Files",
+            onClick = { onTabSelected("Files") }
+        )
+        ChatDataItem(
+            text = "Music",
+            isSelected = selectedTab == "Music",
+            onClick = { onTabSelected("Music") }
+        )
     }
 }
-
 @Composable
-private fun ChatDataItem(text: String, isSelected: Boolean) {
+private fun ChatDataItem(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .height(35.dp)
             .clip(shape = CircleShape)
             .background(color = if (isSelected) LightGrayBackground else Color.Transparent)
+            .clickable { onClick() }
             .padding(horizontal = 19.dp)
     ) {
         Text(
@@ -744,7 +769,6 @@ private fun ChatDataItem(text: String, isSelected: Boolean) {
         )
     }
 }
-
 @Composable
 private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhotoItem) {
     if (images.isEmpty()) return
@@ -773,7 +797,6 @@ private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhoto
         }
     }
 }
-
 @Composable
 private fun MediaListItem(photoUrl: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AsyncImage(
@@ -785,52 +808,15 @@ private fun MediaListItem(photoUrl: String, onClick: () -> Unit, modifier: Modif
             .clickable { onClick() }
     )
 }
-
-@Composable
-private fun VoiceList(
-    messages: List<Message>,
-    onVoiceClick: () -> Unit,
-) {
-
-    val audioVideoMessages = remember(messages) {
-        messages.filter { it is Message.Voice || it is Message.CircleVideo }
-    }
-
-
-    if (messages.isEmpty()) return
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = LightGrayBackground),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        items(
-            items = audioVideoMessages,
-            key = { it.messageId }
-        ) { message ->
-            VoiceMessageItem(
-                message = message,
-                onVoiceClick = { onVoiceClick() },
-                isPlaying = false,
-            )
-        }
-    }
-
-}
-
 @Composable
 private fun VoiceMessageItem(
     message: Message,
     onVoiceClick: () -> Unit,
     isPlaying: Boolean,
 ) {
-
     val date = formatMessageDate(
         timestamp = message.timestamp
     )
-
-
     val voiceDuration = if (message is Message.Voice) {
         formatDuration(
             ns = message.durationSeconds?.times(1000L) ?: 0L
@@ -840,34 +826,21 @@ private fun VoiceMessageItem(
             ns = (message as Message.CircleVideo).durationSeconds?.times(1000L) ?: 0L
         )
     }
-
-
-
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(60.dp)
-            .background(
-                color = LightGrayBackground
-            )
-            .clickable {
-                onVoiceClick()
-            }
-            .padding(
-                horizontal = 10.dp
-            )
+            .background(color = LightGrayBackground)
+            .clickable { onVoiceClick() }
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(40.dp)
-                .clip(
-                    shape = CircleShape
-                )
-                .background(
-                    color = Blue
-                )
+                .clip(shape = CircleShape)
+                .background(color = Blue)
         ) {
             if (message is Message.CircleVideo) {
                 AsyncImage(
@@ -876,9 +849,7 @@ private fun VoiceMessageItem(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(
-                            shape = CircleShape
-                        )
+                        .clip(shape = CircleShape)
                 )
             }
             AnimatedContent(
@@ -889,7 +860,6 @@ private fun VoiceMessageItem(
                 },
                 label = "PlayPauseAnimation"
             ) { pause ->
-
                 Icon(
                     painter = painterResource(
                         if (pause) R.drawable.ic_pause else R.drawable.ic_play
@@ -904,11 +874,10 @@ private fun VoiceMessageItem(
         Spacer(modifier = Modifier.width(15.dp))
         Column(
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .fillMaxHeight()
+            modifier = Modifier.fillMaxHeight()
         ) {
             Text(
-                text = "add name",
+                text = "Голосовое сообщение",
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 17.sp,
                 fontFamily = SfProText,
@@ -921,10 +890,8 @@ private fun VoiceMessageItem(
                 fontFamily = SfProText,
                 fontSize = 15.sp,
                 color = Gray,
-                modifier = Modifier
-                    .basicMarquee()
+                modifier = Modifier.basicMarquee()
             )
         }
-
     }
 }
