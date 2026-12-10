@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.hydrogram.R
+import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.model.User
 import com.example.hydrogram.domain.model.UserPresence
 import com.example.hydrogram.presentation.states.UserState
@@ -81,6 +82,8 @@ import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.collections.chunked
+import kotlin.collections.forEach
 import kotlin.math.roundToInt
 
 @Composable
@@ -174,7 +177,8 @@ private fun Content(
                 // Тянем вниз в самом верху -> разворачиваем аватарку
                 if (atTop && available.y > 0f) {
                     coroutineScope.launch {
-                        val newValue = (overScrollAnim.value + available.y * 0.65f).coerceIn(0f, maxStretchPx)
+                        val newValue =
+                            (overScrollAnim.value + available.y * 0.65f).coerceIn(0f, maxStretchPx)
                         overScrollAnim.snapTo(newValue)
                     }
                     return Offset(0f, available.y)
@@ -243,7 +247,8 @@ private fun Content(
         derivedStateOf { (overScrollPx / maxStretchPx).coerceIn(0f, 1f) }
     }
 // Текущая высота шапки с учетом прогресса растяжения аватара
-    val currentHatHeightPx = baseHatHeightPx + (expandedHatHeightPx - baseHatHeightPx) * stretchProgress
+    val currentHatHeightPx =
+        baseHatHeightPx + (expandedHatHeightPx - baseHatHeightPx) * stretchProgress
     val currentHatHeightDp = with(density) { currentHatHeightPx.toDp() }
     Box(
         modifier = Modifier
@@ -322,6 +327,7 @@ private fun Content(
         )
     }
 }
+
 @Composable
 private fun TopBarButtons(
     isExpanded: Boolean,
@@ -345,6 +351,7 @@ private fun TopBarButtons(
         }
     }
 }
+
 @Composable
 private fun UserInfoHat(
     user: User?,
@@ -497,7 +504,8 @@ private fun UserInfoHat(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .graphicsLayer {
-                        val leftShift = -((containerWidthPx - presenceWidthPx) / 2f).coerceAtLeast(0f)
+                        val leftShift =
+                            -((containerWidthPx - presenceWidthPx) / 2f).coerceAtLeast(0f)
                         translationX = leftShift * stretchProgress
                     }
             )
@@ -529,6 +537,7 @@ private fun UserInfoHat(
         }
     }
 }
+
 @Composable
 private fun GlassButton(
     icon: Int? = null,
@@ -570,6 +579,7 @@ private fun GlassButton(
         }
     }
 }
+
 @Composable
 private fun MenuRow(vararg items: UserInfoRowItem) {
     if (items.isEmpty()) return
@@ -592,6 +602,7 @@ private fun MenuRow(vararg items: UserInfoRowItem) {
         }
     }
 }
+
 @Composable
 private fun MenuRowItem(item: UserInfoRowItem) {
     Column(
@@ -622,6 +633,7 @@ private fun MenuRowItem(item: UserInfoRowItem) {
         )
     }
 }
+
 @Composable
 private fun ActionRow() {
     Row(
@@ -635,6 +647,7 @@ private fun ActionRow() {
         ActionRowItem(R.drawable.ic_ellipsis, "ещё", {}, Modifier.weight(1f))
     }
 }
+
 @Composable
 private fun ActionRowItem(icon: Int, title: String, onClick: () -> Unit, modifier: Modifier) {
     Box(
@@ -671,6 +684,7 @@ private fun ActionRowItem(icon: Int, title: String, onClick: () -> Unit, modifie
         }
     }
 }
+
 @Composable
 private fun ChatDataRow() {
     Row(
@@ -691,6 +705,7 @@ private fun ChatDataRow() {
         ChatDataItem("Music", false)
     }
 }
+
 @Composable
 private fun ChatDataItem(text: String, isSelected: Boolean) {
     Box(
@@ -713,6 +728,7 @@ private fun ChatDataItem(text: String, isSelected: Boolean) {
         )
     }
 }
+
 @Composable
 private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhotoItem) {
     if (images.isEmpty()) return
@@ -741,6 +757,7 @@ private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhoto
         }
     }
 }
+
 @Composable
 private fun MediaListItem(photoUrl: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AsyncImage(
@@ -752,3 +769,21 @@ private fun MediaListItem(photoUrl: String, onClick: () -> Unit, modifier: Modif
             .clickable { onClick() }
     )
 }
+
+@Composable
+private fun VoiceList(
+    messages: List<Message>,
+    onVoiceClick: () -> Unit,
+) {
+    if (messages.isEmpty()) return
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(color = LightGrayBackground),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+
+
+    }
+}
+
