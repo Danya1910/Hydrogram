@@ -1,8 +1,11 @@
 package com.example.hydrogram.presentation.screens
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.util.Log
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -11,13 +14,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,13 +36,18 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,15 +71,16 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
@@ -80,40 +93,83 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil.ImageLoader
 import coil.compose.AsyncImage
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.model.User
 import com.example.hydrogram.domain.model.UserPresence
+import com.example.hydrogram.presentation.states.MineState
 import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.SharedPhotoItem
 import com.example.hydrogram.presentation.util.UserInfoRowItem
+import com.example.hydrogram.presentation.util.buildChatId
+import com.example.hydrogram.presentation.util.formatDeleteText
+import com.example.hydrogram.presentation.util.formatHeaderDate
 import com.example.hydrogram.presentation.util.formatLastSeen
 import com.example.hydrogram.presentation.util.formatMessageDate
 import com.example.hydrogram.presentation.util.formatPhoneNumber
+import com.example.hydrogram.presentation.util.glassEffect
+import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.UserViewModel
 import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Gray
 import com.example.hydrogram.ui.theme.LightBlack
 import com.example.hydrogram.ui.theme.LightGrayBackground
+import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.internal.concurrent.formatDuration
+import kotlin.math.abs
+import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun UserProfileScreen(
     userViewModel: UserViewModel,
+    chatViewModel: ChatViewModel,
     navController: NavController,
     userId: String,
 ) {
+
+    val mineData = userViewModel.mineState.collectAsStateWithLifecycle()
+
+    val mineId = (mineData as MineState.Success).user?.uid
+
+    val chatId = buildChatId(
+        myUid = mineId ?: "",
+        targetUid = userId,
+    )
+
+    var scrollToMessageId by remember { mutableStateOf<String?>(null) }
+
+    var currentFullSizeImageData by remember {
+        mutableStateOf<FullSizeImageData?>(null)
+    }
+
+    var currentMessageAnswer by remember { mutableStateOf<Message?>(null) }
+
+    var chatsImages by remember {
+        mutableStateOf<List<FullSizeImageData?>?>(null)
+    }
+
+    var showButtonsDuringViewingImages by remember {
+        mutableStateOf(true)
+    }
+
+    val isGalleryOpen = currentFullSizeImageData != null
+
+    var dragOffsetY by remember { mutableStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+
+    val coroutineScope = rememberCoroutineScope()
+
+
     Scaffold { paddingValues ->
         Content(
             userViewModel = userViewModel,
@@ -121,6 +177,553 @@ fun UserProfileScreen(
             userId = userId,
             paddingValues = paddingValues,
         )
+
+    }
+
+    if (isGalleryOpen && chatsImages?.isNotEmpty() == true) {
+
+        val startIndex = remember(currentFullSizeImageData, chatsImages) {
+            chatsImages!!.indexOfFirst {
+                it?.imageUrl == currentFullSizeImageData?.imageUrl
+            }.coerceAtLeast(0)
+        }
+
+        var showMore by remember { mutableStateOf(false) }
+
+        var showDeleteSelectionWidget by remember { mutableStateOf(false) }
+
+
+        val pagerState = rememberPagerState(
+            initialPage = startIndex,
+            pageCount = { chatsImages!!.size }
+        )
+
+        LaunchedEffect(chatsImages, pagerState.currentPage) {
+            val images = chatsImages.orEmpty().filterNotNull()
+
+            if (images.isEmpty()) {
+                currentFullSizeImageData = null
+                showMore = false
+                showDeleteSelectionWidget = false
+            } else if (pagerState.currentPage >= images.size) {
+                pagerState.animateScrollToPage(images.lastIndex)
+            } else {
+                currentFullSizeImageData = images[pagerState.currentPage]
+            }
+        }
+
+        LaunchedEffect(pagerState.currentPage) {
+            showMore = false
+            showDeleteSelectionWidget = false
+        }
+
+        val activeImageData = chatsImages?.getOrNull(pagerState.currentPage)
+
+        val liveImageNumber = pagerState.currentPage + 1
+        val liveTotalCount = chatsImages?.size ?: 0
+        val liveImageOfImagesText = "$liveImageNumber из $liveTotalCount"
+
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { isDragging = true },
+                        onDragEnd = {
+                            isDragging = false
+                            val threshold = size.height * 0.25f
+                            if (abs(dragOffsetY) > threshold) {
+                                currentFullSizeImageData = null
+                            }
+                            dragOffsetY = 0f
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                            dragOffsetY = 0f
+                        },
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            dragOffsetY += dragAmount
+                        }
+
+                    )
+                }
+                .graphicsLayer {
+                    alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
+                }
+        ) {
+            Scaffold(
+                containerColor = LightBlack,
+                topBar = {
+                    AnimatedVisibility(
+                        visible = showButtonsDuringViewingImages,
+                        enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
+                            initialOffsetY = { -it },
+                            animationSpec = tween(300)
+                        ),
+                        exit = fadeOut(animationSpec = tween(300)) + slideOutVertically(
+                            targetOffsetY = { -it },
+                            animationSpec = tween(300)
+                        ),
+                    ) {
+                        FullSizeImageTopBar(
+                            data = activeImageData,
+                            onClose = {
+                                currentFullSizeImageData = null
+                            },
+                            text = liveImageOfImagesText,
+                            onMoreClick = {
+                                showMore = !showMore
+                            }
+                        )
+                    }
+                },
+                bottomBar = {
+                    AnimatedVisibility(
+                        visible = showButtonsDuringViewingImages,
+                        enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
+                            initialOffsetY = { it },
+                            animationSpec = tween(300)
+                        ),
+                        exit = fadeOut(animationSpec = tween(300)) + slideOutVertically(
+                            targetOffsetY = { it },
+                            animationSpec = tween(300)
+                        ),
+                    ) {
+                        FullSizeImageBottomBar(
+                            onDeleteClick = {
+                                showDeleteSelectionWidget = !showDeleteSelectionWidget
+                            },
+                            onReplyClick = {
+                                currentMessageAnswer = currentFullSizeImageData?.message
+                            }
+                        )
+                    }
+                }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationY = dragOffsetY
+                            alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
+                        }
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        userScrollEnabled = !isDragging,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                showMore = false
+                                showButtonsDuringViewingImages = !showButtonsDuringViewingImages
+                            }
+                    ) { page ->
+                        val imageData = chatsImages!![page]
+                        if (imageData != null) {
+
+                            val offset =
+                                ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                                    .absoluteValue
+                                    .coerceIn(0f, 1f)
+
+                            val sidePadding = (offset * 24).dp
+
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                coil3.compose.AsyncImage(
+                                    model = imageData.imageUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = sidePadding)
+                                )
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(
+                                Alignment.CenterStart
+                            )
+                            .fillMaxWidth(0.1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (pagerState.currentPage > 0 && !pagerState.isScrollInProgress) {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                    }
+                                }
+                            }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(
+                                Alignment.CenterEnd
+                            )
+                            .fillMaxWidth(0.1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (pagerState.currentPage < pagerState.pageCount - 1 && !pagerState.isScrollInProgress) {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    }
+                                }
+                            }
+                    )
+
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = showMore,
+                    enter = fadeIn(animationSpec = tween(200)) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 0f),
+                                animationSpec = tween(200)
+                            ) +
+                            slideInVertically(
+                                initialOffsetY = { -it / 4 },
+                                animationSpec = tween(200)
+                            ),
+                    exit = fadeOut(animationSpec = tween(150)) +
+                            scaleOut(
+                                targetScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 0f),
+                                animationSpec = tween(150)
+                            ) +
+                            slideOutVertically(
+                                targetOffsetY = { -it / 4 },
+                                animationSpec = tween(150)
+                            ),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(y = 48.dp)
+                ) {
+                    ImageMore(
+                        onToMessageClick = {
+                            Log.d("ImageMore", "Click")
+                            val targetId = activeImageData?.messageId
+                            if (targetId != null) {
+                                scrollToMessageId = targetId
+                                currentFullSizeImageData = null
+                            }
+                            showMore = false
+                        },
+                        onLoadClick = {},
+                        onDeleteClick = {
+                            if (currentFullSizeImageData?.isCollage == true) {
+                                showDeleteSelectionWidget = true
+                            } else {
+                                chatViewModel.deleteMessage(
+                                    chatId = chatId,
+                                    messageId = currentFullSizeImageData?.messageId ?: "",
+                                )
+                            }
+                            chatsImages?.size?.let {
+                                if (it <= 1) {
+                                    currentFullSizeImageData = null
+                                }
+                            }
+                            showMore = false
+                        },
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(
+                        bottom = 46.dp
+                    )
+            ) {
+                AnimatedVisibility(
+                    visible = showDeleteSelectionWidget,
+                    enter = fadeIn(animationSpec = tween(200)) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 1f),
+                                animationSpec = tween(200)
+                            ) +
+                            slideInVertically(
+                                initialOffsetY = { it / 4 },
+                                animationSpec = tween(200)
+                            ),
+                    exit = fadeOut(animationSpec = tween(150)) +
+                            scaleOut(
+                                targetScale = 0.85f,
+                                transformOrigin = TransformOrigin(1f, 1f),
+                                animationSpec = tween(150)
+                            ) +
+                            slideOutVertically(
+                                targetOffsetY = { it / 4 },
+                                animationSpec = tween(150)
+                            ),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(y = (-48).dp)
+                ) {
+                    DeleteImageSelection(
+                        onDeleteAllClick = {
+                            chatViewModel.deleteMessage(
+                                chatId = chatId,
+                                messageId = currentFullSizeImageData?.messageId ?: "",
+                            )
+                            showDeleteSelectionWidget = false
+                            currentFullSizeImageData = null
+                        },
+                        onDeleteImageClick = {
+                            if (currentFullSizeImageData?.isCollage == true) {
+                                chatViewModel.deleteImageFromCollage(
+                                    chatId = chatId,
+                                    messageId = currentFullSizeImageData?.messageId ?: "",
+                                    photoUrl = currentFullSizeImageData?.imageUrl ?: "",
+                                )
+                            }
+                            chatsImages?.size?.let {
+                                if (it <= 1) {
+                                    currentFullSizeImageData = null
+                                }
+                            }
+                            showDeleteSelectionWidget = false
+                        },
+                        imagesCount = currentFullSizeImageData?.imagesInCollageCount ?: 0,
+                    )
+                }
+            }
+        }
+    }
+
+}
+
+@Composable
+private fun ImageMore(
+    onToMessageClick: () -> Unit,
+    onLoadClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(
+                shape = RoundedCornerShape(30.dp)
+            )
+            .background(
+                color = Color.DarkGray
+            )
+            .padding(vertical = 5.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable {
+                    onToMessageClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_to_message),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Показать в чате",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Color.White,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable {
+                    onLoadClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_download),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Сохранить фото",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Color.White,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .height(45.dp)
+                .clickable {
+                    onDeleteClick()
+                }
+                .padding(
+                    start = 28.dp,
+                    end = 20.dp
+                )
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_trashbox),
+                contentDescription = null,
+                tint = Red,
+                modifier = Modifier
+                    .size(19.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "Удалить",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 17.sp,
+                color = Red,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeleteImageSelection(
+    onDeleteAllClick: () -> Unit,
+    onDeleteImageClick: () -> Unit,
+    imagesCount: Int,
+) {
+
+    val imagesInCollage = formatDeleteText(
+        countOfImages = imagesCount
+    )
+
+    Column(
+        modifier = Modifier
+            .clip(
+                shape = RoundedCornerShape(30.dp)
+            )
+            .background(
+                color = LightGrayBackground
+            )
+            .padding(vertical = 5.dp)
+    ) {
+        if (imagesCount == 1) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(45.dp)
+                    .clickable {
+                        onDeleteAllClick()
+                    }
+                    .padding(
+                        start = 28.dp,
+                        end = 20.dp
+                    )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_trashbox),
+                    contentDescription = null,
+                    tint = Red,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Удалить сообщение",
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 17.sp,
+                    color = Red,
+                )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(45.dp)
+                    .clickable {
+                        onDeleteImageClick()
+                    }
+                    .padding(
+                        start = 28.dp,
+                        end = 20.dp
+                    )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_trashbox),
+                    contentDescription = null,
+                    tint = Red,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Выбрать эту \nфотографию ",
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 17.sp,
+                    color = Red,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(45.dp)
+                    .clickable {
+                        onDeleteAllClick()
+                    }
+                    .padding(
+                        start = 28.dp,
+                        end = 20.dp
+                    )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_trashbox),
+                    contentDescription = null,
+                    tint = Red,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = imagesInCollage,
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 17.sp,
+                    color = Red,
+                )
+            }
+        }
+
     }
 }
 
@@ -198,7 +801,8 @@ private fun Content(
 
                 if (atTop && available.y > 0f) {
                     coroutineScope.launch {
-                        val newValue = (overScrollAnim.value + available.y * 0.65f).coerceIn(0f, maxStretchPx)
+                        val newValue =
+                            (overScrollAnim.value + available.y * 0.65f).coerceIn(0f, maxStretchPx)
                         overScrollAnim.snapTo(newValue)
                     }
                     return Offset(0f, available.y)
@@ -263,7 +867,8 @@ private fun Content(
     val stretchProgress by remember(maxStretchPx) {
         derivedStateOf { (overScrollPx / maxStretchPx).coerceIn(0f, 1f) }
     }
-    val currentHatHeightPx = baseHatHeightPx + (expandedHatHeightPx - baseHatHeightPx) * stretchProgress
+    val currentHatHeightPx =
+        baseHatHeightPx + (expandedHatHeightPx - baseHatHeightPx) * stretchProgress
     val currentHatHeightDp = with(density) { currentHatHeightPx.toDp() }
     val audioVideoMessages = remember(currentUserMedia.voices) {
         currentUserMedia.voices.filter { it is Message.Voice || it is Message.CircleVideo }
@@ -361,6 +966,7 @@ private fun Content(
         )
     }
 }
+
 @Composable
 private fun TopBarButtons(
     isExpanded: Boolean,
@@ -384,6 +990,7 @@ private fun TopBarButtons(
         }
     }
 }
+
 @Composable
 private fun UserInfoHat(
     user: User?,
@@ -529,7 +1136,8 @@ private fun UserInfoHat(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .graphicsLayer {
-                        val leftShift = -((containerWidthPx - presenceWidthPx) / 2f).coerceAtLeast(0f)
+                        val leftShift =
+                            -((containerWidthPx - presenceWidthPx) / 2f).coerceAtLeast(0f)
                         translationX = leftShift * stretchProgress
                     }
             )
@@ -561,6 +1169,7 @@ private fun UserInfoHat(
         }
     }
 }
+
 @Composable
 private fun GlassButton(
     icon: Int? = null,
@@ -602,6 +1211,7 @@ private fun GlassButton(
         }
     }
 }
+
 @Composable
 private fun MenuRow(vararg items: UserInfoRowItem) {
     if (items.isEmpty()) return
@@ -624,6 +1234,7 @@ private fun MenuRow(vararg items: UserInfoRowItem) {
         }
     }
 }
+
 @Composable
 private fun MenuRowItem(item: UserInfoRowItem) {
     Column(
@@ -654,6 +1265,7 @@ private fun MenuRowItem(item: UserInfoRowItem) {
         )
     }
 }
+
 @Composable
 private fun ActionRow() {
     Row(
@@ -667,6 +1279,7 @@ private fun ActionRow() {
         ActionRowItem(R.drawable.ic_ellipsis, "ещё", {}, Modifier.weight(1f))
     }
 }
+
 @Composable
 private fun ActionRowItem(icon: Int, title: String, onClick: () -> Unit, modifier: Modifier) {
     Box(
@@ -703,6 +1316,7 @@ private fun ActionRowItem(icon: Int, title: String, onClick: () -> Unit, modifie
         }
     }
 }
+
 @Composable
 private fun ChatDataRow(
     selectedTab: String,
@@ -751,6 +1365,7 @@ private fun ChatDataRow(
         )
     }
 }
+
 @Composable
 private fun ChatDataItem(
     text: String,
@@ -778,6 +1393,7 @@ private fun ChatDataItem(
         )
     }
 }
+
 @Composable
 private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhotoItem) {
     if (images.isEmpty()) return
@@ -806,6 +1422,7 @@ private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhoto
         }
     }
 }
+
 @Composable
 private fun MediaListItem(photoUrl: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AsyncImage(
@@ -817,6 +1434,7 @@ private fun MediaListItem(photoUrl: String, onClick: () -> Unit, modifier: Modif
             .clickable { onClick() }
     )
 }
+
 @Composable
 private fun VoiceMessageItem(
     message: Message,
@@ -827,9 +1445,9 @@ private fun VoiceMessageItem(
         timestamp = message.timestamp
     )
     val voiceDuration = if (message is Message.Voice) {
-            message.durationSeconds?.times(1000L)
+        message.durationSeconds?.times(1000L)
     } else {
-            (message as Message.CircleVideo).durationSeconds?.times(1000L)
+        (message as Message.CircleVideo).durationSeconds?.times(1000L)
     }
 
 
@@ -867,7 +1485,10 @@ private fun VoiceMessageItem(
                         val retriever = MediaMetadataRetriever()
                         try {
                             retriever.setDataSource(message.videoUrl, HashMap())
-                            thumbnail = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                            thumbnail = retriever.getFrameAtTime(
+                                0,
+                                MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                            )
                         } catch (e: Exception) {
                             e.printStackTrace()
                         } finally {
@@ -934,5 +1555,269 @@ private fun VoiceMessageItem(
                 modifier = Modifier.basicMarquee()
             )
         }
+    }
+}
+
+@Composable
+private fun FullSizeImageTopBar(
+    data: FullSizeImageData?,
+    onClose: () -> Unit,
+    text: String,
+    onMoreClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .statusBarsPadding()
+            .fillMaxWidth()
+            .padding(
+                horizontal = 16.dp
+            )
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                ) {
+                    FullSizeImageTopBarButton(
+                        icon = R.drawable.ic_arrow_left,
+                        onClick = {
+                            onClose()
+                        },
+                    )
+                }
+                Box(
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    UserName(
+                        onUserClick = {
+                        },
+                        name = data?.senderName,
+                        messageTimestamp = data?.messageTimestamp,
+                    )
+                }
+                Box(
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                ) {
+                    FullSizeImageTopBarButton(
+                        icon = R.drawable.ic_ellipsis,
+                        onClick = {
+                            onMoreClick()
+                        },
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            ImageOfAllImagesWidget(
+                text = text,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FullSizeImageBottomBar(
+    onDeleteClick: () -> Unit,
+    onReplyClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .navigationBarsPadding()
+            .fillMaxWidth()
+            .height(44.dp)
+            .padding(
+                horizontal = 16.dp
+            )
+            .padding(bottom = 2.dp)
+    ) {
+        Box(
+            modifier = Modifier.align(Alignment.CenterStart)
+        ) {
+            FullSizeImageTopBarButton(
+                icon = R.drawable.ic_reply,
+                onClick = {
+                    onReplyClick()
+                },
+            )
+        }
+        Box(
+            modifier = Modifier.align(Alignment.CenterEnd)
+        ) {
+            FullSizeImageTopBarButton(
+                icon = R.drawable.ic_trashbox,
+                onClick = {
+                    onDeleteClick()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FullSizeImageTopBarButton(
+    icon: Int,
+    onClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(44.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .clickable {
+                onClick()
+            }
+    ) {
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+
+                .glassEffect(
+                    lightAngle = 0.45f,
+                    cornerRadius = 22.dp,
+                    frost = 14f,
+                    refraction = 20f,
+                    depth = 16f,
+                    lightIntensity = 0.6f
+                )
+        )
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(1.dp)
+                .clip(CircleShape)
+                .background(
+                    color = LightBlack.copy(alpha = 0.6f),
+                )
+        )
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun UserName(
+    onUserClick: () -> Unit,
+    name: String?,
+    messageTimestamp: Long?,
+) {
+
+    val messageTime = formatHeaderDate(
+        timestamp = messageTimestamp ?: 0L,
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth(0.6f)
+            .height(44.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .clickable {
+                onUserClick()
+            }
+    ) {
+        Spacer(
+            modifier = Modifier
+                .height(44.dp)
+                .matchParentSize()
+                .glassEffect(
+                    cornerRadius = 22.dp,
+                    frost = 4f,
+                    refraction = 20f,
+                    depth = 6f,
+                )
+        )
+        Spacer(
+            modifier = Modifier
+                .height(44.dp)
+                .matchParentSize()
+                .padding(1.dp)
+                .clip(CircleShape)
+                .background(
+                    color = LightBlack.copy(alpha = 0.6f),
+                )
+        )
+        Column(
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 17.dp, vertical = 5.dp)
+        ) {
+            Text(
+                text = name ?: "",
+                fontFamily = SfProText,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                letterSpacing = (-0.23).sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = messageTime,
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                color = Color.Gray,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImageOfAllImagesWidget(
+    text: String,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .height(24.dp)
+            .clip(
+                shape = CircleShape
+            )
+    ) {
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .glassEffect(
+                    cornerRadius = 22.dp,
+                    frost = 4f,
+                    refraction = 20f,
+                    depth = 6f,
+                )
+        )
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(1.dp)
+                .clip(CircleShape)
+                .background(
+                    color = LightBlack.copy(alpha = 0.6f),
+                )
+        )
+        Text(
+            text = text,
+            fontWeight = FontWeight.Normal,
+            fontFamily = SfProText,
+            fontSize = 13.sp,
+            color = Color.White,
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+        )
     }
 }
