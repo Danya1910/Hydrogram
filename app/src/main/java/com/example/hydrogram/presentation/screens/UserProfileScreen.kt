@@ -64,6 +64,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -818,14 +819,22 @@ private fun VoiceMessageItem(
         timestamp = message.timestamp
     )
     val voiceDuration = if (message is Message.Voice) {
-        formatDuration(
-            ns = message.durationSeconds?.times(1000L) ?: 0L
-        )
+            message.durationSeconds?.times(1000L)
     } else {
-        formatDuration(
-            ns = (message as Message.CircleVideo).durationSeconds?.times(1000L) ?: 0L
-        )
+            (message as Message.CircleVideo).durationSeconds?.times(1000L)
     }
+
+
+    val minutes = (voiceDuration?.div(1000))?.div(60)
+    val seconds = (voiceDuration?.div(1000))?.rem(60)
+
+    val duration = String.format(
+        LocalLocale.current.platformLocale,
+        "%02d:%02d",
+        minutes,
+        seconds
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -878,15 +887,15 @@ private fun VoiceMessageItem(
         ) {
             Text(
                 text = "Голосовое сообщение",
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 17.sp,
                 fontFamily = SfProText,
                 color = Color.Black
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "$voiceDuration · $date",
-                fontWeight = FontWeight.SemiBold,
+                text = "$duration · $date",
+                fontWeight = FontWeight.Normal,
                 fontFamily = SfProText,
                 fontSize = 15.sp,
                 color = Gray,
