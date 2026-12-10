@@ -1,9 +1,17 @@
 package com.example.hydrogram.presentation.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -14,13 +22,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -73,15 +85,19 @@ import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.SharedPhotoItem
 import com.example.hydrogram.presentation.util.UserInfoRowItem
 import com.example.hydrogram.presentation.util.formatLastSeen
+import com.example.hydrogram.presentation.util.formatMessageDate
 import com.example.hydrogram.presentation.util.formatPhoneNumber
 import com.example.hydrogram.presentation.viewModel.UserViewModel
 import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Blue
+import com.example.hydrogram.ui.theme.Gray
 import com.example.hydrogram.ui.theme.LightBlack
 import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import okhttp3.internal.concurrent.formatDuration
+import org.jetbrains.annotations.Async
 import kotlin.collections.chunked
 import kotlin.collections.forEach
 import kotlin.math.roundToInt
@@ -775,15 +791,123 @@ private fun VoiceList(
     messages: List<Message>,
     onVoiceClick: () -> Unit,
 ) {
+
+    val audioVideoMessages = remember(messages) {
+        messages.filter { it is Message.Voice || it is Message.CircleVideo }
+    }
+
+
     if (messages.isEmpty()) return
-    Column(
+
+
+}
+
+@Composable
+private fun VoiceMessageItem(
+    message: Message,
+    onVoiceClick: () -> Unit,
+    isPlaying: Boolean,
+) {
+
+    val date = formatMessageDate(
+        timestamp = message.timestamp
+    )
+
+
+    val voiceDuration = if (message is Message.Voice) {
+        formatDuration(
+            ns = message.durationSeconds?.times(1000L) ?: 0L
+        )
+    } else {
+        formatDuration(
+            ns = (message as Message.CircleVideo).durationSeconds?.times(1000L) ?: 0L
+        )
+    }
+
+
+
+
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(color = LightGrayBackground),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .height(60.dp)
+            .background(
+                color = LightGrayBackground
+            )
+            .clickable {
+                onVoiceClick()
+            }
+            .padding(
+                horizontal = 10.dp
+            )
     ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(
+                    shape = CircleShape
+                )
+                .background(
+                    color = Blue
+                )
+        ) {
+            if (message is Message.CircleVideo) {
+                AsyncImage(
+                    model = message.videoUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(
+                            shape = CircleShape
+                        )
+                )
+            }
+            AnimatedContent(
+                targetState = isPlaying,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
+                            (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
+                },
+                label = "PlayPauseAnimation"
+            ) { pause ->
 
+                Icon(
+                    painter = painterResource(
+                        if (pause) R.drawable.ic_pause else R.drawable.ic_play
+                    ),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .padding(start = if (isPlaying) 0.dp else 3.dp),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(15.dp))
+        Column(
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxHeight()
+        ) {
+            Text(
+                text = "add name",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 17.sp,
+                fontFamily = SfProText,
+                color = Color.Black
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "$voiceDuration · $date",
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = SfProText,
+                fontSize = 15.sp,
+                color = Gray,
+                modifier = Modifier
+                    .basicMarquee()
+            )
+        }
 
     }
 }
-
