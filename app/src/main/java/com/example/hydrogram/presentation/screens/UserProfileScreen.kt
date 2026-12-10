@@ -1,5 +1,7 @@
 package com.example.hydrogram.presentation.screens
 
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -63,6 +65,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
@@ -75,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import coil.ImageLoader
 import coil.compose.AsyncImage
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.Message
@@ -95,8 +99,10 @@ import com.example.hydrogram.ui.theme.Gray
 import com.example.hydrogram.ui.theme.LightBlack
 import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.SfProText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.internal.concurrent.formatDuration
 import kotlin.math.roundToInt
 
@@ -852,14 +858,41 @@ private fun VoiceMessageItem(
                 .background(color = Blue)
         ) {
             if (message is Message.CircleVideo) {
-                AsyncImage(
-                    model = message.videoUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(shape = CircleShape)
-                )
+                var thumbnail by remember(message.videoUrl) { mutableStateOf<Bitmap?>(null) }
+
+                LaunchedEffect(message.videoUrl) {
+                    withContext(Dispatchers.IO) {
+                        val retriever = MediaMetadataRetriever()
+                        try {
+                            // Если это ссылка из интернета, передаем пустую карту заголовков
+                            retriever.setDataSource(message.videoUrl, HashMap())
+                            // Получаем кадр на 0-й микросекунде
+                            thumbnail = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        } finally {
+                            retriever.release()
+                        }
+                    }
+                }
+                if (thumbnail != null) {
+                    Image(
+                        bitmap = thumbnail!!.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    // Заглушка, пока кадр грузится
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.Gray)
+                    )
+                }
             }
             AnimatedContent(
                 targetState = isPlaying,
