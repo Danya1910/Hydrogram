@@ -97,10 +97,12 @@ fun NavGraphBuilder.MainNavGraph(
         )
     ) { backStackEntry ->
         val userViewModel: UserViewModel = hiltViewModel(backStackEntry)
+        val chatViewModel: ChatViewModel = hiltViewModel(backStackEntry)
         val userId = backStackEntry.arguments?.getString("id") ?: ""
 
         UserProfileScreen(
             userViewModel = userViewModel,
+            chatViewModel = chatViewModel,
             navController = navController,
             userId = userId,
         )
