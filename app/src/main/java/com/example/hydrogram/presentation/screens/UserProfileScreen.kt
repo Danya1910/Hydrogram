@@ -120,6 +120,7 @@ import com.example.hydrogram.ui.theme.LightBlack
 import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -137,37 +138,55 @@ fun UserProfileScreen(
     userId: String,
 ) {
 
-    val mineData = userViewModel.mineState.collectAsStateWithLifecycle()
+    val mineData by userViewModel.mineState.collectAsStateWithLifecycle()
+    val currentUserMedia by userViewModel.sharedMediaState.collectAsStateWithLifecycle()
 
-    val mineId = (mineData as MineState.Success).user?.uid
+    val mineId = (mineData as? MineState.Success)?.user?.uid
+        ?: com.google.firebase.Firebase.auth.currentUser?.uid
+        ?: ""
 
-    val chatId = buildChatId(
-        myUid = mineId ?: "",
-        targetUid = userId,
-    )
+    val chatId = remember(mineId, userId) {
+        if (mineId.isNotEmpty() && userId.isNotEmpty()) {
+            buildChatId(myUid = mineId, targetUid = userId)
+        } else ""
+    }
+
+    LaunchedEffect(userId) {
+        userViewModel.setTargetUserId(uid = userId)
+    }
+    LaunchedEffect(mineId) {
+        if (mineId.isNotEmpty()) {
+            userViewModel.setTargetMineId(uid = mineId)
+        }
+    }
 
     var scrollToMessageId by remember { mutableStateOf<String?>(null) }
-
-    var currentFullSizeImageData by remember {
-        mutableStateOf<FullSizeImageData?>(null)
-    }
-
+    var currentFullSizeImageData by remember { mutableStateOf<FullSizeImageData?>(null) }
     var currentMessageAnswer by remember { mutableStateOf<Message?>(null) }
-
-    var chatsImages by remember {
-        mutableStateOf<List<FullSizeImageData?>?>(null)
-    }
-
-    var showButtonsDuringViewingImages by remember {
-        mutableStateOf(true)
-    }
+    var chatsImages by remember { mutableStateOf<List<FullSizeImageData?>?>(null) }
+    var showButtonsDuringViewingImages by remember { mutableStateOf(true) }
 
     val isGalleryOpen = currentFullSizeImageData != null
-
     var dragOffsetY by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
-
     val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(currentUserMedia.photos) {
+        val countsByMessageId = currentUserMedia.photos.groupingBy { it.messageId }.eachCount()
+
+        chatsImages = currentUserMedia.photos.map { photo ->
+            val count = countsByMessageId[photo.messageId] ?: 1
+            FullSizeImageData(
+                imageUrl = photo.imageUrl,
+                senderName = photo.senderName,
+                messageTimestamp = photo.timestamp,
+                messageId = photo.messageId,
+                isCollage = count > 1,
+                imagesInCollageCount = count,
+                message = null
+            )
+        }
+    }
 
 
     Scaffold { paddingValues ->
@@ -176,6 +195,18 @@ fun UserProfileScreen(
             navController = navController,
             userId = userId,
             paddingValues = paddingValues,
+            onOpenPhoto = { photoItem ->
+                val count = currentUserMedia.photos.count { it.messageId == photoItem.messageId }
+                currentFullSizeImageData = FullSizeImageData(
+                    imageUrl = photoItem.imageUrl,
+                    senderName = photoItem.senderName,
+                    messageTimestamp = photoItem.timestamp,
+                    messageId = photoItem.messageId,
+                    isCollage = count > 1,
+                    imagesInCollageCount = count,
+                    message = null
+                )
+            }
         )
 
     }
@@ -184,9 +215,11 @@ fun UserProfileScreen(
 
         val startIndex = remember(currentFullSizeImageData, chatsImages) {
             chatsImages!!.indexOfFirst {
-                it?.imageUrl == currentFullSizeImageData?.imageUrl
+                it?.imageUrl == currentFullSizeImageData?.imageUrl &&
+                        it?.messageId == currentFullSizeImageData?.messageId
             }.coerceAtLeast(0)
         }
+
 
         var showMore by remember { mutableStateOf(false) }
 
@@ -733,6 +766,7 @@ private fun Content(
     navController: NavController,
     userId: String,
     paddingValues: PaddingValues,
+    onOpenPhoto: (SharedPhotoItem) -> Unit,
 ) {
     val userData by userViewModel.userState.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
@@ -741,6 +775,8 @@ private fun Content(
     LaunchedEffect(userId) {
         userViewModel.setTargetUserId(uid = userId)
     }
+
+
 
     // Состояние выбранной вкладки ("Media" или "Voice")
     var selectedTab by remember { mutableStateOf("Media") }
@@ -924,7 +960,7 @@ private fun Content(
             if (selectedTab == "Media") {
                 item(key = "media_grid") {
                     MediaList(
-                        onImageClick = {},
+                        onImageClick = { photoItem -> onOpenPhoto(photoItem) }, // <-- Вызываем открытие
                         images = currentUserMedia.photos.toTypedArray()
                     )
                 }
@@ -1395,7 +1431,7 @@ private fun ChatDataItem(
 }
 
 @Composable
-private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhotoItem) {
+private fun MediaList(onImageClick: (SharedPhotoItem) -> Unit, vararg images: SharedPhotoItem) {
     if (images.isEmpty()) return
     Column(
         modifier = Modifier
@@ -1411,7 +1447,7 @@ private fun MediaList(onImageClick: (String) -> Unit, vararg images: SharedPhoto
                 rowItems.forEach { photoItem ->
                     MediaListItem(
                         photoUrl = photoItem.imageUrl,
-                        onClick = { onImageClick(photoItem.messageId) },
+                        onClick = { onImageClick(photoItem) },
                         modifier = Modifier.weight(1f)
                     )
                 }
