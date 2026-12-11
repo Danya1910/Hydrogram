@@ -846,17 +846,17 @@ private fun Content(
         listOfNotNull(
             UserInfoRowItem("мобильный", formatPhoneNumber(user?.phone ?: ""), Blue, {}),
             if (!user?.userName.isNullOrEmpty()) {
-                UserInfoRowItem("имя пользователя", "@${user?.userName}", Blue, {})
+                UserInfoRowItem("имя пользователя", "@${user.userName}", Blue, {})
             } else {
                 null
             },
             if (!user?.birthdayDate.isNullOrEmpty()) {
-                UserInfoRowItem("день рождения", user?.birthdayDate ?: "", LightBlack, {})
+                UserInfoRowItem("день рождения", user.birthdayDate, LightBlack, {})
             } else {
                 null
             },
             if (!user?.aboutUser.isNullOrEmpty()) {
-                UserInfoRowItem("о себе", user?.aboutUser ?: "", LightBlack, {})
+                UserInfoRowItem("о себе", user.aboutUser, LightBlack, {})
             } else {
                 null
             },
