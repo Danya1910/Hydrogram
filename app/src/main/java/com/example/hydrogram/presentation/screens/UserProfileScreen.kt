@@ -55,6 +55,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -81,6 +82,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
@@ -92,6 +94,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.hydrogram.R
@@ -768,6 +773,9 @@ private fun Content(
     paddingValues: PaddingValues,
     onOpenPhoto: (SharedPhotoItem) -> Unit,
 ) {
+
+    val context = LocalContext.current
+
     val userData by userViewModel.userState.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
     val currentUserMedia by userViewModel.sharedMediaState.collectAsStateWithLifecycle()
@@ -776,7 +784,53 @@ private fun Content(
         userViewModel.setTargetUserId(uid = userId)
     }
 
+    val audioPlayer = remember { ExoPlayer.Builder(context).build() }
+    var playingMessageId by remember { mutableStateOf<String?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
 
+
+    DisposableEffect(audioPlayer) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) {
+                    playingMessageId = null
+                    isPlaying = false
+                }
+            }
+        }
+        audioPlayer.addListener(listener)
+        onDispose {
+            audioPlayer.removeListener(listener)
+            audioPlayer.release()
+        }
+    }
+
+    val onToggleVoice: (Message) -> Unit = { message ->
+        val url = when (message) {
+            is Message.Voice -> message.audioUrl
+            is Message.CircleVideo -> message.videoUrl
+            else -> null
+        }
+
+        if (!url.isNullOrEmpty()) {
+            if (playingMessageId == message.messageId) {
+                if (audioPlayer.isPlaying) {
+                    audioPlayer.pause()
+                } else {
+                    audioPlayer.play()
+                }
+            } else {
+                playingMessageId = message.messageId
+                audioPlayer.setMediaItem(MediaItem.fromUri(url))
+                audioPlayer.prepare()
+                audioPlayer.play()
+            }
+        }
+    }
 
     // Состояние выбранной вкладки ("Media" или "Voice")
     var selectedTab by remember { mutableStateOf("Media") }
@@ -971,8 +1025,10 @@ private fun Content(
                 ) { message ->
                     VoiceMessageItem(
                         message = message,
-                        onVoiceClick = {},
-                        isPlaying = false,
+                        onVoiceClick = {
+                            onToggleVoice(message)
+                        },
+                        isPlaying = (playingMessageId == message.messageId) && isPlaying,
                     )
                 }
             }
