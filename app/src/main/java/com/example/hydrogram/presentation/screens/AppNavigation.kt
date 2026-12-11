@@ -1,0 +1,69 @@
+package com.example.hydrogram.presentation.screens
+
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.hydrogram.presentation.navigation.Screen
+import com.example.hydrogram.presentation.util.VoicePlayerManager
+
+
+@RequiresApi(Build.VERSION_CODES.S)
+@Composable
+fun AppNavigation(
+    rootNavController: NavHostController,
+    voicePlayerManager: VoicePlayerManager,
+) {
+
+    val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
+    val navBackStackEntry by rootNavController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
+        NavHost(
+            navController = rootNavController,
+            startDestination = Screen.ChatList,
+            modifier = Modifier
+                .fillMaxSize()
+        ) {
+            composable<Screen.ChatList> {
+                ChatListScreen(
+                    inboxViewModel = TODO(),
+                    navController = TODO(),
+                    pendingChatId = TODO(),
+                    onPendingChatNavigated = TODO()
+                ) 
+            }
+            composable<Screen.Chat> {
+                ChatScreen(
+                    navController = TODO(),
+                    chatViewModel = TODO(),
+                    userViewModel = TODO(),
+                    penpalId = TODO()
+                )
+            }
+            composable<Screen.UserProfile> {
+                UserProfileScreen(
+                    userViewModel = TODO(),
+                    chatViewModel = TODO(),
+                    navController = TODO(),
+                    userId = TODO()
+                )
+            }
+        }
+    }
+
+}
