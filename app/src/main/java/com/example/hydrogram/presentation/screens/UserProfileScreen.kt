@@ -832,7 +832,6 @@ private fun Content(
         }
     }
 
-    // Состояние выбранной вкладки ("Media" или "Voice")
     var selectedTab by remember { mutableStateOf("Media") }
 
     val scrollState = rememberLazyListState()
@@ -1034,7 +1033,6 @@ private fun Content(
                 Spacer(modifier = Modifier.height(300.dp))
             }
         }
-// 3. Кнопки TopBar поверх всего
         TopBarButtons(
             isExpanded = stretchProgress > 0.1f,
             onBackClick = {
