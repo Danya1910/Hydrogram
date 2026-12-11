@@ -975,7 +975,6 @@ private fun Content(
             is UserState.Error -> User(name = "Error...")
             is UserState.Success -> state.user
         }
-// 1. Шапка профиля
         UserInfoHat(
             user = currentUser,
             presenceState = presenceState,
@@ -984,7 +983,6 @@ private fun Content(
             modifier = Modifier.zIndex(1f),
             items = items.toTypedArray()
         )
-// 2. Общий список с ChatDataRow и выбранным контентом (фотки или голосовые)
         LazyColumn(
             state = scrollState,
             modifier = Modifier
@@ -1014,7 +1012,7 @@ private fun Content(
             if (selectedTab == "Media") {
                 item(key = "media_grid") {
                     MediaList(
-                        onImageClick = { photoItem -> onOpenPhoto(photoItem) }, // <-- Вызываем открытие
+                        onImageClick = { photoItem -> onOpenPhoto(photoItem) },
                         images = currentUserMedia.photos.toTypedArray()
                     )
                 }
@@ -1131,7 +1129,6 @@ private fun UserInfoHat(
             .fillMaxWidth()
             .background(color = LightGrayBackground)
     ) {
-// 1. Аватар
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -1174,7 +1171,6 @@ private fun UserInfoHat(
                 )
             }
         }
-// 2. Имя и Статус
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1234,7 +1230,6 @@ private fun UserInfoHat(
                     }
             )
         }
-// 3. ActionRow
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1247,7 +1242,6 @@ private fun UserInfoHat(
         ) {
             ActionRow()
         }
-// 4. Info (MenuRow)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
