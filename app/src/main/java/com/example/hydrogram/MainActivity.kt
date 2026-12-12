@@ -12,11 +12,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
 import com.example.hydrogram.presentation.navigation.RootNavGraph
+import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.database.FirebaseDatabase
@@ -44,13 +47,24 @@ class MainActivity : ComponentActivity() {
         setContent {
             RequestNotificationPermission()
 
+
+            val context = LocalContext.current
+            val voicePlayerManager = remember { VoicePlayerManager(context) }
+
+            DisposableEffect(Unit) {
+                onDispose {
+                    voicePlayerManager.exoPlayer.release()
+                }
+            }
+
             val navController = rememberNavController()
 
             RootNavGraph(
                 startDescription = startDescription,
                 navController = navController,
                 pendingChatId = pendingChatId.value,
-                onPendingChatNavigated = { pendingChatId.value = null }
+                onPendingChatNavigated = { pendingChatId.value = null },
+                voicePlayerManager = voicePlayerManager,
             )
         }
     }
