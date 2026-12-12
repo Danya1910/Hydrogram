@@ -2,12 +2,21 @@ package com.example.hydrogram.presentation.util
 
 import android.content.Context
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.states.ActiveVoiceState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.exp
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class VoicePlayerManager(
     context: Context,
@@ -18,6 +27,41 @@ class VoicePlayerManager(
     private val _state = MutableStateFlow(ActiveVoiceState())
     val state = _state.asStateFlow()
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var progressJob: Job? = null
+
+    init {
+        exoPlayer.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _state.update {
+                    it.copy(
+                        isPlaying = isPlaying
+                    )
+                }
+                if(isPlaying) {
+                    startProgressUpdates()
+                } else {
+                    progressJob?.cancel()
+                }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if(playbackState == Player.STATE_READY) {
+                    val total = exoPlayer.duration.takeIf { it > 0f } ?: 0L
+                    if(total > 0L) {
+                        _state.update {
+                            it.copy(
+                                durationMs = total
+                            )
+                        }
+                    }
+                } else if(playbackState == Player.STATE_ENDED) {
+                    stop()
+                }
+            }
+
+        })
+    }
 
     fun togglePlay(
         message: Message,
@@ -33,12 +77,23 @@ class VoicePlayerManager(
         if(currentMsg?.messageId == message.messageId) {
             if(exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
         } else {
+
+            val initialDurationMs = when (message) {
+                is Message.Voice -> message.durationSeconds?.times(1000L) ?: 0L
+                is Message.CircleVideo -> message.durationSeconds?.times(1000L) ?: 0L
+                else -> 0L
+            }
+
             _state.value = ActiveVoiceState(
                 message = message,
                 senderName = senderName,
                 isPlaying = true,
+                currentPositionMs = 0L,
+                durationMs = initialDurationMs,
+                speed = _state.value.speed
             )
             exoPlayer.setMediaItem(MediaItem.fromUri(url))
+            exoPlayer.setPlaybackSpeed(_state.value.speed)
             exoPlayer.prepare()
             exoPlayer.play()
         }
@@ -48,9 +103,52 @@ class VoicePlayerManager(
         if(exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
     }
 
+    fun toggleSpeed() {
+        val nextSpeed = when (_state.value.speed) {
+            1f -> 1.5f
+            1.5f -> 2f
+            else -> 1f
+        }
+        exoPlayer.setPlaybackSpeed(nextSpeed)
+        _state.update { it.copy(speed = nextSpeed) }
+    }
+
+    fun seekTo(progress: Float) {
+        val duration = _state.value.durationMs
+        if (duration > 0L) {
+            val targetMs = (duration * progress.coerceIn(0f, 1f)).toLong()
+            exoPlayer.seekTo(targetMs)
+            _state.update { it.copy(currentPositionMs = targetMs) }
+        }
+    }
+
     fun stop() {
         exoPlayer.stop()
         _state.value = ActiveVoiceState()
     }
+
+    fun release() {
+        progressJob?.cancel()
+        scope.cancel()
+        exoPlayer.release()
+    }
+
+    private fun startProgressUpdates() {
+        progressJob?.cancel()
+        progressJob = scope.launch {
+            while (isActive && exoPlayer.isPlaying) {
+                val total = exoPlayer.duration.takeIf { it > 0L } ?: _state.value.durationMs
+                val current = exoPlayer.currentPosition.coerceAtLeast(0L)
+                _state.update {
+                    it.copy(
+                        currentPositionMs = current,
+                        durationMs = total
+                    )
+                }
+                delay(50L)
+            }
+        }
+    }
+
 
 }
