@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.navigation.compose.navigation
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
 import com.example.hydrogram.presentation.widgets.BottomBar
+import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
 
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
@@ -98,6 +100,14 @@ fun RootNavGraph(
             BottomBar(
                 navController = navController,
                 unreadCount = unreadCount,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+        ) {
+            CurrentVoiceMessageWidget(
+                voiceState = voiceState,
             )
         }
 
