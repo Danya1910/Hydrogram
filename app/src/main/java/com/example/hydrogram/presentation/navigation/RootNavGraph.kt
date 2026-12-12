@@ -108,6 +108,13 @@ fun RootNavGraph(
         ) {
             CurrentVoiceMessageWidget(
                 voiceState = voiceState,
+                onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
+                onSpeedClick = { voicePlayerManager.toggleSpeed() },
+                onCloseClick = { voicePlayerManager.stop() },
+                onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
+                onWidgetClick = {
+                    //переход на чат + scrollToMessage
+                }
             )
         }
 
