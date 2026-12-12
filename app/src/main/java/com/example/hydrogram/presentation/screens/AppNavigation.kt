@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -29,6 +30,15 @@ fun AppNavigation(
     val navBackStackEntry by rootNavController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
+    val showBottomBar = if(
+        currentDestination?.hasRoute<Screen.UserProfile>() == true ||
+        currentDestination?.hasRoute<Screen.ChangeUserData>() == true ||
+        currentDestination?.hasRoute<Screen.Chat>() == true ||
+        currentDestination?.hasRoute<Screen.PhoneRegistration>() == true
+    ) false else {
+        true
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -39,6 +49,14 @@ fun AppNavigation(
             modifier = Modifier
                 .fillMaxSize()
         ) {
+
+            composable<Screen.Contacts> {
+                ContactsScreen(
+                    searchViewModel = TODO(),
+                    navController = TODO()
+                )
+            }
+
             composable<Screen.ChatList> {
                 ChatListScreen(
                     inboxViewModel = TODO(),
@@ -47,6 +65,14 @@ fun AppNavigation(
                     onPendingChatNavigated = TODO()
                 ) 
             }
+
+            composable<Screen.Settings> {
+                SettingsScreen(
+                    userViewModel = TODO(),
+                    navController = TODO()
+                )
+            }
+
             composable<Screen.Chat> {
                 ChatScreen(
                     navController = TODO(),
