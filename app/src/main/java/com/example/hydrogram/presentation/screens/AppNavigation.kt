@@ -4,19 +4,19 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.hydrogram.presentation.navigation.Screen
 import com.example.hydrogram.presentation.util.VoicePlayerManager
+import com.example.hydrogram.presentation.widgets.BottomBar
 
 
 @RequiresApi(Build.VERSION_CODES.S)
@@ -90,6 +90,17 @@ fun AppNavigation(
                 )
             }
         }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+        ) {
+            BottomBar(
+                navController = TODO(),
+                unreadCount = TODO()
+            )
+        }
+
     }
 
 }
