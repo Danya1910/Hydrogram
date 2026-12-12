@@ -12,8 +12,12 @@ import com.example.hydrogram.presentation.states.InboxUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -42,6 +46,22 @@ class InboxViewModel @Inject constructor(
     val currentId = _currentId.asStateFlow()
 
     private var inboxJob: Job? = null
+
+    val unreadCountText: StateFlow<String> = _uiState
+        .map { state ->
+            if (state is InboxUiState.Success) {
+                val totalUnread = state.chats.sumOf { chat -> chat.unreadCount }
+
+                if (totalUnread > 0) totalUnread.toString() else ""
+            } else {
+                ""
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = ""
+        )
 
     init{
         getCurrentUserId()
