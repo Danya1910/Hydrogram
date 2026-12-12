@@ -41,6 +41,7 @@ fun CurrentVoiceMessageWidget(
 ){
 
     Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .height(40.dp)
@@ -62,7 +63,7 @@ fun CurrentVoiceMessageWidget(
                     if (pause) R.drawable.ic_pause else R.drawable.ic_play
                 ),
                 contentDescription = null,
-                tint = Color.White,
+                tint = Color.Black,
                 modifier = Modifier
                     .width(18.dp)
                     .height(24.dp)
@@ -118,7 +119,7 @@ fun CurrentVoiceMessageWidget(
                     }
                 ),
                 contentDescription = null,
-                tint = Color.White,
+                tint = Color.Unspecified,
                 modifier = Modifier.size(16.dp)
             )
         }
