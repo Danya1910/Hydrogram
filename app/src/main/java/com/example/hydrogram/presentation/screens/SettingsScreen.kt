@@ -77,11 +77,6 @@ fun SettingsScreen(
                 navController = navController,
             )
         },
-        bottomBar = {
-            BottomBar(
-                navController = navController,
-            )
-        },
     ) { paddingValues ->
         Content(
             userViewModel = userViewModel,

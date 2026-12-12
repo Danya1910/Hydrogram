@@ -110,11 +110,6 @@ fun ContactsScreen(
         topBar = {
             TopBar()
         },
-        bottomBar = {
-            BottomBar(
-                navController = navController,
-            )
-        }
     ) { paddingValues ->
         Content(
             searchViewModel = searchViewModel,

@@ -119,12 +119,6 @@ fun ChatListScreen(
         topBar = {
             ChatListTopBar()
         },
-        bottomBar = {
-            BottomBar(
-                navController = navController,
-                unreadCount = unreadCount.toString(),
-            )
-        },
     ) { paddingValues ->
         Content(
             inboxViewModel = inboxViewModel,
