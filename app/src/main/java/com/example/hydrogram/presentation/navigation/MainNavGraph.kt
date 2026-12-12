@@ -15,6 +15,7 @@ import com.example.hydrogram.presentation.screens.ChatScreen
 import com.example.hydrogram.presentation.screens.ContactsScreen
 import com.example.hydrogram.presentation.screens.SettingsScreen
 import com.example.hydrogram.presentation.screens.UserProfileScreen
+import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
 import com.example.hydrogram.presentation.viewModel.SearchViewModel
@@ -23,6 +24,7 @@ import com.example.hydrogram.presentation.viewModel.UserViewModel
 @RequiresApi(Build.VERSION_CODES.S)
 fun NavGraphBuilder.MainNavGraph(
     navController: NavController,
+    voicePlayerManager: VoicePlayerManager,
     pendingChatId: String?,
     onPendingChatNavigated: () -> Unit
 ) {
