@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hydrogram.R
@@ -77,6 +78,7 @@ fun CurrentVoiceMessageWidget(
                 .weight(1f)
         ) {
             Text(
+                textAlign = TextAlign.Center,
                 text = voiceState.senderName,
                 fontSize = 12.sp,
                 fontFamily = SfProText,
@@ -87,6 +89,7 @@ fun CurrentVoiceMessageWidget(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
+                textAlign = TextAlign.Center,
                 text = "Голосовое сообщение",
                 fontSize = 11.sp,
                 fontFamily = SfProText,
