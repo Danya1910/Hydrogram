@@ -38,6 +38,11 @@ import kotlin.math.roundToInt
 @Composable
 fun CurrentVoiceMessageWidget(
     voiceState: ActiveVoiceState,
+    onPlayPauseClick: () -> Unit,
+    onSpeedClick: () -> Unit,
+    onCloseClick: () -> Unit,
+    onWidgetClick: () -> Unit,
+    onSeekTo: (Float) -> Unit,
 ){
 
     Row(
