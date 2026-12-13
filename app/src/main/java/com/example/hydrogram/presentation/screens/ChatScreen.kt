@@ -128,6 +128,7 @@ import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
+import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.util.formatDeleteText
 import com.example.hydrogram.presentation.util.formatHeaderDate
 import com.example.hydrogram.presentation.util.generateChatId
@@ -189,6 +190,7 @@ fun ChatScreen(
     chatViewModel: ChatViewModel,
     userViewModel: UserViewModel,
     penpalId: String?,
+    voicePlayerManager: VoicePlayerManager,
 ) {
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
@@ -400,7 +402,8 @@ fun ChatScreen(
                                     currentMessageAnswer = currentMessageAnswer,
                                     currentMessageAnswerChange = {
                                         currentMessageAnswer = it
-                                    }
+                                    },
+                                    voicePlayerManager = voicePlayerManager,
                                 )
                             }
                         }
@@ -978,6 +981,7 @@ private fun Content(
     onScrollToMessageConsumed: () -> Unit,
     currentMessageAnswer: Message?,
     currentMessageAnswerChange: (Message?) -> Unit,
+    voicePlayerManager: VoicePlayerManager,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1030,12 +1034,10 @@ private fun Content(
     }
 
 
-    val voicePlayer = remember { ExoPlayer.Builder(context).build() }
     val videoPlayer = remember { ExoPlayer.Builder(context).build() }
 
     DisposableEffect(Unit) {
         onDispose {
-            voicePlayer.release()
             videoPlayer.release()
         }
     }
@@ -1419,7 +1421,7 @@ private fun Content(
                                 chatViewModel = chatViewModel,
                                 context = context,
                                 gifImageLoader = gifImageLoader,
-                                voicePlayer = voicePlayer,
+                                voicePlayerManager = voicePlayerManager,
                                 videoPlayer = videoPlayer,
                                 listState = listState,
                                 totalBottomPaddingPx = totalBottomPaddingPx,
@@ -1828,7 +1830,7 @@ private fun MessageItem(
     chatViewModel: ChatViewModel,
     context: Context,
     gifImageLoader: ImageLoader,
-    voicePlayer: ExoPlayer,
+    voicePlayerManager: VoicePlayerManager,
     videoPlayer: ExoPlayer,
     listState: LazyListState,
     totalBottomPaddingPx: Int,
@@ -1943,7 +1945,7 @@ private fun MessageItem(
                 "voice" -> {
                     if (message.replyData == null) {
                         VoiceWidget(
-                            audioPlayer = voicePlayer,
+                            audioPlayer = voicePlayerManager,
                             videoPlayer = videoPlayer,
                             message = message,
                             isMine = true,
@@ -1953,7 +1955,7 @@ private fun MessageItem(
                         )
                     } else {
                         VoiceReplyWidget(
-                            audioPlayer = voicePlayer,
+                            audioPlayer = voicePlayerManager,
                             videoPlayer = videoPlayer,
                             message = message,
                             isMine = true,
@@ -1967,7 +1969,7 @@ private fun MessageItem(
                 "circleVideo" -> {
                     CircleVideoMessage(
                         videoPlayer = videoPlayer,
-                        voicePlayer = voicePlayer,
+                        voicePlayer = voicePlayerManager,
                         isMine = true,
                         message = message,
                         globalIndex = globalIndex,
@@ -2120,7 +2122,7 @@ private fun MessageItem(
                 "voice" -> {
                     if (message.replyData == null) {
                         VoiceWidget(
-                            audioPlayer = voicePlayer,
+                            audioPlayer = voicePlayerManager,
                             videoPlayer = videoPlayer,
                             message = message,
                             isMine = false,
@@ -2130,7 +2132,7 @@ private fun MessageItem(
                         )
                     } else {
                         VoiceReplyWidget(
-                            audioPlayer = voicePlayer,
+                            audioPlayer = voicePlayerManager,
                             videoPlayer = videoPlayer,
                             message = message,
                             isMine = false,
@@ -2144,7 +2146,7 @@ private fun MessageItem(
                 "circleVideo" -> {
                     CircleVideoMessage(
                         videoPlayer = videoPlayer,
-                        voicePlayer = voicePlayer,
+                        voicePlayer = voicePlayerManager,
                         isMine = false,
                         message = message,
                         globalIndex = globalIndex,
