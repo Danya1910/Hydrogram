@@ -67,6 +67,7 @@ import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.ReactionsBlock
 import com.example.hydrogram.presentation.util.VideoThumbnailExtractor
+import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.ui.theme.DateSeparatorGreen
 import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.SfProText
@@ -80,7 +81,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 fun CircleVideoMessage(
     videoPlayer: ExoPlayer,
-    voicePlayer: ExoPlayer,
+    voicePlayer: VoicePlayerManager,
     isMine: Boolean,
     message: Message,
     messageData: MessageData,
@@ -350,7 +351,7 @@ private fun PreviewGenerator(
 @Composable
 private fun CircleVideoPlayer(
     videoPlayer: ExoPlayer,
-    voicePlayer: ExoPlayer,
+    voicePlayer: VoicePlayerManager,
     message: Message.CircleVideo,
     isExpanded: Boolean,
     getCurrentDuration: (Long) -> Unit,
@@ -360,8 +361,8 @@ private fun CircleVideoPlayer(
     var progress by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(message.messageId) {
-        voicePlayer.pause()
-        voicePlayer.seekTo(0)
+        voicePlayer.pauseIfPlaying()
+
         videoPlayer.setMediaItem(
             MediaItem.Builder()
                 .setUri(message.videoUrl ?: "")
