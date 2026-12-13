@@ -55,6 +55,7 @@ fun NavGraphBuilder.MainNavGraph(
             userViewModel = userViewModel,
             navController = navController,
             penpalId = penpalId,
+            voicePlayerManager = voicePlayerManager,
         )
     }
 
@@ -107,6 +108,7 @@ fun NavGraphBuilder.MainNavGraph(
             chatViewModel = chatViewModel,
             navController = navController,
             userId = userId,
+            voicePlayerManager = voicePlayerManager,
         )
     }
 
