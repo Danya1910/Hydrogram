@@ -127,6 +127,12 @@ class VoicePlayerManager(
         _state.value = ActiveVoiceState()
     }
 
+    fun pauseIfPlaying() {
+        if (exoPlayer.isPlaying) {
+            exoPlayer.pause()
+        }
+    }
+
     fun release() {
         progressJob?.cancel()
         scope.cancel()
