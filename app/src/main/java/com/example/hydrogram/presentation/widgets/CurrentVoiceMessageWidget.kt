@@ -137,10 +137,14 @@ fun CurrentVoiceMessageWidget(
                         ),
                         contentDescription = null,
                         tint = Color.Black,
-                        modifier = Modifier
-                            .width(18.dp)
-                            .height(24.dp)
-                            .padding(start = if (voiceState.isPlaying) 0.dp else 3.dp),
+                        modifier = if (voiceState.isPlaying) {
+                            Modifier.size(16.dp)
+                        } else {
+                            Modifier
+                                .width(18.dp)
+                                .height(24.dp)
+                                .padding(start = 3.dp)
+                        },
                     )
                 }
                 Spacer(modifier = Modifier.width(24.dp))
