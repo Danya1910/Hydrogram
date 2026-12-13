@@ -1,6 +1,7 @@
 package com.example.hydrogram.presentation.widgets
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -10,8 +11,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -19,11 +23,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +37,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,7 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hydrogram.R
 import com.example.hydrogram.presentation.states.ActiveVoiceState
+import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Gray
+import com.example.hydrogram.ui.theme.LightBlack
+import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.SfProText
 import kotlin.math.roundToInt
 
@@ -66,11 +78,22 @@ fun CurrentVoiceMessageWidget(
         ),
     )
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val animatedProgress by animateFloatAsState(
+        targetValue = voiceState.progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 10, easing = LinearEasing),
+        label = "VoiceProgress"
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .height(40.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .background(
+                color = LightGrayBackground
+            )
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -80,118 +103,153 @@ fun CurrentVoiceMessageWidget(
                 indication = null,
                 onClick = onWidgetClick
             )
-            .padding(
-                horizontal = 12.dp
-            )
     ) {
-        Box(
-            modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    onPlayPauseClick()
-                }
-        ) {
-            AnimatedContent(
-                targetState = voiceState.isPlaying,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
-                            (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
-                },
-                label = "PlayPauseAnimation"
-            ) { pause ->
-
-                Icon(
-                    painter = painterResource(
-                        if (pause) R.drawable.ic_pause else R.drawable.ic_play
-                    ),
-                    contentDescription = null,
-                    tint = Color.Black,
-                    modifier = Modifier
-                        .width(18.dp)
-                        .height(24.dp)
-                        .padding(start = if (voiceState.isPlaying) 0.dp else 3.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(24.dp))
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+        Spacer(modifier = Modifier.height(2.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
+                .padding(
+                    horizontal = 12.dp
+                )
         ) {
-            Text(
-                textAlign = TextAlign.Center,
-                text = voiceState.senderName,
-                fontSize = 12.sp,
-                fontFamily = SfProText,
-                fontWeight = FontWeight.Medium,
-                color = Color.Black,
+            Box(
                 modifier = Modifier
-                    .basicMarquee()
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                textAlign = TextAlign.Center,
-                text = "Голосовое сообщение",
-                fontSize = 11.sp,
-                fontFamily = SfProText,
-                fontWeight = FontWeight.Normal,
-                color = Gray,
-                modifier = Modifier
-                    .basicMarquee()
-            )
-        }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        onPlayPauseClick()
+                    }
+            ) {
+                AnimatedContent(
+                    targetState = voiceState.isPlaying,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
+                                (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
+                    },
+                    label = "PlayPauseAnimation"
+                ) { pause ->
 
-
-        Box(
-            modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    onSpeedClick()
+                    Icon(
+                        painter = painterResource(
+                            if (pause) R.drawable.ic_pause else R.drawable.ic_play
+                        ),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(24.dp)
+                            .padding(start = if (voiceState.isPlaying) 0.dp else 3.dp),
+                    )
                 }
-        ) {
-            AnimatedContent(
-                targetState = (voiceState.speed * 10).roundToInt(),
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
-                            (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
-                },
-                label = "SpeedAnimation"
-            ) { speedInt ->
+                Spacer(modifier = Modifier.width(24.dp))
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+            ) {
+                Text(
+                    textAlign = TextAlign.Center,
+                    text = voiceState.senderName,
+                    fontSize = 12.sp,
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.Black,
+                    modifier = Modifier
+                        .basicMarquee()
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    textAlign = TextAlign.Center,
+                    text = "Голосовое сообщение",
+                    fontSize = 11.sp,
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    color = Gray,
+                    modifier = Modifier
+                        .basicMarquee()
+                )
+            }
+
+
+            Box(
+                modifier = Modifier
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        onSpeedClick()
+                    }
+            ) {
+                AnimatedContent(
+                    targetState = (voiceState.speed * 10).roundToInt(),
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
+                                (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
+                    },
+                    label = "SpeedAnimation"
+                ) { speedInt ->
+                    Icon(
+                        painter = painterResource(
+                            id = when (speedInt) {
+                                15 -> R.drawable.ic_15x_speed
+                                20 -> R.drawable.ic_2x_speed
+                                else -> R.drawable.ic_1x_speed
+                            }
+                        ),
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        onCloseClick()
+                    }
+            ) {
                 Icon(
-                    painter = painterResource(
-                        id = when (speedInt) {
-                            15 -> R.drawable.ic_15x_speed
-                            20 -> R.drawable.ic_2x_speed
-                            else -> R.drawable.ic_1x_speed
-                        }
-                    ),
+                    painter = painterResource(R.drawable.ic_cross),
                     contentDescription = null,
-                    tint = Color.Unspecified,
+                    tint = Color.Black,
                     modifier = Modifier.size(16.dp)
                 )
             }
         }
-        Spacer(modifier = Modifier.width(10.dp))
         Box(
+            contentAlignment = Alignment.BottomStart,
             modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    onCloseClick()
+                .fillMaxWidth()
+                .height(4.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        if (size.width > 0) {
+                            onSeekTo((offset.x / size.width).coerceIn(0f, 1f))
+                        }
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures { change, _ ->
+                        change.consume()
+                        if (size.width > 0) {
+                            onSeekTo((change.position.x / size.width).coerceIn(0f, 1f))
+                        }
+                    }
                 }
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_cross),
-                contentDescription = null,
-                tint = Color.Black,
-                modifier = Modifier.size(16.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(animatedProgress)
+                    .height(2.dp)
+                    .background(Blue)
             )
         }
     }
