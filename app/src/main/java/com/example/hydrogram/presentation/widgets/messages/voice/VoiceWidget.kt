@@ -270,6 +270,8 @@ fun VoiceWidget(
                             PlayButton(
                                 isPlaying = isPlaying,
                                 onClick = {
+                                    videoPlayer.pause()
+                                    videoPlayer.seekTo(0)
                                     audioPlayer.togglePlay(
                                         message = message,
                                         senderName = senderName
@@ -482,18 +484,21 @@ fun VoiceReplyWidget(
 
     val voice = message as Message.Voice
 
-    LaunchedEffect(message.messageId) {
-        val currentId = audioPlayer.currentMediaItem?.mediaId
-        if (currentId != message.messageId) {
-            audioPlayer.setMediaItem(
-                MediaItem.Builder()
-                    .setUri(message.audioUrl ?: "")
-                    .setMediaId(message.messageId)
-                    .build()
-            )
-            audioPlayer.prepare()
+    val voiceState by audioPlayer.state.collectAsStateWithLifecycle()
+
+    val isThisMessage = voiceState.message?.messageId == message.messageId
+    val isPlaying = isThisMessage && voiceState.isPlaying
+    val currentPosition = if (isThisMessage) voiceState.currentPositionMs else 0L
+
+    val totalDurationMs = remember(message.durationSeconds, isThisMessage, voiceState.durationMs) {
+        if (isThisMessage && voiceState.durationMs > 0L) {
+            voiceState.durationMs
+        } else {
+            (message.durationSeconds ?: 0) * 1000L
         }
     }
+
+    val senderName = if (isMine) "Я додел" else "Собес додел"
 
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
@@ -531,76 +536,11 @@ fun VoiceReplyWidget(
     }
 
 
-    var isPlaying by remember { mutableStateOf(false) }
-    var currentPosition by remember { mutableStateOf(0L) }
-
-    val totalDurationMs = remember(message.durationSeconds) {
-        (message.durationSeconds ?: 0) * 1000L
-    }
 
     val formattedTime = DateFormat.format(
         "HH:mm", Date(message.timestamp)
     ).toString()
 
-    DisposableEffect(audioPlayer, message.messageId) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    if (audioPlayer.currentMediaItem?.mediaId == message.messageId) {
-                        isPlaying = false
-                        currentPosition = 0L
-                        audioPlayer.seekTo(0)
-                        audioPlayer.pause()
-                    }
-                }
-            }
-
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                val isThisItem = audioPlayer.currentMediaItem?.mediaId == message.messageId
-                if (isThisItem && !playWhenReady) {
-                    isPlaying = false
-                }
-            }
-
-            override fun onIsPlayingChanged(isPlayingChanged: Boolean) {
-                isPlaying = isPlayingChanged &&
-                        audioPlayer.currentMediaItem?.mediaId == message.messageId
-            }
-
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                val isThisItem = mediaItem?.mediaId == message.messageId
-                if (isThisItem) {
-                    isPlaying = audioPlayer.isPlaying
-                    currentPosition = audioPlayer.currentPosition
-                } else {
-                    isPlaying = false
-                    currentPosition = 0L
-                }
-            }
-        }
-        audioPlayer.addListener(listener)
-
-        isPlaying = audioPlayer.isPlaying &&
-                audioPlayer.currentMediaItem?.mediaId == message.messageId
-
-        onDispose {
-            audioPlayer.removeListener(listener)
-            if (audioPlayer.currentMediaItem?.mediaId == message.messageId) {
-                try {
-                    audioPlayer.stop()
-                    audioPlayer.clearMediaItems()
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(isPlaying, message.messageId) {
-        while (isPlaying) {
-            currentPosition = audioPlayer.currentPosition
-            delay(100L)
-        }
-    }
 
     val configuration = LocalConfiguration.current
     val maxCardWidth = (configuration.screenWidthDp * 0.8f).dp
@@ -897,33 +837,12 @@ fun VoiceReplyWidget(
                                 PlayButton(
                                     isPlaying = isPlaying,
                                     onClick = {
-                                        val myId = message.messageId
-                                        val currentId = audioPlayer.currentMediaItem?.mediaId
-
-                                        if (currentId != myId) {
-                                            videoPlayer.pause()
-                                            videoPlayer.seekTo(0)
-                                            audioPlayer.setMediaItem(
-                                                MediaItem.Builder()
-                                                    .setUri(voice.audioUrl ?: "")
-                                                    .setMediaId(myId)
-                                                    .build()
-                                            )
-                                            audioPlayer.prepare()
-                                            audioPlayer.play()
-                                            isPlaying = true
-                                        } else {
-                                            if (audioPlayer.isPlaying) {
-                                                audioPlayer.pause()
-                                                isPlaying = false
-                                            } else {
-                                                if (audioPlayer.playbackState == Player.STATE_ENDED) {
-                                                    audioPlayer.seekTo(0)
-                                                }
-                                                audioPlayer.play()
-                                                isPlaying = true
-                                            }
-                                        }
+                                        videoPlayer.pause()
+                                        videoPlayer.seekTo(0)
+                                        audioPlayer.togglePlay(
+                                            message = message,
+                                            senderName = senderName
+                                        )
                                     },
                                     isMine = isMine,
                                 )
