@@ -73,12 +73,14 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.hydrogram.presentation.screens.PlaceholderContent
 import com.example.hydrogram.presentation.screens.decodeBase64Image
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.ReactionsBlock
+import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.widgets.messages.text.MessageReactions
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Green
@@ -88,7 +90,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun VoiceWidget(
-    audioPlayer: ExoPlayer,
+    audioPlayer: VoicePlayerManager,
     videoPlayer: ExoPlayer,
     message: Message,
     isMine: Boolean,
@@ -98,6 +100,23 @@ fun VoiceWidget(
 ) {
 
     val voice = message as Message.Voice
+
+    val voiceState by audioPlayer.state.collectAsStateWithLifecycle()
+
+    val isThisMessage = voiceState.message?.messageId == message.messageId
+    val isPlaying = isThisMessage && voiceState.isPlaying
+    val currentPosition = if (isThisMessage) voiceState.currentPositionMs else 0L
+
+    val totalDurationMs = remember(message.durationSeconds, isThisMessage, voiceState.durationMs) {
+        if (isThisMessage && voiceState.durationMs > 0L) {
+            voiceState.durationMs
+        } else {
+            (message.durationSeconds ?: 0) * 1000L
+        }
+    }
+
+    // Имя отправителя для верхней плашки плеера
+    val senderName = if (isMine) "Я доделать" else "Собес доделать"
 
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
@@ -135,90 +154,10 @@ fun VoiceWidget(
     }
 
 
-    var isPlaying by remember { mutableStateOf(false) }
-    var currentPosition by remember { mutableStateOf(0L) }
-
-    val totalDurationMs = remember(message.durationSeconds) {
-        (message.durationSeconds ?: 0) * 1000L
-    }
-
     val formattedTime = DateFormat.format(
         "HH:mm", Date(message.timestamp)
     ).toString()
 
-
-    DisposableEffect(audioPlayer, message.messageId) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                Log.d(
-                    "VoiceDebug", "state changed: $playbackState," +
-                            " mediaId=${audioPlayer.currentMediaItem?.mediaId}, myId=${message.messageId}"
-                )
-                if (
-                    playbackState == Player.STATE_ENDED &&
-                    audioPlayer.currentMediaItem?.mediaId == message.messageId
-                ) {
-                    isPlaying = false
-                    currentPosition = 0L
-                    audioPlayer.seekTo(0)
-                    audioPlayer.pause()
-                }
-            }
-
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                Log.d(
-                    "VoiceDebug", "playWhenReady: $playWhenReady, reason=$reason," +
-                            " mediaId=${audioPlayer.currentMediaItem?.mediaId}, myId=${message.messageId}"
-                )
-                val isThisItem = audioPlayer.currentMediaItem?.mediaId == message.messageId
-                if (isThisItem) {
-                    isPlaying = playWhenReady
-                }
-            }
-
-            override fun onIsPlayingChanged(isPlayingChanged: Boolean) {
-                val isThisItem = audioPlayer.currentMediaItem?.mediaId == message.messageId
-                if (isThisItem && !isPlayingChanged) {
-                    isPlaying = false
-                }
-            }
-
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                val isThisItem = mediaItem?.mediaId == message.messageId
-                if (!isThisItem) {
-                    isPlaying = false
-                    currentPosition = 0L
-                }
-            }
-        }
-        audioPlayer.addListener(listener)
-
-        isPlaying = audioPlayer.currentMediaItem?.mediaId == message.messageId &&
-                audioPlayer.playWhenReady
-
-        onDispose {
-            audioPlayer.removeListener(listener)
-            if (audioPlayer.currentMediaItem?.mediaId == message.messageId) {
-                try {
-                    audioPlayer.stop()
-                    audioPlayer.clearMediaItems()
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(message.messageId) {
-        while (true) {
-            val isThisTrack = audioPlayer.currentMediaItem?.mediaId == message.messageId
-            val isPlayingNow = isThisTrack && audioPlayer.isPlaying
-
-            if (isPlayingNow) {
-                currentPosition = audioPlayer.currentPosition
-            }
-            delay(100L)
-        }
-    }
 
     val configuration = LocalConfiguration.current
     val maxCardWidth = (configuration.screenWidthDp * 0.8f).dp
@@ -331,39 +270,10 @@ fun VoiceWidget(
                             PlayButton(
                                 isPlaying = isPlaying,
                                 onClick = {
-                                    val myId = message.messageId
-                                    val currentId = audioPlayer.currentMediaItem?.mediaId
-                                    Log.d(
-                                        "VoiceDebug", "onClick: myId=$myId, currentId=$currentId," +
-                                                " state=${audioPlayer.playbackState}, playWhenReady=${audioPlayer.playWhenReady}"
+                                    audioPlayer.togglePlay(
+                                        message = message,
+                                        senderName = senderName
                                     )
-                                    if (currentId != myId) {
-                                        videoPlayer.pause()
-                                        videoPlayer.seekTo(0)
-                                        audioPlayer.clearVideoSurface()
-                                        audioPlayer.setMediaItem(
-                                            MediaItem.Builder()
-                                                .setUri(voice.audioUrl ?: "")
-                                                .setMediaId(myId)
-                                                .build()
-                                        )
-                                        audioPlayer.prepare()
-                                        audioPlayer.seekTo(0)
-                                        audioPlayer.play()
-                                        isPlaying = true
-                                        Log.d("VoiceDebug", "setMediaItem + prepare + play called")
-                                    } else {
-                                        if (audioPlayer.isPlaying) {
-                                            audioPlayer.pause()
-                                            isPlaying = false
-                                        } else {
-                                            if (audioPlayer.playbackState == Player.STATE_ENDED) {
-                                                audioPlayer.seekTo(0)
-                                            }
-                                            audioPlayer.play()
-                                            isPlaying = true
-                                        }
-                                    }
                                 },
                                 isMine = isMine,
                             )
@@ -561,7 +471,7 @@ fun VoiceWidget(
 
 @Composable
 fun VoiceReplyWidget(
-    audioPlayer: ExoPlayer,
+    audioPlayer: VoicePlayerManager,
     videoPlayer: ExoPlayer,
     message: Message,
     isMine: Boolean,
