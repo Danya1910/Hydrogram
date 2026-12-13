@@ -8,7 +8,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,7 +47,7 @@ fun CurrentVoiceMessageWidget(
     onCloseClick: () -> Unit,
     onWidgetClick: () -> Unit,
     onSeekTo: (Float) -> Unit,
-){
+) {
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -54,29 +58,38 @@ fun CurrentVoiceMessageWidget(
                 horizontal = 12.dp
             )
     ) {
-        AnimatedContent(
-            targetState = voiceState.isPlaying,
-            transitionSpec = {
-                (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
-                        (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
-            },
-            label = "PlayPauseAnimation"
-        ) { pause ->
+        Box(
+            modifier = Modifier
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    onPlayPauseClick()
+                }
+        ) {
+            AnimatedContent(
+                targetState = voiceState.isPlaying,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
+                            (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
+                },
+                label = "PlayPauseAnimation"
+            ) { pause ->
 
-            Icon(
-                painter = painterResource(
-                    if (pause) R.drawable.ic_pause else R.drawable.ic_play
-                ),
-                contentDescription = null,
-                tint = Color.Black,
-                modifier = Modifier
-                    .width(18.dp)
-                    .height(24.dp)
-                    .padding(start = if (voiceState.isPlaying) 0.dp else 3.dp),
-            )
+                Icon(
+                    painter = painterResource(
+                        if (pause) R.drawable.ic_pause else R.drawable.ic_play
+                    ),
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier
+                        .width(18.dp)
+                        .height(24.dp)
+                        .padding(start = if (voiceState.isPlaying) 0.dp else 3.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(24.dp))
         }
-        Spacer(modifier = Modifier.width(24.dp))
-
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -107,34 +120,54 @@ fun CurrentVoiceMessageWidget(
         }
 
 
-        AnimatedContent(
-            targetState = (voiceState.speed * 10).roundToInt(),
-            transitionSpec = {
-                (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
-                        (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
-            },
-            label = "SpeedAnimation"
-        ) { speedInt ->
+        Box(
+            modifier = Modifier
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    onSpeedClick()
+                }
+        ) {
+            AnimatedContent(
+                targetState = (voiceState.speed * 10).roundToInt(),
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f)) togetherWith
+                            (fadeOut(animationSpec = tween(220)) + scaleOut(targetScale = 0.6f))
+                },
+                label = "SpeedAnimation"
+            ) { speedInt ->
+                Icon(
+                    painter = painterResource(
+                        id = when (speedInt) {
+                            15 -> R.drawable.ic_15x_speed
+                            20 -> R.drawable.ic_2x_speed
+                            else -> R.drawable.ic_1x_speed
+                        }
+                    ),
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Box(
+            modifier = Modifier
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    onCloseClick()
+                }
+        ) {
             Icon(
-                painter = painterResource(
-                    id = when (speedInt) {
-                        15 -> R.drawable.ic_15x_speed
-                        20 -> R.drawable.ic_2x_speed
-                        else -> R.drawable.ic_1x_speed
-                    }
-                ),
+                painter = painterResource(R.drawable.ic_cross),
                 contentDescription = null,
-                tint = Color.Unspecified,
+                tint = Color.Black,
                 modifier = Modifier.size(16.dp)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
-        Icon(
-            painter = painterResource(R.drawable.ic_cross),
-            contentDescription = null,
-            tint = Color.Black,
-            modifier = Modifier.size(16.dp)
-        )
     }
 
 }
