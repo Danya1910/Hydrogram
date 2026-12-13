@@ -109,6 +109,7 @@ import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.SharedPhotoItem
 import com.example.hydrogram.presentation.util.UserInfoRowItem
+import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.util.buildChatId
 import com.example.hydrogram.presentation.util.formatDeleteText
 import com.example.hydrogram.presentation.util.formatHeaderDate
@@ -141,6 +142,7 @@ fun UserProfileScreen(
     chatViewModel: ChatViewModel,
     navController: NavController,
     userId: String,
+    voicePlayerManager: VoicePlayerManager,
 ) {
 
     val mineData by userViewModel.mineState.collectAsStateWithLifecycle()
@@ -211,7 +213,8 @@ fun UserProfileScreen(
                     imagesInCollageCount = count,
                     message = null
                 )
-            }
+            },
+            voicePlayerManager = voicePlayerManager,
         )
 
     }
@@ -772,9 +775,13 @@ private fun Content(
     userId: String,
     paddingValues: PaddingValues,
     onOpenPhoto: (SharedPhotoItem) -> Unit,
+    voicePlayerManager: VoicePlayerManager,
 ) {
 
+
     val context = LocalContext.current
+
+    val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
 
     val userData by userViewModel.userState.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
@@ -1020,13 +1027,20 @@ private fun Content(
                     items = audioVideoMessages,
                     key = { it.messageId }
                 ) { message ->
+
+                    val senderName = if (message.senderId == userId) {
+                        (userData as UserState.Success).user?.name ?: ""
+                    } else {
+                        "Вы"
+                    }
+
                     VoiceMessageItem(
                         message = message,
-                        onVoiceClick = {
-                            onToggleVoice(message)
-                        },
-                        isPlaying = (playingMessageId == message.messageId) && isPlaying,
-                    )
+                        onVoiceClick = { voicePlayerManager.togglePlay(message, senderName) },
+                        isPlaying = (
+                                voiceState.message?.messageId == message.messageId) &&
+                                voiceState.isPlaying,
+                        )
                 }
             }
             item(key = "bottom_spacer") {
