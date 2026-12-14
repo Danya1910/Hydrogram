@@ -33,13 +33,17 @@ sealed interface Screen {
     }
 
     data object Chat : Screen {
-        override val route = "Chat/{id}"
+        override val route = "Chat/{id}?messageId={messageId}"
 
-        fun createRoute(id: String): String {
-            return "Chat/$id"
+        fun createRoute(id: String, messageId: String? = null): String {
+            return if (!messageId.isNullOrEmpty()) {
+                "Chat/$id?messageId=$messageId"
+            } else {
+                "Chat/$id"
+            }
         }
-
     }
+
 
     data object  UserProfile : Screen {
         override val route = "User_Profile/{id}"
