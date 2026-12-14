@@ -138,6 +138,7 @@ import com.example.hydrogram.presentation.util.openAppSettings
 import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.UserViewModel
 import com.example.hydrogram.presentation.widgets.ChatInputField
+import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
 import com.example.hydrogram.presentation.widgets.MessageActionMenu
 import com.example.hydrogram.presentation.widgets.TopChatBar
 import com.example.hydrogram.presentation.widgets.VideoMessageRecorder
@@ -987,6 +988,9 @@ private fun Content(
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
 
+    val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
+
+
     var contextMenuState by remember { mutableStateOf<ContextMenuState?>(null) }
     var textState by remember { mutableStateOf("") }
     var isVideoRecording by remember { mutableStateOf(false) }
@@ -1451,6 +1455,31 @@ private fun Content(
                     }
                 }
             }
+        }
+
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(
+                        horizontal = 12.dp
+                    )
+                    .padding(
+                        top = 57.dp
+                    )
+            ) {
+                CurrentVoiceMessageWidget(
+                    voiceState = voiceState,
+                    onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
+                    onSpeedClick = { voicePlayerManager.toggleSpeed() },
+                    onCloseClick = { voicePlayerManager.stop() },
+                    onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
+                    onWidgetClick = {
+                        //переход на чат + scrollToMessage
+                    }
+                )
+
         }
 
         contextMenuState?.let { state ->
@@ -2259,6 +2288,7 @@ private fun Message.toReplyData(): ReplyData {
             !image.isNullOrEmpty() -> image
             else -> ""
         }
+
         is Message.Sticker -> stickerPath ?: ""
         is Message.Voice -> audioUrl ?: ""
         else -> ""
