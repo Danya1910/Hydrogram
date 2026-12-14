@@ -11,7 +11,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +26,6 @@ import androidx.navigation.compose.navigation
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
 import com.example.hydrogram.presentation.widgets.BottomBar
-import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
 
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
@@ -39,7 +37,6 @@ fun RootNavGraph(
     onPendingChatNavigated: () -> Unit
 ) {
 
-    val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -102,33 +99,6 @@ fun RootNavGraph(
                 unreadCount = unreadCount,
             )
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-        ) {
-            CurrentVoiceMessageWidget(
-                voiceState = voiceState,
-                onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
-                onSpeedClick = { voicePlayerManager.toggleSpeed() },
-                onCloseClick = { voicePlayerManager.stop() },
-                onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
-                onWidgetClick = {
-                    val targetPenpalId = voiceState.penpalId
-                    val targetMessageId = voiceState.message?.messageId
-
-                    if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
-                        navController.navigate(
-                            Screen.Chat.createRoute(
-                                id = targetPenpalId,
-                                messageId = targetMessageId)
-                        ) {
-                            launchSingleTop = true
-                        }
-                    }
-                }
-            )
-        }
-
     }
 
 }
