@@ -191,6 +191,7 @@ fun ChatScreen(
     chatViewModel: ChatViewModel,
     userViewModel: UserViewModel,
     penpalId: String?,
+    messageId: String? = "",
     voicePlayerManager: VoicePlayerManager,
 ) {
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
@@ -205,7 +206,13 @@ fun ChatScreen(
         mutableStateOf<FullSizeImageData?>(null)
     }
 
-    var scrollToMessageId by remember { mutableStateOf<String?>(null) }
+    var scrollToMessageId by remember { mutableStateOf(messageId?.takeIf { it.isNotEmpty() }) }
+
+    LaunchedEffect(messageId) {
+        if (!messageId.isNullOrEmpty()) {
+            scrollToMessageId = messageId
+        }
+    }
 
     var chatsImages by remember {
         mutableStateOf<List<FullSizeImageData?>?>(null)
@@ -1992,6 +1999,7 @@ private fun MessageItem(
                             messageCallbacks = callbacks,
                             messageData = messageData,
                             setCurrentVideo = onSetCurrentVideo,
+                            penpalId = penpalData?.uid ?: "",
                         )
                     } else {
                         VoiceReplyWidget(
@@ -2002,6 +2010,7 @@ private fun MessageItem(
                             context = context,
                             messageCallbacks = callbacks,
                             messageData = messageData,
+                            penpalId = penpalData?.uid ?: "",
                         )
                     }
                 }
@@ -2169,6 +2178,8 @@ private fun MessageItem(
                             messageCallbacks = callbacks,
                             messageData = messageData,
                             setCurrentVideo = onSetCurrentVideo,
+                            penpalId = penpalData?.uid ?: "",
+
                         )
                     } else {
                         VoiceReplyWidget(
@@ -2179,6 +2190,7 @@ private fun MessageItem(
                             context = context,
                             messageCallbacks = callbacks,
                             messageData = messageData,
+                            penpalId = penpalData?.uid ?: "",
                         )
                     }
                 }
