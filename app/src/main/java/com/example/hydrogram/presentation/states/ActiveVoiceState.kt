@@ -5,6 +5,7 @@ import com.example.hydrogram.domain.model.Message
 data class ActiveVoiceState(
     val message: Message? = null,
     val senderName: String = "",
+    val penpalId: String = "",
     val isPlaying: Boolean = false,
     val currentPositionMs: Long = 0L,
     val durationMs: Long = 0L,
