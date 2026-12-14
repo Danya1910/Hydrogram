@@ -43,18 +43,25 @@ fun NavGraphBuilder.MainNavGraph(
     composable(
         route = Screen.Chat.route,
         arguments = listOf(
-            navArgument("id") {type = NavType.StringType}
+            navArgument("id") { type = NavType.StringType },
+            navArgument("messageId") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
         )
     ) { backStackEntry ->
         val chatViewModel: ChatViewModel = hiltViewModel()
         val userViewModel: UserViewModel = hiltViewModel()
         val penpalId = backStackEntry.arguments?.getString("id") ?: ""
+        val messageId = backStackEntry.arguments?.getString("messageId") ?: ""
 
         ChatScreen(
             chatViewModel = chatViewModel,
             userViewModel = userViewModel,
             navController = navController,
             penpalId = penpalId,
+            messageId = messageId,
             voicePlayerManager = voicePlayerManager,
         )
     }
