@@ -97,6 +97,7 @@ fun VoiceWidget(
     messageCallbacks: MessageCallbacks,
     messageData: MessageData,
     setCurrentVideo: (String) -> Unit,
+    penpalId: String,
 ) {
 
     val voice = message as Message.Voice
@@ -274,7 +275,8 @@ fun VoiceWidget(
                                     videoPlayer.seekTo(0)
                                     audioPlayer.togglePlay(
                                         message = message,
-                                        senderName = senderName
+                                        senderName = senderName,
+                                        penpalId = penpalId,
                                     )
                                 },
                                 isMine = isMine,
@@ -480,6 +482,7 @@ fun VoiceReplyWidget(
     context: Context,
     messageCallbacks: MessageCallbacks,
     messageData: MessageData,
+    penpalId: String,
 ) {
 
     val voice = message as Message.Voice
@@ -841,7 +844,8 @@ fun VoiceReplyWidget(
                                         videoPlayer.seekTo(0)
                                         audioPlayer.togglePlay(
                                             message = message,
-                                            senderName = senderName
+                                            senderName = senderName,
+                                            penpalId = penpalId,
                                         )
                                     },
                                     isMine = isMine,
