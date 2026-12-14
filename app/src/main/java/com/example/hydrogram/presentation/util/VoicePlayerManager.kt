@@ -66,6 +66,7 @@ class VoicePlayerManager(
     fun togglePlay(
         message: Message,
         senderName: String,
+        penpalId: String,
     ) {
         val currentMsg = _state.value.message
         val url = when(message) {
@@ -87,6 +88,7 @@ class VoicePlayerManager(
             _state.value = ActiveVoiceState(
                 message = message,
                 senderName = senderName,
+                penpalId = penpalId,
                 isPlaying = true,
                 currentPositionMs = 0L,
                 durationMs = initialDurationMs,
