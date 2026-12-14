@@ -80,7 +80,8 @@ fun NavGraphBuilder.MainNavGraph(
             inboxViewModel = inboxViewModel,
             navController = navController,
             pendingChatId = pendingChatId,
-            onPendingChatNavigated = onPendingChatNavigated
+            onPendingChatNavigated = onPendingChatNavigated,
+            voicePlayerManager = voicePlayerManager,
         )
     }
 
