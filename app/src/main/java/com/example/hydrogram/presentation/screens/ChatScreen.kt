@@ -1487,7 +1487,7 @@ private fun Content(
                     onCloseClick = { voicePlayerManager.stop() },
                     onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
                     onWidgetClick = {
-                        //переход на чат + scrollToMessage
+                        voiceState.message?.messageId?.let { scrollToMessage(it) }
                     }
                 )
             }
