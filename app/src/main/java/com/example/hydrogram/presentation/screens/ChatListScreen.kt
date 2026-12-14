@@ -3,6 +3,13 @@ package com.example.hydrogram.presentation.screens
 import android.content.Context
 import android.os.Build.VERSION.SDK_INT
 import android.util.Log
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,10 +75,12 @@ import com.example.hydrogram.domain.model.Chat
 import com.example.hydrogram.presentation.navigation.Screen
 import com.example.hydrogram.presentation.states.InboxUiState
 import com.example.hydrogram.presentation.util.ChatTimeFormatter
+import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
 import com.example.hydrogram.presentation.widgets.BottomBar
 import com.example.hydrogram.presentation.widgets.ChatItem
 import com.example.hydrogram.presentation.widgets.ChatListTopBar
+import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
 import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Gray
 import com.example.hydrogram.ui.theme.LightBlack
@@ -77,6 +88,7 @@ import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProDisplay
 import com.example.hydrogram.ui.theme.SfProText
+import kotlin.math.tan
 
 
 @Composable
@@ -84,7 +96,8 @@ fun ChatListScreen(
     inboxViewModel: InboxViewModel,
     navController: NavController,
     pendingChatId: String?,
-    onPendingChatNavigated: () -> Unit
+    onPendingChatNavigated: () -> Unit,
+    voicePlayerManager: VoicePlayerManager,
 ) {
 
     val mineId by inboxViewModel.currentId.collectAsStateWithLifecycle()
@@ -126,7 +139,8 @@ fun ChatListScreen(
             paddingValues = paddingValues,
             addUnreadCount = {
                 unreadCount += it
-            }
+            },
+            voicePlayerManager = voicePlayerManager,
         )
     }
 }
@@ -137,7 +151,11 @@ private fun Content(
     navController: NavController,
     paddingValues: PaddingValues,
     addUnreadCount: (Int) -> Unit,
-) {
+    voicePlayerManager: VoicePlayerManager,
+
+    ) {
+
+    val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
 
@@ -173,13 +191,18 @@ private fun Content(
         }
     }
 
+    val animatedTopPadding by animateDpAsState(
+        targetValue = if(voiceState.message != null) 60.dp else 0.dp,
+        animationSpec = tween(300),
+    )
+
 
     when (val state = uiState) {
         is InboxUiState.Success -> {
             val chats = state.chats
             Log.d("ChatListScreen", "chats: $chats")
             Box(
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.TopCenter,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues = paddingValues)
@@ -191,6 +214,7 @@ private fun Content(
                         },
                         context = context,
                         gifImageLoader = gifImageLoader,
+                        topPadding = animatedTopPadding,
                     )
                 } else {
                     ChatsList(
@@ -211,8 +235,56 @@ private fun Content(
                                 size = coordinates.size.width,
                                 isMine = true
                             )
-                        }
+                        },
+                        topPadding = animatedTopPadding,
                     )
+                }
+                AnimatedVisibility(
+                    visible = voiceState.message != null,
+                    enter = slideInVertically(
+                        initialOffsetY = { -it },
+                        animationSpec = tween(300)
+                    ) + fadeIn(animationSpec = tween(300)),
+                    exit = slideOutVertically(
+                        targetOffsetY = { -it },
+                        animationSpec = tween(250)
+                    ) + fadeOut(animationSpec = tween(250)),
+                    modifier = Modifier.align(Alignment.TopCenter)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(
+                                horizontal = 12.dp
+                            )
+                            .padding(
+                                top = 10.dp
+                            )
+                    ) {
+                        CurrentVoiceMessageWidget(
+                            voiceState = voiceState,
+                            onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
+                            onSpeedClick = { voicePlayerManager.toggleSpeed() },
+                            onCloseClick = { voicePlayerManager.stop() },
+                            onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
+                            onWidgetClick = {
+
+                                val targetPenpalId = voiceState.penpalId
+                                val targetMessageId = voiceState.message?.messageId
+
+                                if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
+                                    navController.navigate(
+                                        Screen.Chat.createRoute(
+                                            id = targetPenpalId,
+                                            messageId = targetMessageId
+                                        )
+                                    ) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+                        )
+                    }
                 }
             }
 
@@ -262,11 +334,15 @@ private fun ChatsList(
     mineId: String,
     navController: NavController,
     onChatLongClick: (Chat, LayoutCoordinates) -> Unit,
+    topPadding: Dp,
 ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(top = 5.dp)
+            .padding(
+                top = topPadding,
+            )
     ) {
         itemsIndexed(
             items = chats,
@@ -321,11 +397,15 @@ private fun EmptyChatList(
     onEmptyChatsClick: () -> Unit,
     context: Context,
     gifImageLoader: ImageLoader,
+    topPadding: Dp,
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
+            .padding(
+                top = topPadding,
+            )
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
