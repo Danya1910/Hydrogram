@@ -1036,11 +1036,17 @@ private fun Content(
 
                     VoiceMessageItem(
                         message = message,
-                        onVoiceClick = { voicePlayerManager.togglePlay(message, senderName) },
+                        onVoiceClick = {
+                            voicePlayerManager.togglePlay(
+                                message,
+                                senderName,
+                                penpalId = userId,
+                            )
+                        },
                         isPlaying = (
                                 voiceState.message?.messageId == message.messageId) &&
                                 voiceState.isPlaying,
-                        )
+                    )
                 }
             }
             item(key = "bottom_spacer") {
