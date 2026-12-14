@@ -1457,7 +1457,18 @@ private fun Content(
             }
         }
 
-
+        AnimatedVisibility(
+            visible = voiceState.message != null,
+            enter = slideInVertically(
+                initialOffsetY = { -it },
+                animationSpec = tween(300)
+            ) + fadeIn(animationSpec = tween(300)),
+            exit = slideOutVertically(
+                targetOffsetY = { -it },
+                animationSpec = tween(250)
+            ) + fadeOut(animationSpec = tween(250)),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -1479,7 +1490,7 @@ private fun Content(
                         //переход на чат + scrollToMessage
                     }
                 )
-
+            }
         }
 
         contextMenuState?.let { state ->
