@@ -232,7 +232,7 @@ fun CurrentVoiceMessageWidget(
             contentAlignment = Alignment.BottomStart,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
+                .height(2.dp)
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
                         if (size.width > 0) {
