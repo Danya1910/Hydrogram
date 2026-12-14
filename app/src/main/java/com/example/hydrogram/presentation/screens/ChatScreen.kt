@@ -412,6 +412,7 @@ fun ChatScreen(
                                         currentMessageAnswer = it
                                     },
                                     voicePlayerManager = voicePlayerManager,
+                                    navController = navController,
                                 )
                             }
                         }
@@ -990,6 +991,7 @@ private fun Content(
     currentMessageAnswer: Message?,
     currentMessageAnswerChange: (Message?) -> Unit,
     voicePlayerManager: VoicePlayerManager,
+    navController: NavController,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1494,7 +1496,24 @@ private fun Content(
                     onCloseClick = { voicePlayerManager.stop() },
                     onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
                     onWidgetClick = {
-                        voiceState.message?.messageId?.let { scrollToMessage(it) }
+
+                        val targetPenpalId = voiceState.penpalId
+                        val targetMessageId = voiceState.message?.messageId
+
+                        if (targetPenpalId == penpalData?.uid) {
+                            voiceState.message?.messageId?.let { scrollToMessage(it) }
+                        } else {
+                            if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
+                                navController.navigate(
+                                    Screen.Chat.createRoute(
+                                        id = targetPenpalId,
+                                        messageId = targetMessageId
+                                    )
+                                ) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        }
                     }
                 )
             }
@@ -2180,7 +2199,7 @@ private fun MessageItem(
                             setCurrentVideo = onSetCurrentVideo,
                             penpalId = penpalData?.uid ?: "",
 
-                        )
+                            )
                     } else {
                         VoiceReplyWidget(
                             audioPlayer = voicePlayerManager,
