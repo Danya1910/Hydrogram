@@ -113,7 +113,18 @@ fun RootNavGraph(
                 onCloseClick = { voicePlayerManager.stop() },
                 onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
                 onWidgetClick = {
-                    //переход на чат + scrollToMessage
+                    val targetPenpalId = voiceState.penpalId
+                    val targetMessageId = voiceState.message?.messageId
+
+                    if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
+                        navController.navigate(
+                            Screen.Chat.createRoute(
+                                id = targetPenpalId,
+                                messageId = targetMessageId)
+                        ) {
+                            launchSingleTop = true
+                        }
+                    }
                 }
             )
         }
