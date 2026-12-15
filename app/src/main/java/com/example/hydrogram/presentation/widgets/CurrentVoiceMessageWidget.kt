@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -96,31 +97,25 @@ fun CurrentVoiceMessageWidget(
         modifier = Modifier
             .fillMaxWidth()
             .height(40.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = RoundedCornerShape(40.dp),
+                ambientColor = Color.Black.copy(alpha = 0.16f),
+                spotColor = Color.Black.copy(alpha = 0.16f),
+            )
             .clip(
                 shape = CircleShape
-            )
-            .background(
-                color = LightGrayBackground.copy(alpha = 0.4f)
             )
             .hazeChild(
                 state = hazeState,
                 style = HazeStyle(
                     backgroundColor = LightGrayBackground,
                     blurRadius = 10.dp,
-                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.8f)),
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
                     noiseFactor = 0.001f
                 ),
             )
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.15f),
-                        Color.White.copy(alpha = 0.02f)
-                    )
-                ),
-                shape = RoundedCornerShape(40.dp)
-            )
+
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
