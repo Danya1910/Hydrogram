@@ -1395,7 +1395,6 @@ private fun Content(
                 ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .haze(hazeState)
                     .navigationBarsPadding()
                     .clickable(
                         enabled = isStickerWidgetVisible,
@@ -1514,7 +1513,8 @@ private fun Content(
                                 }
                             }
                         }
-                    }
+                    },
+                    hazeState = hazeState
                 )
             }
         }
