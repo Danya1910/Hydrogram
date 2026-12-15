@@ -171,6 +171,8 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -1673,7 +1675,8 @@ private fun Content(
                             val total = listState.layoutInfo.totalItemsCount
                             if (total > 0) listState.animateScrollToItem(total - 1)
                         }
-                    }
+                    },
+                    hazeState = hazeState,
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -2625,7 +2628,10 @@ private fun convertImageToOptimizedBase64(context: Context, imageUri: Uri): Stri
 }
 
 @Composable
-private fun ScrollToBottomButton(onScrollToBottomClick: () -> Unit) {
+private fun ScrollToBottomButton(
+    onScrollToBottomClick: () -> Unit,
+    hazeState: HazeState,
+) {
     Box(
         modifier = Modifier
             .size(42.dp)
@@ -2635,9 +2641,29 @@ private fun ScrollToBottomButton(onScrollToBottomClick: () -> Unit) {
                 clip = true,
                 ambientColor = Color.Black.copy(alpha = 0.9f),
             )
-            .clip(CircleShape)
-            .background(brush = GlassBackground, shape = CircleShape)
-            .border(width = 1.dp, brush = GlassBorder, shape = CircleShape)
+            .clip(
+                shape = CircleShape
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(40.dp)
+            )
             .clickable { onScrollToBottomClick() },
         contentAlignment = Alignment.Center,
     ) {
