@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.service.autofill.UserData
 import android.util.Base64
 import android.util.Log
 import android.widget.Toast
@@ -197,6 +198,8 @@ fun ChatScreen(
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
+
+    val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
 
     var currentMessageAnswer by remember { mutableStateOf<Message?>(null) }
 
@@ -418,6 +421,59 @@ fun ChatScreen(
                         }
                     }
                 }
+            }
+        }
+        AnimatedVisibility(
+            visible = voiceState.message != null,
+            enter = slideInVertically(
+                initialOffsetY = { -it },
+                animationSpec = tween(300)
+            ) + fadeIn(animationSpec = tween(300)),
+            exit = slideOutVertically(
+                targetOffsetY = { -it },
+                animationSpec = tween(250)
+            ) + fadeOut(animationSpec = tween(250)),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(
+                        horizontal = 12.dp
+                    )
+                    .padding(
+                        top = 57.dp
+                    )
+            ) {
+                CurrentVoiceMessageWidget(
+                    voiceState = voiceState,
+                    onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
+                    onSpeedClick = { voicePlayerManager.toggleSpeed() },
+                    onCloseClick = { voicePlayerManager.stop() },
+                    onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
+                    onWidgetClick = {
+
+                        val targetPenpalId = voiceState.penpalId
+                        val targetMessageId = voiceState.message?.messageId
+
+                        if (targetPenpalId == (penpalData as (UserState.Success)).user?.uid) {
+                            voiceState.message?.messageId?.let { scrollToMessageId = it }
+                        } else {
+                            if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
+                                navController.navigate(
+                                    Screen.Chat.createRoute(
+                                        id = targetPenpalId,
+                                        messageId = targetMessageId
+                                    )
+                                ) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        }
+                    },
+                    hazeState = hazeState
+                )
             }
         }
     }
@@ -1465,59 +1521,6 @@ private fun Content(
             }
         }
 
-        AnimatedVisibility(
-            visible = voiceState.message != null,
-            enter = slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = tween(300)
-            ) + fadeIn(animationSpec = tween(300)),
-            exit = slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = tween(250)
-            ) + fadeOut(animationSpec = tween(250)),
-            modifier = Modifier.align(Alignment.TopCenter)
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(
-                        horizontal = 12.dp
-                    )
-                    .padding(
-                        top = 57.dp
-                    )
-            ) {
-                CurrentVoiceMessageWidget(
-                    voiceState = voiceState,
-                    onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
-                    onSpeedClick = { voicePlayerManager.toggleSpeed() },
-                    onCloseClick = { voicePlayerManager.stop() },
-                    onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
-                    onWidgetClick = {
-
-                        val targetPenpalId = voiceState.penpalId
-                        val targetMessageId = voiceState.message?.messageId
-
-                        if (targetPenpalId == penpalData?.uid) {
-                            voiceState.message?.messageId?.let { scrollToMessage(it) }
-                        } else {
-                            if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
-                                navController.navigate(
-                                    Screen.Chat.createRoute(
-                                        id = targetPenpalId,
-                                        messageId = targetMessageId
-                                    )
-                                ) {
-                                    launchSingleTop = true
-                                }
-                            }
-                        }
-                    },
-                    hazeState = hazeState
-                )
-            }
-        }
 
         contextMenuState?.let { state ->
             Popup(
