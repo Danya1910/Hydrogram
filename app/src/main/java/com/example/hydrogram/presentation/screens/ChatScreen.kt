@@ -1583,7 +1583,8 @@ private fun Content(
                             currentReactingMessage = null
                             currentMessageAnswerChange(null)
                         }
-                    } else null
+                    } else null,
+                    hazeState = hazeState,
                 )
             }
         }
