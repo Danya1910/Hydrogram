@@ -115,7 +115,17 @@ fun CurrentVoiceMessageWidget(
                     noiseFactor = 0.001f
                 ),
             )
-
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(40.dp)
+            )
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
