@@ -1838,6 +1838,9 @@ private fun Content(
                     verticalArrangement = Arrangement.Bottom,
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(
+                            horizontal = 12.dp
+                        )
                 ) {
                     StickerWidget(
                         context = context,
