@@ -1,6 +1,7 @@
 package com.example.hydrogram.presentation.widgets
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -31,8 +33,13 @@ import androidx.compose.ui.unit.sp
 import com.example.hydrogram.R
 import com.example.hydrogram.presentation.util.glassEffect
 import com.example.hydrogram.ui.theme.LightBlack
+import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeChild
 
 
 @Composable
@@ -42,6 +49,7 @@ fun MessageActionMenu(
     onEditClick: (() -> Unit)? = null,
     onAnswerClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    hazeState: HazeState,
 ) {
 
     val rowGradient = Brush.horizontalGradient(
@@ -74,11 +82,34 @@ fun MessageActionMenu(
             modifier = Modifier
                 .padding(start = 35.dp, end = 16.dp)
                 .height(47.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = RoundedCornerShape(40.dp),
+                    ambientColor = Color.Black.copy(alpha = 0.16f),
+                    spotColor = Color.Black.copy(alpha = 0.16f),
+                )
                 .clip(
                     shape = CircleShape
                 )
-                .background(
-                    brush = rowGradient
+                .hazeChild(
+                    state = hazeState,
+                    style = HazeStyle(
+                        backgroundColor = LightGrayBackground,
+                        blurRadius = 10.dp,
+                        tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                        noiseFactor = 0.001f
+                    ),
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.85f),
+                            Color.Black.copy(alpha = 0.06f),
+                            Color.White.copy(alpha = 0.55f),
+                        ),
+                    ),
+                    shape = RoundedCornerShape(40.dp)
                 )
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp)
