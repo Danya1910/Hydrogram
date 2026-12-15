@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.service.autofill.UserData
 import android.util.Base64
 import android.util.Log
 import android.widget.Toast
