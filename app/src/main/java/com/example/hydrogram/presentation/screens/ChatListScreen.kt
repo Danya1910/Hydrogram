@@ -88,6 +88,7 @@ import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProDisplay
 import com.example.hydrogram.ui.theme.SfProText
+import dev.chrisbanes.haze.HazeState
 import kotlin.math.tan
 
 
@@ -155,6 +156,8 @@ private fun Content(
 
     ) {
 
+    val hazeState = remember { HazeState() }
+
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -192,7 +195,7 @@ private fun Content(
     }
 
     val animatedTopPadding by animateDpAsState(
-        targetValue = if(voiceState.message != null) 60.dp else 0.dp,
+        targetValue = if (voiceState.message != null) 60.dp else 0.dp,
         animationSpec = tween(300),
     )
 
@@ -282,7 +285,8 @@ private fun Content(
                                         launchSingleTop = true
                                     }
                                 }
-                            }
+                            },
+                            hazeState = hazeState,
                         )
                     }
                 }
