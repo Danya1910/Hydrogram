@@ -348,75 +348,75 @@ fun ChatScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
-                Column(modifier = Modifier.fillMaxSize()) {
-                    when (val state = uiState) {
-                        is ChatUiState.Loading -> {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = Blue)
-                            }
+            }
+            Column(modifier = Modifier.fillMaxSize()) {
+                when (val state = uiState) {
+                    is ChatUiState.Loading -> {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = Blue)
                         }
+                    }
 
-                        is ChatUiState.Error -> {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(text = state.message, color = Color.Red)
-                            }
+                    is ChatUiState.Error -> {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = state.message, color = Color.Red)
                         }
+                    }
 
-                        is ChatUiState.Success -> {
-                            val messages = state.messages
-                            val mineUser = (mineData as? MineState.Success)?.user
-                            val penpalUser = (penpalData as? UserState.Success)?.user
+                    is ChatUiState.Success -> {
+                        val messages = state.messages
+                        val mineUser = (mineData as? MineState.Success)?.user
+                        val penpalUser = (penpalData as? UserState.Success)?.user
 
-                            if (penpalUser != null) {
-                                Content(
-                                    messages = messages,
-                                    chatViewModel = chatViewModel,
-                                    cameraHolder = cameraHolder,
-                                    bottomPadding = paddingValues.calculateBottomPadding(),
-                                    mineId = mineId,
-                                    chatId = chatId,
-                                    penpalName = penpalUser.name,
-                                    mineName = mineUser?.name ?: "",
-                                    mineData = mineUser,
-                                    penpalData = penpalUser,
-                                    hazeState = hazeState,
-                                    setCurrentFullSizeImage = { url, senderName,
-                                                                messageTimestamp, messageId,
-                                                                isCollage, imagesCount,
-                                                                message ->
-                                        currentFullSizeImageData = FullSizeImageData(
-                                            imageUrl = url,
-                                            senderName = senderName,
-                                            messageTimestamp = messageTimestamp,
-                                            messageId = messageId,
-                                            isCollage = isCollage == true,
-                                            imagesInCollageCount = imagesCount ?: 0,
-                                            message = message,
-                                        )
-                                    },
-                                    getAllImages = {
-                                        chatsImages = it
-                                    },
-                                    scrollToMessageId = scrollToMessageId,
-                                    onScrollToMessageConsumed = { scrollToMessageId = null },
-                                    currentMessageAnswer = currentMessageAnswer,
-                                    currentMessageAnswerChange = {
-                                        currentMessageAnswer = it
-                                    },
-                                    voicePlayerManager = voicePlayerManager,
-                                    navController = navController,
-                                )
-                            }
+                        if (penpalUser != null) {
+                            Content(
+                                messages = messages,
+                                chatViewModel = chatViewModel,
+                                cameraHolder = cameraHolder,
+                                bottomPadding = paddingValues.calculateBottomPadding(),
+                                mineId = mineId,
+                                chatId = chatId,
+                                penpalName = penpalUser.name,
+                                mineName = mineUser?.name ?: "",
+                                mineData = mineUser,
+                                penpalData = penpalUser,
+                                hazeState = hazeState,
+                                setCurrentFullSizeImage = { url, senderName,
+                                                            messageTimestamp, messageId,
+                                                            isCollage, imagesCount,
+                                                            message ->
+                                    currentFullSizeImageData = FullSizeImageData(
+                                        imageUrl = url,
+                                        senderName = senderName,
+                                        messageTimestamp = messageTimestamp,
+                                        messageId = messageId,
+                                        isCollage = isCollage == true,
+                                        imagesInCollageCount = imagesCount ?: 0,
+                                        message = message,
+                                    )
+                                },
+                                getAllImages = {
+                                    chatsImages = it
+                                },
+                                scrollToMessageId = scrollToMessageId,
+                                onScrollToMessageConsumed = { scrollToMessageId = null },
+                                currentMessageAnswer = currentMessageAnswer,
+                                currentMessageAnswerChange = {
+                                    currentMessageAnswer = it
+                                },
+                                voicePlayerManager = voicePlayerManager,
+                                navController = navController,
+                            )
                         }
                     }
                 }
@@ -1417,7 +1417,13 @@ private fun Content(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .haze(
+                    hazeState
+                )
+        ) {
             if (messages.isEmpty()) {
                 Box(
                     contentAlignment = Alignment.Center,
