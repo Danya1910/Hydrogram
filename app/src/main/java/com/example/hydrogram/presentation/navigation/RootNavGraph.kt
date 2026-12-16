@@ -7,26 +7,33 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
+import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
 import com.example.hydrogram.presentation.widgets.BottomBar
+import com.example.hydrogram.presentation.widgets.CircleMessageWidget
 
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
@@ -39,8 +46,14 @@ fun RootNavGraph(
     onPendingChatNavigated: () -> Unit
 ) {
 
+    val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
+    val activeCircleVideo = videoState.message as? Message.CircleVideo
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+
+    val isCurrentlyInSameChat = currentRoute?.startsWith("Chat/") == true &&
+            navBackStackEntry?.arguments?.getString("id") == videoState.penpalId
 
     val showBottomBar = currentRoute in listOf(
         Screen.ChatList.route,
@@ -101,6 +114,25 @@ fun RootNavGraph(
                 navController = navController,
                 unreadCount = unreadCount,
             )
+        }
+        AnimatedVisibility(
+            visible = activeCircleVideo != null && !isCurrentlyInSameChat,
+            enter = scaleIn(initialScale = 0.6f) + fadeIn(),
+            exit = scaleOut(targetScale = 0.6f) + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 64.dp, end = 16.dp)
+        ) {
+            activeCircleVideo?.let { circleMsg ->
+                CircleMessageWidget(
+                    message = circleMsg,
+                    videoPlayerManager = videoPlayerManager,
+                    voiceState = videoState,
+                    onPlayPauseClick = { videoPlayerManager.togglePlayPause() },
+                    onCloseClick = { videoPlayerManager.stop() }
+                )
+            }
         }
     }
 
