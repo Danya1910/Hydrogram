@@ -80,6 +80,7 @@ import com.example.hydrogram.presentation.screens.decodeBase64Image
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.ReactionsBlock
+import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.widgets.messages.text.MessageReactions
 import com.example.hydrogram.ui.theme.Blue
@@ -91,7 +92,7 @@ import kotlin.math.roundToInt
 @Composable
 fun VoiceWidget(
     audioPlayer: VoicePlayerManager,
-    videoPlayer: ExoPlayer,
+    videoPlayer: VideoPlayerManager,
     message: Message,
     isMine: Boolean,
     messageCallbacks: MessageCallbacks,
@@ -271,8 +272,8 @@ fun VoiceWidget(
                             PlayButton(
                                 isPlaying = isPlaying,
                                 onClick = {
-                                    videoPlayer.pause()
-                                    videoPlayer.seekTo(0)
+                                    videoPlayer.stop()
+                                    setCurrentVideo("")
                                     audioPlayer.togglePlay(
                                         message = message,
                                         senderName = senderName,
@@ -476,7 +477,7 @@ fun VoiceWidget(
 @Composable
 fun VoiceReplyWidget(
     audioPlayer: VoicePlayerManager,
-    videoPlayer: ExoPlayer,
+    videoPlayer: VideoPlayerManager,
     message: Message,
     isMine: Boolean,
     context: Context,
@@ -840,8 +841,7 @@ fun VoiceReplyWidget(
                                 PlayButton(
                                     isPlaying = isPlaying,
                                     onClick = {
-                                        videoPlayer.pause()
-                                        videoPlayer.seekTo(0)
+                                        videoPlayer.stop()
                                         audioPlayer.togglePlay(
                                             message = message,
                                             senderName = senderName,
