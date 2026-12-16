@@ -1,0 +1,135 @@
+package com.example.hydrogram.presentation.util
+
+import android.content.Context
+import android.view.TextureView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import com.example.hydrogram.domain.model.Message
+import com.example.hydrogram.presentation.states.ActiveVoiceState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+class VideoPlayerManager(
+    context: Context,
+    private val voicePlayerManager: VoicePlayerManager,
+) {
+
+    val exoPlayer = ExoPlayer.Builder(context).build()
+
+    private val _state = MutableStateFlow(ActiveVoiceState())
+    val state = _state.asStateFlow()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var progressJob: Job? = null
+
+    init {
+        exoPlayer.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _state.update { it.copy(isPlaying = isPlaying) }
+                if (isPlaying) {
+                    startProgressUpdates()
+                } else {
+                    progressJob?.cancel()
+                }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    val total = exoPlayer.duration.takeIf { it > 0L } ?: 0L
+                    if (total > 0L) {
+                        _state.update { it.copy(durationMs = total) }
+                    }
+                } else if (playbackState == Player.STATE_ENDED) {
+                    stop()
+                }
+            }
+        })
+    }
+
+    fun playCircleVideo(
+        message: Message.CircleVideo,
+        senderName: String = "",
+        penpalId: String = "",
+    ) {
+        val url = message.videoUrl ?: return
+
+        // Ставим голосовое на паузу, если оно сейчас играет
+        voicePlayerManager.pauseIfPlaying()
+
+        val initialDurationMs = (message.durationSeconds ?: 0) * 1000L
+
+        _state.value = ActiveVoiceState(
+            message = message,
+            senderName = senderName,
+            penpalId = penpalId,
+            isPlaying = true,
+            currentPositionMs = 0L,
+            durationMs = initialDurationMs
+        )
+
+        exoPlayer.setMediaItem(
+            MediaItem.Builder()
+                .setUri(url)
+                .setMediaId(message.messageId)
+                .build()
+        )
+        exoPlayer.repeatMode = Player.REPEAT_MODE_OFF
+        exoPlayer.volume = 1f
+        exoPlayer.prepare()
+        exoPlayer.seekTo(0)
+        exoPlayer.play()
+    }
+
+    fun attachSurface(textureView: TextureView) {
+        exoPlayer.setVideoTextureView(textureView)
+    }
+
+    fun detachSurface(textureView: TextureView) {
+        exoPlayer.clearVideoTextureView(textureView)
+    }
+
+    fun stop() {
+        progressJob?.cancel()
+        try {
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            exoPlayer.clearVideoSurface()
+            exoPlayer.volume = 0f
+        } catch (_: Exception) {
+        }
+        _state.value = ActiveVoiceState()
+    }
+
+    fun release() {
+        progressJob?.cancel()
+        scope.cancel()
+        exoPlayer.release()
+    }
+
+    private fun startProgressUpdates() {
+        progressJob?.cancel()
+        progressJob = scope.launch {
+            while (isActive && exoPlayer.isPlaying) {
+                val total = exoPlayer.duration.takeIf { it > 0L } ?: _state.value.durationMs
+                val current = exoPlayer.currentPosition.coerceAtLeast(0L)
+                _state.update {
+                    it.copy(
+                        currentPositionMs = current,
+                        durationMs = total
+                    )
+                }
+                delay(50L)
+            }
+        }
+    }
+}
