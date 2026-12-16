@@ -110,6 +110,21 @@ class VideoPlayerManager(
         _state.value = ActiveVoiceState()
     }
 
+    fun togglePlayPause() {
+        if (exoPlayer.isPlaying) {
+            exoPlayer.pause()
+        } else if (_state.value.message != null) {
+            voicePlayerManager.pauseIfPlaying()
+            exoPlayer.play()
+        }
+    }
+
+    fun pauseIfPlaying() {
+        if (exoPlayer.isPlaying) {
+            exoPlayer.pause()
+        }
+    }
+
     fun release() {
         progressJob?.cancel()
         scope.cancel()
