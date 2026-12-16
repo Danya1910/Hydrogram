@@ -360,9 +360,11 @@ private fun CircleVideoPlayer(
 ) {
 
     val videoState by videoPlayer.state.collectAsStateWithLifecycle()
+    val isVisibleInChat by videoPlayer.isCurrentVideoVisibleInChat.collectAsStateWithLifecycle()
     val isThisVideo = videoState.message?.messageId == message.messageId
 
     var hasStarted by remember(message.messageId) { mutableStateOf(false) }
+    var savedTextureView by remember { mutableStateOf<TextureView?>(null) }
 
     var progress by remember { mutableFloatStateOf(0f) }
 
@@ -390,12 +392,9 @@ private fun CircleVideoPlayer(
             )
     }
 
-    DisposableEffect(message.messageId) {
-        onDispose {
-//            if (videoPlayer.state.value.message?.messageId == message.messageId) {
-//                videoPlayer.stop()
-//            }
-//            getCurrentDuration(0L)
+    LaunchedEffect(isVisibleInChat, isThisVideo, savedTextureView) {
+        if (isVisibleInChat && isThisVideo && savedTextureView != null) {
+            videoPlayer.attachSurface(savedTextureView!!)
         }
     }
 
@@ -416,16 +415,24 @@ private fun CircleVideoPlayer(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         Gravity.CENTER
                     )
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM // или FIT
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     val texture = TextureView(ctx).apply {
                         layoutParams = FrameLayout.LayoutParams(
                             FrameLayout.LayoutParams.MATCH_PARENT,
                             FrameLayout.LayoutParams.MATCH_PARENT
                         )
                     }
+                    savedTextureView = texture
                     addView(texture)
                     videoPlayer.attachSurface(texture)
                 }
+            },
+            onRelease = { frameLayout ->
+                val texture = frameLayout.getChildAt(0) as? TextureView
+                if (texture != null) {
+                    videoPlayer.detachSurface(texture)
+                }
+                savedTextureView = null
             },
             modifier = Modifier.fillMaxSize()
         )
