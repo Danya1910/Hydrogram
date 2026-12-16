@@ -372,7 +372,6 @@ private fun CircleVideoPlayer(
         if (isThisVideo) {
             hasStarted = true
         } else if (hasStarted && isExpanded) {
-            // Сработает ТОЛЬКО после того, как видео уже играло и остановилось/закончилось
             setCurrentVideo("")
         }
     }
@@ -386,12 +385,10 @@ private fun CircleVideoPlayer(
     }
 
 
-    // 4. Запускаем воспроизведение (внутри playCircleVideo уже есть voicePlayer.pauseIfPlaying())
     LaunchedEffect(message.messageId) {
         videoPlayer.playCircleVideo(message)
     }
 
-    // 5. Останавливаем видео, если кружок свернули или пользователь ушел с экрана
     DisposableEffect(message.messageId) {
         onDispose {
             if (videoPlayer.state.value.message?.messageId == message.messageId) {
