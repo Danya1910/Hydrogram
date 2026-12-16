@@ -120,6 +120,7 @@ fun NavGraphBuilder.MainNavGraph(
             navController = navController,
             userId = userId,
             voicePlayerManager = voicePlayerManager,
+            videoPlayerManager = videoPlayerManager,
         )
     }
 
