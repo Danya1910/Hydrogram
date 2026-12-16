@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -66,6 +67,7 @@ import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.ReactionsBlock
+import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VideoThumbnailExtractor
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.ui.theme.DateSeparatorGreen
@@ -80,7 +82,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun CircleVideoMessage(
-    videoPlayer: ExoPlayer,
+    videoPlayer: VideoPlayerManager,
     voicePlayer: VoicePlayerManager,
     isMine: Boolean,
     message: Message,
@@ -200,6 +202,7 @@ fun CircleVideoMessage(
                             val willExpand = !isExpanded
 
                             if (isExpanded) {
+                                videoPlayer.stop()
                                 setCurrentVideo("")
                             } else {
                                 setCurrentVideo(message.messageId)
@@ -350,7 +353,7 @@ private fun PreviewGenerator(
 @OptIn(UnstableApi::class)
 @Composable
 private fun CircleVideoPlayer(
-    videoPlayer: ExoPlayer,
+    videoPlayer: VideoPlayerManager,
     voicePlayer: VoicePlayerManager,
     message: Message.CircleVideo,
     isExpanded: Boolean,
@@ -358,63 +361,37 @@ private fun CircleVideoPlayer(
     setCurrentVideo: (String) -> Unit,
 ) {
 
+    val videoState by videoPlayer.state.collectAsStateWithLifecycle()
+    val isThisVideo = videoState.message?.messageId == message.messageId
+
     var progress by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(message.messageId) {
-        voicePlayer.pauseIfPlaying()
-
-        videoPlayer.setMediaItem(
-            MediaItem.Builder()
-                .setUri(message.videoUrl ?: "")
-                .setMediaId(message.messageId)
-                .build()
-        )
-        videoPlayer.prepare()
-        videoPlayer.seekTo(0)
-        videoPlayer.repeatMode = Player.REPEAT_MODE_OFF
-        videoPlayer.volume = 1f
-        videoPlayer.play()
-    }
-
-    DisposableEffect(videoPlayer, message.messageId) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    try {
-                        videoPlayer.stop()
-                        videoPlayer.clearMediaItems()
-                    } catch (e: Exception) {
-                    }
-                    getCurrentDuration(0L)
-                    setCurrentVideo("")
-                }
-            }
-        }
-        videoPlayer.addListener(listener)
-        onDispose { videoPlayer.removeListener(listener) }
-    }
-
-    LaunchedEffect(message.messageId) {
-        while (isActive) {
-            val d = videoPlayer.duration
-            if (d > 0) {
-                progress = videoPlayer.currentPosition.toFloat() / d
-                getCurrentDuration(videoPlayer.currentPosition)
-            }
-            delay(100)
+    LaunchedEffect(isThisVideo, videoState.currentPositionMs) {
+        if (isThisVideo) {
+            getCurrentDuration(videoState.currentPositionMs)
+        } else {
+            getCurrentDuration(0L)
         }
     }
 
+    // 3. Когда видео доиграло до конца (videoState.message сбросился в null), сворачиваем кружок
+    LaunchedEffect(videoState.message) {
+        if (videoState.message == null && isExpanded) {
+            setCurrentVideo("")
+        }
+    }
+
+    // 4. Запускаем воспроизведение (внутри playCircleVideo уже есть voicePlayer.pauseIfPlaying())
+    LaunchedEffect(message.messageId) {
+        videoPlayer.playCircleVideo(message)
+    }
+
+    // 5. Останавливаем видео, если кружок свернули или пользователь ушел с экрана
     DisposableEffect(message.messageId) {
         onDispose {
-            try {
+            if (videoPlayer.state.value.message?.messageId == message.messageId) {
                 videoPlayer.stop()
-                videoPlayer.clearMediaItems()
-                videoPlayer.clearVideoSurface()   // ← ЭТО КЛЮЧЕВОЕ
-            } catch (e: Exception) {
-                Log.e("CircleVideo", "onDispose cleanup failed", e)
             }
-            videoPlayer.volume = 0f
             getCurrentDuration(0L)
         }
     }
@@ -444,7 +421,7 @@ private fun CircleVideoPlayer(
                         )
                     }
                     addView(texture)
-                    videoPlayer.setVideoTextureView(texture)
+                    videoPlayer.attachSurface(texture)
                 }
             },
             modifier = Modifier.fillMaxSize()
