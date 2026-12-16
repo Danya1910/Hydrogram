@@ -109,6 +109,7 @@ import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.SharedPhotoItem
 import com.example.hydrogram.presentation.util.UserInfoRowItem
+import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.util.buildChatId
 import com.example.hydrogram.presentation.util.formatDeleteText
@@ -143,6 +144,7 @@ fun UserProfileScreen(
     navController: NavController,
     userId: String,
     voicePlayerManager: VoicePlayerManager,
+    videoPlayerManager: VideoPlayerManager,
 ) {
 
     val mineData by userViewModel.mineState.collectAsStateWithLifecycle()
@@ -215,6 +217,7 @@ fun UserProfileScreen(
                 )
             },
             voicePlayerManager = voicePlayerManager,
+            videoPlayerManager = videoPlayerManager,
         )
 
     }
@@ -776,12 +779,14 @@ private fun Content(
     paddingValues: PaddingValues,
     onOpenPhoto: (SharedPhotoItem) -> Unit,
     voicePlayerManager: VoicePlayerManager,
+    videoPlayerManager: VideoPlayerManager,
 ) {
 
 
     val context = LocalContext.current
 
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
+    val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
 
     val userData by userViewModel.userState.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
@@ -1034,18 +1039,37 @@ private fun Content(
                         "Вы"
                     }
 
+                    val isThisPlaying = when (message) {
+                        is Message.CircleVideo -> (videoState.message?.messageId == message.messageId) && videoState.isPlaying
+                        else -> (voiceState.message?.messageId == message.messageId) && voiceState.isPlaying
+                    }
+
                     VoiceMessageItem(
                         message = message,
                         onVoiceClick = {
-                            voicePlayerManager.togglePlay(
-                                message,
-                                senderName,
-                                penpalId = userId,
-                            )
+                            if (message is Message.CircleVideo) {
+                                if (videoState.message?.messageId == message.messageId) {
+                                    videoPlayerManager.togglePlayPause()
+                                } else {
+                                    videoPlayerManager.playCircleVideo(
+                                        message = message,
+                                        senderName = senderName,
+                                        penpalId = userId
+                                    )
+                                    videoPlayerManager.setCurrentVideoVisibleInChat(
+                                        isVisible = false
+                                    )
+                                }
+                            } else {
+                                videoPlayerManager.stop()
+                                voicePlayerManager.togglePlay(
+                                    message = message,
+                                    senderName = senderName,
+                                    penpalId = userId,
+                                )
+                            }
                         },
-                        isPlaying = (
-                                voiceState.message?.messageId == message.messageId) &&
-                                voiceState.isPlaying,
+                        isPlaying = isThisPlaying
                     )
                 }
             }
