@@ -29,6 +29,7 @@ class VoicePlayerManager(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
+    var onStartPlaying: (() -> Unit)? = null
 
     init {
         exoPlayer.addListener(object : Player.Listener {
@@ -68,6 +69,9 @@ class VoicePlayerManager(
         senderName: String,
         penpalId: String,
     ) {
+
+        onStartPlaying?.invoke()
+
         val currentMsg = _state.value.message
         val url = when(message) {
             is Message.Voice -> message.audioUrl
