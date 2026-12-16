@@ -68,6 +68,8 @@ class VideoPlayerManager(
         penpalId: String = "",
     ) {
 
+        voicePlayerManager.stop()
+
         if (_state.value.message?.messageId == message.messageId) {
             _isCurrentVideoVisibleInChat.value = true
             if (!exoPlayer.isPlaying) {
@@ -77,7 +79,6 @@ class VideoPlayerManager(
         }
 
         val url = message.videoUrl ?: return
-        voicePlayerManager.pauseIfPlaying()
 
         _isCurrentVideoVisibleInChat.value = true
 
@@ -122,7 +123,6 @@ class VideoPlayerManager(
         if (exoPlayer.isPlaying) {
             exoPlayer.pause()
         } else if (_state.value.message != null) {
-            voicePlayerManager.pauseIfPlaying()
             exoPlayer.play()
         }
     }
