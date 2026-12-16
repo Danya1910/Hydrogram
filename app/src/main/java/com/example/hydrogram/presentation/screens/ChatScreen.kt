@@ -119,6 +119,7 @@ import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.model.ReplyData
 import com.example.hydrogram.domain.model.User
 import com.example.hydrogram.presentation.navigation.Screen
+import com.example.hydrogram.presentation.states.ActiveVoiceState
 import com.example.hydrogram.presentation.states.ChatUiState
 import com.example.hydrogram.presentation.states.MineState
 import com.example.hydrogram.presentation.states.UserState
@@ -202,6 +203,16 @@ fun ChatScreen(
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
 
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
+    val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
+
+    val activeMediaState = remember(voiceState, videoState) {
+        when {
+            voiceState.message != null -> voiceState
+            videoState.message != null -> videoState
+            else -> ActiveVoiceState()
+        }
+    }
+    val isVideoActive = activeMediaState.message is Message.CircleVideo
 
     var currentMessageAnswer by remember { mutableStateOf<Message?>(null) }
 
@@ -427,7 +438,7 @@ fun ChatScreen(
             }
         }
         AnimatedVisibility(
-            visible = voiceState.message != null,
+            visible = activeMediaState.message != null,
             enter = slideInVertically(
                 initialOffsetY = { -it },
                 animationSpec = tween(300)
@@ -440,38 +451,43 @@ fun ChatScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(
-                        horizontal = 12.dp
-                    )
-                    .padding(
-                        top = 57.dp
-                    )
+                    .padding(horizontal = 12.dp)
+                    .padding(top = 57.dp)
             ) {
                 CurrentVoiceMessageWidget(
-                    voiceState = voiceState,
-                    onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
-                    onSpeedClick = { voicePlayerManager.toggleSpeed() },
-                    onCloseClick = { voicePlayerManager.stop() },
-                    onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
+                    voiceState = activeMediaState,
+                    onPlayPauseClick = {
+                        if (isVideoActive) videoPlayerManager.togglePlayPause()
+                        else voicePlayerManager.togglePlayPause()
+                    },
+                    onSpeedClick = {
+                        if (isVideoActive) videoPlayerManager.toggleSpeed()
+                        else voicePlayerManager.toggleSpeed()
+                    },
+                    onCloseClick = {
+                        if (isVideoActive) videoPlayerManager.stop()
+                        else voicePlayerManager.stop()
+                    },
+                    onSeekTo = { progress ->
+                        if (isVideoActive) videoPlayerManager.seekTo(progress)
+                        else voicePlayerManager.seekTo(progress)
+                    },
                     onWidgetClick = {
+                        val targetPenpalId = activeMediaState.penpalId
+                        val targetMessageId = activeMediaState.message?.messageId
+                        val currentChatUserId = (penpalData as? UserState.Success)?.user?.uid
 
-                        val targetPenpalId = voiceState.penpalId
-                        val targetMessageId = voiceState.message?.messageId
-
-                        if (targetPenpalId == (penpalData as (UserState.Success)).user?.uid) {
-                            voiceState.message?.messageId?.let { scrollToMessageId = it }
-                        } else {
-                            if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
-                                navController.navigate(
-                                    Screen.Chat.createRoute(
-                                        id = targetPenpalId,
-                                        messageId = targetMessageId
-                                    )
-                                ) {
-                                    launchSingleTop = true
-                                }
+                        if (targetPenpalId.isNotEmpty() && targetPenpalId == currentChatUserId) {
+                            targetMessageId?.let { scrollToMessageId = it }
+                        } else if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
+                            navController.navigate(
+                                Screen.Chat.createRoute(
+                                    id = targetPenpalId,
+                                    messageId = targetMessageId
+                                )
+                            ) {
+                                launchSingleTop = true
                             }
                         }
                     },
