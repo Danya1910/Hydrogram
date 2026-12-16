@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
 import com.example.hydrogram.presentation.navigation.RootNavGraph
+import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -50,6 +51,10 @@ class MainActivity : ComponentActivity() {
 
             val context = LocalContext.current
             val voicePlayerManager = remember { VoicePlayerManager(context) }
+            val videoPlayerManager = remember { VideoPlayerManager(
+                context,
+                voicePlayerManager = voicePlayerManager,
+            ) }
 
             DisposableEffect(Unit) {
                 onDispose {
@@ -65,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 pendingChatId = pendingChatId.value,
                 onPendingChatNavigated = { pendingChatId.value = null },
                 voicePlayerManager = voicePlayerManager,
+                videoPlayerManager = videoPlayerManager,
             )
         }
     }
