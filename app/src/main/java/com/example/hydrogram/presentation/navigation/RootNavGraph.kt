@@ -23,6 +23,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
+import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
 import com.example.hydrogram.presentation.widgets.BottomBar
@@ -33,6 +34,7 @@ fun RootNavGraph(
     startDescription: String,
     navController: NavHostController,
     voicePlayerManager: VoicePlayerManager,
+    videoPlayerManager: VideoPlayerManager,
     pendingChatId: String?,
     onPendingChatNavigated: () -> Unit
 ) {
@@ -71,6 +73,7 @@ fun RootNavGraph(
                 MainNavGraph(
                     navController = navController,
                     voicePlayerManager = voicePlayerManager,
+                    videoPlayerManager = videoPlayerManager,
                     pendingChatId = pendingChatId,
                     onPendingChatNavigated = onPendingChatNavigated
                 )
