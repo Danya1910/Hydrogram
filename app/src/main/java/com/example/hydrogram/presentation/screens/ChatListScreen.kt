@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -72,12 +71,14 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.Chat
+import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.navigation.Screen
+import com.example.hydrogram.presentation.states.ActiveVoiceState
 import com.example.hydrogram.presentation.states.InboxUiState
 import com.example.hydrogram.presentation.util.ChatTimeFormatter
+import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
-import com.example.hydrogram.presentation.widgets.BottomBar
 import com.example.hydrogram.presentation.widgets.ChatItem
 import com.example.hydrogram.presentation.widgets.ChatListTopBar
 import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
@@ -89,7 +90,6 @@ import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProDisplay
 import com.example.hydrogram.ui.theme.SfProText
 import dev.chrisbanes.haze.HazeState
-import kotlin.math.tan
 
 
 @Composable
@@ -99,6 +99,7 @@ fun ChatListScreen(
     pendingChatId: String?,
     onPendingChatNavigated: () -> Unit,
     voicePlayerManager: VoicePlayerManager,
+    videoPlayerManager: VideoPlayerManager,
 ) {
 
     val mineId by inboxViewModel.currentId.collectAsStateWithLifecycle()
@@ -142,6 +143,7 @@ fun ChatListScreen(
                 unreadCount += it
             },
             voicePlayerManager = voicePlayerManager,
+            videoPlayerManager = videoPlayerManager,
         )
     }
 }
@@ -153,12 +155,22 @@ private fun Content(
     paddingValues: PaddingValues,
     addUnreadCount: (Int) -> Unit,
     voicePlayerManager: VoicePlayerManager,
-
+    videoPlayerManager: VideoPlayerManager,
     ) {
 
     val hazeState = remember { HazeState() }
 
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
+    val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
+
+    val activeMediaState = remember(voiceState, videoState) {
+        when {
+            voiceState.message != null -> voiceState
+            videoState.message != null -> videoState
+            else -> ActiveVoiceState()
+        }
+    }
+    val isVideoActive = activeMediaState.message is Message.CircleVideo
 
     val context = LocalContext.current
 
@@ -243,7 +255,7 @@ private fun Content(
                     )
                 }
                 AnimatedVisibility(
-                    visible = voiceState.message != null,
+                    visible = activeMediaState.message != null,
                     enter = slideInVertically(
                         initialOffsetY = { -it },
                         animationSpec = tween(300)
@@ -265,11 +277,23 @@ private fun Content(
                             )
                     ) {
                         CurrentVoiceMessageWidget(
-                            voiceState = voiceState,
-                            onPlayPauseClick = { voicePlayerManager.togglePlayPause() },
-                            onSpeedClick = { voicePlayerManager.toggleSpeed() },
-                            onCloseClick = { voicePlayerManager.stop() },
-                            onSeekTo = { progress -> voicePlayerManager.seekTo(progress) },
+                            voiceState = activeMediaState,
+                            onPlayPauseClick = {
+                                if (isVideoActive) videoPlayerManager.togglePlayPause()
+                                else voicePlayerManager.togglePlayPause()
+                            },
+                            onSpeedClick = {
+                                if (isVideoActive) videoPlayerManager.toggleSpeed()
+                                else voicePlayerManager.toggleSpeed()
+                            },
+                            onCloseClick = {
+                                if (isVideoActive) videoPlayerManager.stop()
+                                else voicePlayerManager.stop()
+                            },
+                            onSeekTo = { progress ->
+                                if (isVideoActive) videoPlayerManager.seekTo(progress)
+                                else voicePlayerManager.seekTo(progress)
+                            },
                             onWidgetClick = {
 
                                 val targetPenpalId = voiceState.penpalId
@@ -286,7 +310,7 @@ private fun Content(
                                     }
                                 }
                             },
-                            hazeState = hazeState,
+                            hazeState = hazeState
                         )
                     }
                 }
