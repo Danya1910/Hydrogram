@@ -2056,6 +2056,7 @@ private fun MessageItem(
                         messageData = messageData,
                         messageCallbacks = callbacks,
                         currentVideoId = currentPlayingMessageId,
+                        penpalId = penpalData?.uid ?: "",
                     )
                 }
 
@@ -2236,6 +2237,7 @@ private fun MessageItem(
                         messageData = messageData,
                         messageCallbacks = callbacks,
                         currentVideoId = currentPlayingMessageId,
+                        penpalId = penpalData?.uid ?: "",
                     )
                 }
 
