@@ -135,9 +135,9 @@ class VideoPlayerManager(
     }
 
     fun setCurrentVideoVisibleInChat(
-        visible: Boolean,
+        isVisible: Boolean,
     ) {
-        _isCurrentVideoVisibleInChat.value = visible
+        _isCurrentVideoVisibleInChat.value = isVisible
     }
 
     private fun startProgressUpdates() {
