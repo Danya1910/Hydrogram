@@ -48,6 +48,7 @@ fun RootNavGraph(
 
     val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
     val activeCircleVideo = videoState.message as? Message.CircleVideo
+    val isActiveVideoVisible by videoPlayerManager.isCurrentVideoVisibleInChat.collectAsStateWithLifecycle()
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -116,7 +117,7 @@ fun RootNavGraph(
             )
         }
         AnimatedVisibility(
-            visible = activeCircleVideo != null && !isCurrentlyInSameChat,
+            visible = activeCircleVideo != null && !isActiveVideoVisible,
             enter = scaleIn(initialScale = 0.6f) + fadeIn(),
             exit = scaleOut(targetScale = 0.6f) + fadeOut(),
             modifier = Modifier
