@@ -85,6 +85,7 @@ fun NavGraphBuilder.MainNavGraph(
             pendingChatId = pendingChatId,
             onPendingChatNavigated = onPendingChatNavigated,
             voicePlayerManager = voicePlayerManager,
+            videoPlayerManager = videoPlayerManager,
         )
     }
 
