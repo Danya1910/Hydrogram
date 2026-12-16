@@ -32,6 +32,9 @@ class VideoPlayerManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
 
+    private val _isCurrentVideoVisibleInChat = MutableStateFlow(false)
+    val isCurrentVideoVisibleInChat = _isCurrentVideoVisibleInChat.asStateFlow()
+
     init {
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -129,6 +132,12 @@ class VideoPlayerManager(
         progressJob?.cancel()
         scope.cancel()
         exoPlayer.release()
+    }
+
+    fun setCurrentVideoVisibleInChat(
+        visible: Boolean,
+    ) {
+        _isCurrentVideoVisibleInChat.value = visible
     }
 
     private fun startProgressUpdates() {
