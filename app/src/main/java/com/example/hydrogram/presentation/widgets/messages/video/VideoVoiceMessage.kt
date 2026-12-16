@@ -364,7 +364,18 @@ private fun CircleVideoPlayer(
     val videoState by videoPlayer.state.collectAsStateWithLifecycle()
     val isThisVideo = videoState.message?.messageId == message.messageId
 
+    var hasStarted by remember(message.messageId) { mutableStateOf(false) }
+
     var progress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isThisVideo) {
+        if (isThisVideo) {
+            hasStarted = true
+        } else if (hasStarted && isExpanded) {
+            // Сработает ТОЛЬКО после того, как видео уже играло и остановилось/закончилось
+            setCurrentVideo("")
+        }
+    }
 
     LaunchedEffect(isThisVideo, videoState.currentPositionMs) {
         if (isThisVideo) {
@@ -374,12 +385,6 @@ private fun CircleVideoPlayer(
         }
     }
 
-    // 3. Когда видео доиграло до конца (videoState.message сбросился в null), сворачиваем кружок
-    LaunchedEffect(videoState.message) {
-        if (videoState.message == null && isExpanded) {
-            setCurrentVideo("")
-        }
-    }
 
     // 4. Запускаем воспроизведение (внутри playCircleVideo уже есть voicePlayer.pauseIfPlaying())
     LaunchedEffect(message.messageId) {
