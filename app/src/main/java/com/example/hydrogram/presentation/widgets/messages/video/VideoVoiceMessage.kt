@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -57,10 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.Message
@@ -74,7 +70,6 @@ import com.example.hydrogram.ui.theme.DateSeparatorGreen
 import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Date
 import kotlin.math.roundToInt
@@ -93,6 +88,7 @@ fun CircleVideoMessage(
     bottomPaddingPx: Int,
     setCurrentVideo: (String) -> Unit,
     currentVideoId: String,
+    penpalId: String,
 ) {
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
@@ -242,7 +238,8 @@ fun CircleVideoMessage(
                         },
                         setCurrentVideo = { id ->
                             setCurrentVideo(id)
-                        }
+                        },
+                        penpalId = penpalId,
                     )
                 } else {
                     CirclePreview(
@@ -359,6 +356,7 @@ private fun CircleVideoPlayer(
     isExpanded: Boolean,
     getCurrentDuration: (Long) -> Unit,
     setCurrentVideo: (String) -> Unit,
+    penpalId: String,
 ) {
 
     val videoState by videoPlayer.state.collectAsStateWithLifecycle()
@@ -386,15 +384,18 @@ private fun CircleVideoPlayer(
 
 
     LaunchedEffect(message.messageId) {
-        videoPlayer.playCircleVideo(message)
+        videoPlayer.playCircleVideo(
+            message,
+            penpalId = penpalId,
+            )
     }
 
     DisposableEffect(message.messageId) {
         onDispose {
-            if (videoPlayer.state.value.message?.messageId == message.messageId) {
-                videoPlayer.stop()
-            }
-            getCurrentDuration(0L)
+//            if (videoPlayer.state.value.message?.messageId == message.messageId) {
+//                videoPlayer.stop()
+//            }
+//            getCurrentDuration(0L)
         }
     }
 
