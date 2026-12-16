@@ -50,11 +50,13 @@ class MainActivity : ComponentActivity() {
 
 
             val context = LocalContext.current
+
             val voicePlayerManager = remember { VoicePlayerManager(context) }
-            val videoPlayerManager = remember { VideoPlayerManager(
-                context,
-                voicePlayerManager = voicePlayerManager,
-            ) }
+            val videoPlayerManager = remember {
+                VideoPlayerManager(context, voicePlayerManager).also { videoManager ->
+                    voicePlayerManager.onStartPlaying = { videoManager.stop() }
+                }
+            }
 
             DisposableEffect(Unit) {
                 onDispose {
