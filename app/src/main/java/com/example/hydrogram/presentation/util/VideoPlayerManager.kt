@@ -1,6 +1,7 @@
 package com.example.hydrogram.presentation.util
 
 import android.content.Context
+import android.util.Log
 import android.view.TextureView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -25,6 +26,8 @@ class VideoPlayerManager(
 ) {
 
     val exoPlayer = ExoPlayer.Builder(context).build()
+
+    private var currentTextureView: TextureView? = null
 
     private val _state = MutableStateFlow(ActiveVoiceState())
     val state = _state.asStateFlow()
@@ -64,10 +67,19 @@ class VideoPlayerManager(
         senderName: String = "",
         penpalId: String = "",
     ) {
-        val url = message.videoUrl ?: return
 
-        // Ставим голосовое на паузу, если оно сейчас играет
+        if (_state.value.message?.messageId == message.messageId) {
+            _isCurrentVideoVisibleInChat.value = true
+            if (!exoPlayer.isPlaying) {
+                exoPlayer.play()
+            }
+            return
+        }
+
+        val url = message.videoUrl ?: return
         voicePlayerManager.pauseIfPlaying()
+
+        _isCurrentVideoVisibleInChat.value = true
 
         val initialDurationMs = (message.durationSeconds ?: 0) * 1000L
 
@@ -93,13 +105,6 @@ class VideoPlayerManager(
         exoPlayer.play()
     }
 
-    fun attachSurface(textureView: TextureView) {
-        exoPlayer.setVideoTextureView(textureView)
-    }
-
-    fun detachSurface(textureView: TextureView) {
-        exoPlayer.clearVideoTextureView(textureView)
-    }
 
     fun stop() {
         progressJob?.cancel()
@@ -138,6 +143,27 @@ class VideoPlayerManager(
         isVisible: Boolean,
     ) {
         _isCurrentVideoVisibleInChat.value = isVisible
+    }
+
+    fun attachSurface(textureView: TextureView) {
+        try {
+            currentTextureView = textureView
+            exoPlayer.setVideoTextureView(textureView)
+        } catch (e: Exception) {
+            Log.e("VideoPlayerManager", "attachSurface failed", e)
+        }
+    }
+
+    fun detachSurface(textureView: TextureView) {
+        try {
+            // Отвязываем ТОЛЬКО если поверх неё уже не привязался другой TextureView!
+            if (currentTextureView == textureView) {
+                exoPlayer.clearVideoTextureView(textureView)
+                currentTextureView = null
+            }
+        } catch (e: Exception) {
+            Log.e("VideoPlayerManager", "detachSurface failed", e)
+        }
     }
 
     private fun startProgressUpdates() {
