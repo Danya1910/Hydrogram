@@ -127,6 +127,25 @@ class VideoPlayerManager(
         }
     }
 
+    fun toggleSpeed() {
+        val nextSpeed = when (_state.value.speed) {
+            1f -> 1.5f
+            1.5f -> 2f
+            else -> 1f
+        }
+        exoPlayer.setPlaybackSpeed(nextSpeed)
+        _state.update { it.copy(speed = nextSpeed) }
+    }
+
+    fun seekTo(progress: Float) {
+        val duration = _state.value.durationMs
+        if (duration > 0L) {
+            val targetMs = (duration * progress.coerceIn(0f, 1f)).toLong()
+            exoPlayer.seekTo(targetMs)
+            _state.update { it.copy(currentPositionMs = targetMs) }
+        }
+    }
+
     fun pauseIfPlaying() {
         if (exoPlayer.isPlaying) {
             exoPlayer.pause()
