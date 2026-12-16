@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hydrogram.R
+import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.states.ActiveVoiceState
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Gray
@@ -200,7 +201,11 @@ fun CurrentVoiceMessageWidget(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     textAlign = TextAlign.Center,
-                    text = "Голосовое сообщение",
+                    text = if (voiceState.message is Message.CircleVideo) {
+                        "Видеосообщение"
+                    } else {
+                        "Голосовое сообщение"
+                    },
                     fontSize = 11.sp,
                     fontFamily = SfProText,
                     fontWeight = FontWeight.Normal,
