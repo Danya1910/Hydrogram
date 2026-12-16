@@ -107,7 +107,6 @@ import androidx.compose.ui.window.Popup
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.navigation.NavController
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -124,7 +123,6 @@ import com.example.hydrogram.presentation.states.MineState
 import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.CameraHolder
 import com.example.hydrogram.presentation.util.CopyTextToClipboard
-import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
@@ -1059,6 +1057,8 @@ private fun Content(
     val density = LocalDensity.current
 
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
+    val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
+    val activeVideoId = videoState.message?.messageId
 
 
     var contextMenuState by remember { mutableStateOf<ContextMenuState?>(null) }
@@ -1203,6 +1203,27 @@ private fun Content(
                 .mapNotNull { it.key as? String }
                 .filterNot { it.startsWith("date_") }
                 .toList()
+        }
+    }
+
+    LaunchedEffect(visibleMessageIds, activeVideoId) {
+        if(activeVideoId != null) {
+            val isVisible = activeVideoId in visibleMessageIds
+            videoPlayerManager.setCurrentVideoVisibleInChat(
+                isVisible = isVisible
+            )
+        } else {
+            videoPlayerManager.setCurrentVideoVisibleInChat(
+                isVisible = false
+            )
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            videoPlayerManager.setCurrentVideoVisibleInChat(
+                isVisible = false
+            )
         }
     }
 
