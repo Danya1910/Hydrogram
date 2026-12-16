@@ -207,7 +207,7 @@ private fun Content(
     }
 
     val animatedTopPadding by animateDpAsState(
-        targetValue = if (voiceState.message != null) 60.dp else 0.dp,
+        targetValue = if (activeMediaState.message != null) 60.dp else 0.dp,
         animationSpec = tween(300),
     )
 
