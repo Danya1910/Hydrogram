@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Base64
 import android.util.Log
+import android.view.TextureView
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -1058,6 +1059,8 @@ private fun Content(
 
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
     val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
+    val isVisibleInChat by videoPlayerManager.isCurrentVideoVisibleInChat.collectAsStateWithLifecycle()
+    var savedTextureView by remember { mutableStateOf<TextureView?>(null) }
     val activeVideoId = videoState.message?.messageId
 
 
@@ -1070,7 +1073,11 @@ private fun Content(
     var isStickerWidgetVisible by remember { mutableStateOf(false) }
     var currentEditingMessage by remember { mutableStateOf<Message?>(null) }
     var currentReactingMessage by remember { mutableStateOf<Message?>(null) }
-    var currentPlayingMessageId by remember { mutableStateOf("") }
+    var currentPlayingMessageId by remember {
+        mutableStateOf(
+            videoPlayerManager.state.value.message?.messageId ?:
+            voicePlayerManager.state.value.message?.messageId ?:"")
+    }
     var circleVideoDuration by remember { mutableStateOf(0L) }
     var firstUnreadMessageId by remember { mutableStateOf<String?>(null) }
     var hasInitializedUnreadId by remember { mutableStateOf(false) }
@@ -1216,6 +1223,12 @@ private fun Content(
             videoPlayerManager.setCurrentVideoVisibleInChat(
                 isVisible = false
             )
+        }
+    }
+
+    LaunchedEffect(isVisibleInChat, savedTextureView) {
+        if (isVisibleInChat && savedTextureView != null) {
+            videoPlayerManager.attachSurface(savedTextureView!!)
         }
     }
 
