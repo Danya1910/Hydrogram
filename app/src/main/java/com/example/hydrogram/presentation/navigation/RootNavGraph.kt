@@ -122,7 +122,7 @@ fun RootNavGraph(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 64.dp, end = 16.dp)
+                .padding(top = 64.dp)
         ) {
             activeCircleVideo?.let { circleMsg ->
                 CircleMessageWidget(
