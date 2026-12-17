@@ -99,6 +99,7 @@ fun VoiceWidget(
     messageData: MessageData,
     setCurrentVideo: (String) -> Unit,
     penpalId: String,
+    senderName: String,
 ) {
 
     val voice = message as Message.Voice
@@ -116,9 +117,6 @@ fun VoiceWidget(
             (message.durationSeconds ?: 0) * 1000L
         }
     }
-
-    // Имя отправителя для верхней плашки плеера
-    val senderName = if (isMine) "Я доделать" else "Собес доделать"
 
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
@@ -484,6 +482,7 @@ fun VoiceReplyWidget(
     messageCallbacks: MessageCallbacks,
     messageData: MessageData,
     penpalId: String,
+    senderName: String,
 ) {
 
     val voice = message as Message.Voice
@@ -501,9 +500,6 @@ fun VoiceReplyWidget(
             (message.durationSeconds ?: 0) * 1000L
         }
     }
-
-    val senderName = if (isMine) "Я додел" else "Собес додел"
-
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
