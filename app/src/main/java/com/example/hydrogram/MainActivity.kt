@@ -18,7 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
+import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.navigation.RootNavGraph
+import com.example.hydrogram.presentation.util.MediaQueueItem
 import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.google.firebase.Firebase
@@ -55,6 +57,29 @@ class MainActivity : ComponentActivity() {
             val videoPlayerManager = remember {
                 VideoPlayerManager(context, voicePlayerManager).also { videoManager ->
                     voicePlayerManager.onStartPlaying = { videoManager.stop() }
+                }
+            }
+
+            val playNextInQueue: (MediaQueueItem, List<MediaQueueItem>) -> Unit = { item, queue ->
+                when (val msg = item.message) {
+                    is Message.Voice -> {
+                        voicePlayerManager.setQueue(queue)
+                        voicePlayerManager.togglePlay(msg, item.senderName, item.penpalId)
+                    }
+                    is Message.CircleVideo -> {
+                        videoPlayerManager.setQueue(queue)
+                        videoPlayerManager.playCircleVideo(msg, item.senderName, item.penpalId)
+                    }
+                    else -> {}
+                }
+            }
+
+            LaunchedEffect(voicePlayerManager, videoPlayerManager) {
+                voicePlayerManager.onPlayNext = { next ->
+                    playNextInQueue(next, voicePlayerManager.getQueue())
+                }
+                videoPlayerManager.onPlayNext = { next ->
+                    playNextInQueue(next, videoPlayerManager.getQueue())
                 }
             }
 
