@@ -89,6 +89,7 @@ fun CircleVideoMessage(
     setCurrentVideo: (String) -> Unit,
     currentVideoId: String,
     penpalId: String,
+    senderName: String,
 ) {
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
@@ -240,6 +241,7 @@ fun CircleVideoMessage(
                             setCurrentVideo(id)
                         },
                         penpalId = penpalId,
+                        senderName = senderName,
                     )
                 } else {
                     CirclePreview(
@@ -268,7 +270,7 @@ fun CircleVideoMessage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = if(isMine) 0.dp else 16.dp
+                        start = if (isMine) 0.dp else 16.dp
                     ),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -357,6 +359,7 @@ private fun CircleVideoPlayer(
     getCurrentDuration: (Long) -> Unit,
     setCurrentVideo: (String) -> Unit,
     penpalId: String,
+    senderName: String,
 ) {
 
     val videoState by videoPlayer.state.collectAsStateWithLifecycle()
@@ -389,7 +392,8 @@ private fun CircleVideoPlayer(
         videoPlayer.playCircleVideo(
             message,
             penpalId = penpalId,
-            )
+            senderName = senderName,
+        )
     }
 
     LaunchedEffect(isVisibleInChat, isThisVideo, savedTextureView) {
