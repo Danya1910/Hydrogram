@@ -60,26 +60,41 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val playNextInQueue: (MediaQueueItem, List<MediaQueueItem>) -> Unit = { item, queue ->
-                when (val msg = item.message) {
-                    is Message.Voice -> {
-                        voicePlayerManager.setQueue(queue)
-                        voicePlayerManager.togglePlay(msg, item.senderName, item.penpalId)
+            val playNextInQueue: (MediaQueueItem, List<MediaQueueItem>, Float) -> Unit =
+                { item, queue, currentSpeed ->
+                    when (val msg = item.message) {
+                        is Message.Voice -> {
+                            voicePlayerManager.setQueue(queue)
+                            voicePlayerManager.togglePlay(
+                                msg,
+                                item.senderName,
+                                item.penpalId,
+                                initialSpeed = currentSpeed
+                            )
+                        }
+
+                        is Message.CircleVideo -> {
+                            videoPlayerManager.setQueue(queue)
+                            videoPlayerManager.playCircleVideo(
+                                msg,
+                                item.senderName,
+                                item.penpalId,
+                                initialSpeed = currentSpeed
+                            )
+                        }
+
+                        else -> {}
                     }
-                    is Message.CircleVideo -> {
-                        videoPlayerManager.setQueue(queue)
-                        videoPlayerManager.playCircleVideo(msg, item.senderName, item.penpalId)
-                    }
-                    else -> {}
                 }
-            }
 
             LaunchedEffect(voicePlayerManager, videoPlayerManager) {
                 voicePlayerManager.onPlayNext = { next ->
-                    playNextInQueue(next, voicePlayerManager.getQueue())
+                    val currentSpeed = voicePlayerManager.state.value.speed
+                    playNextInQueue(next, voicePlayerManager.getQueue(), currentSpeed)
                 }
                 videoPlayerManager.onPlayNext = { next ->
-                    playNextInQueue(next, videoPlayerManager.getQueue())
+                    val currentSpeed = videoPlayerManager.state.value.speed
+                    playNextInQueue(next, videoPlayerManager.getQueue(), currentSpeed)
                 }
             }
 
