@@ -78,8 +78,10 @@ class VideoPlayerManager(
         message: Message.CircleVideo,
         senderName: String = "",
         penpalId: String = "",
+        initialSpeed: Float? = null,
     ) {
 
+        val speedToUse = initialSpeed ?: _state.value.speed
         voicePlayerManager.stop()
 
         if (_state.value.message?.messageId == message.messageId) {
@@ -102,6 +104,7 @@ class VideoPlayerManager(
             penpalId = penpalId,
             isPlaying = true,
             currentPositionMs = 0L,
+            speed = speedToUse,
             durationMs = initialDurationMs
         )
 
@@ -111,6 +114,8 @@ class VideoPlayerManager(
                 .setMediaId(message.messageId)
                 .build()
         )
+
+        exoPlayer.setPlaybackSpeed(speedToUse)
         exoPlayer.repeatMode = Player.REPEAT_MODE_OFF
         exoPlayer.volume = 1f
         exoPlayer.prepare()
