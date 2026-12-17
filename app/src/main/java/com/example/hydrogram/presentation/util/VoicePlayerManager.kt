@@ -80,8 +80,9 @@ class VoicePlayerManager(
         message: Message,
         senderName: String,
         penpalId: String,
+        initialSpeed: Float? = null,
     ) {
-
+        val speedToUse = initialSpeed ?: _state.value.speed
         onStartPlaying?.invoke()
 
         val currentMsg = _state.value.message
@@ -108,10 +109,10 @@ class VoicePlayerManager(
                 isPlaying = true,
                 currentPositionMs = 0L,
                 durationMs = initialDurationMs,
-                speed = _state.value.speed
+                speed = speedToUse
             )
             exoPlayer.setMediaItem(MediaItem.fromUri(url))
-            exoPlayer.setPlaybackSpeed(_state.value.speed)
+            exoPlayer.setPlaybackSpeed(speedToUse)
             exoPlayer.prepare()
             exoPlayer.play()
         }
