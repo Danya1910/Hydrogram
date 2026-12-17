@@ -1659,6 +1659,26 @@ private fun Content(
             }
         }
 
+        AnimatedVisibility(
+            visible = isRecording || isVideoRecording,
+            enter = fadeIn(animationSpec = tween(durationMillis = 250)),
+            exit = fadeOut(animationSpec = tween(durationMillis = 250)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeChild(
+                        state = hazeState,
+                        style = HazeStyle(
+                            backgroundColor = LightGrayBackground,
+                            blurRadius = 10.dp,
+                            tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                            noiseFactor = 0.001f
+                        ),
+                    )
+            )
+        }
+
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
