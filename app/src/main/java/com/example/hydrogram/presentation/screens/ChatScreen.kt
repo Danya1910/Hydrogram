@@ -1660,7 +1660,7 @@ private fun Content(
         }
 
         AnimatedVisibility(
-            visible = isRecording || isVideoRecording,
+            visible =  isVideoRecording,
             enter = fadeIn(animationSpec = tween(durationMillis = 250)),
             exit = fadeOut(animationSpec = tween(durationMillis = 250)),
         ) {
