@@ -2111,6 +2111,8 @@ private fun MessageItem(
                         messageCallbacks = callbacks,
                         currentVideoId = currentPlayingMessageId,
                         penpalId = penpalData?.uid ?: "",
+                        senderName = if(message.senderId == mineId) "Вы"
+                        else penpalData?.userName ?: ""
                     )
                 }
 
@@ -2295,6 +2297,8 @@ private fun MessageItem(
                         messageCallbacks = callbacks,
                         currentVideoId = currentPlayingMessageId,
                         penpalId = penpalData?.uid ?: "",
+                        senderName = if(message.senderId == mineId) "Вы"
+                        else penpalData?.userName ?: ""
                     )
                 }
 
