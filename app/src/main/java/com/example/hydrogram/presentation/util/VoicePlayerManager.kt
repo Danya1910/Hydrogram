@@ -31,6 +31,9 @@ class VoicePlayerManager(
     private var progressJob: Job? = null
     var onStartPlaying: (() -> Unit)? = null
 
+    private var queue: List<MediaQueueItem> = emptyList()
+    var onPlayNext: ((MediaQueueItem) -> Unit)? = null
+
     init {
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -57,7 +60,16 @@ class VoicePlayerManager(
                         }
                     }
                 } else if(playbackState == Player.STATE_ENDED) {
-                    stop()
+                    val currentId = _state.value.message?.messageId
+                    val currentIndex = queue.indexOfFirst { it.message.messageId == currentId }
+                    val nextItem = if (currentIndex != -1) queue.getOrNull(currentIndex + 1)
+                    else null
+
+                    if (nextItem != null) {
+                        onPlayNext?.invoke(nextItem)
+                    } else {
+                        stop()
+                    }
                 }
             }
 
