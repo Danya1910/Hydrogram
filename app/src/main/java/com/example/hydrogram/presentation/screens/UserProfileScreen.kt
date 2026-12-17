@@ -107,6 +107,7 @@ import com.example.hydrogram.presentation.states.MineState
 import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.GlassBackground
 import com.example.hydrogram.presentation.util.GlassBorder
+import com.example.hydrogram.presentation.util.MediaQueueItem
 import com.example.hydrogram.presentation.util.SharedPhotoItem
 import com.example.hydrogram.presentation.util.UserInfoRowItem
 import com.example.hydrogram.presentation.util.VideoPlayerManager
@@ -974,6 +975,19 @@ private fun Content(
     val audioVideoMessages = remember(currentUserMedia.voices) {
         currentUserMedia.voices.filter { it is Message.Voice || it is Message.CircleVideo }
     }
+
+    val profileMediaQueue = remember(audioVideoMessages, userData, userId) {
+        val penpalName = (userData as? UserState.Success)?.user?.name ?: ""
+        audioVideoMessages.map { msg ->
+            val sender = if (msg.senderId == userId) penpalName else "Вы"
+            MediaQueueItem(
+                message = msg,
+                senderName = sender,
+                penpalId = userId
+            )
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1051,6 +1065,7 @@ private fun Content(
                                 if (videoState.message?.messageId == message.messageId) {
                                     videoPlayerManager.togglePlayPause()
                                 } else {
+                                    videoPlayerManager.setQueue(profileMediaQueue)
                                     videoPlayerManager.playCircleVideo(
                                         message = message,
                                         senderName = senderName,
@@ -1061,6 +1076,7 @@ private fun Content(
                                     )
                                 }
                             } else {
+                                voicePlayerManager.setQueue(profileMediaQueue)
                                 videoPlayerManager.stop()
                                 voicePlayerManager.togglePlay(
                                     message = message,
