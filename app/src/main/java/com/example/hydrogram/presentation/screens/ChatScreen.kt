@@ -1120,7 +1120,7 @@ private fun Content(
         messages
             .filter { it is Message.Voice || it is Message.CircleVideo }
             .map { msg ->
-                val name = if (msg.senderId == mineId) mineName else penpalName
+                val name = if (msg.senderId == mineId) "Вы" else penpalName
                 MediaQueueItem(msg, name, penpalData?.uid ?: "")
             }
     }
