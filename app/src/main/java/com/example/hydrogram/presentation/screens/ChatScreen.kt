@@ -126,6 +126,7 @@ import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.CameraHolder
 import com.example.hydrogram.presentation.util.CopyTextToClipboard
 import com.example.hydrogram.presentation.util.GlassBorder
+import com.example.hydrogram.presentation.util.MediaQueueItem
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.VideoPlayerManager
@@ -1091,8 +1092,9 @@ private fun Content(
     var currentReactingMessage by remember { mutableStateOf<Message?>(null) }
     var currentPlayingMessageId by remember {
         mutableStateOf(
-            videoPlayerManager.state.value.message?.messageId ?:
-            voicePlayerManager.state.value.message?.messageId ?:"")
+            videoPlayerManager.state.value.message?.messageId
+                ?: voicePlayerManager.state.value.message?.messageId ?: ""
+        )
     }
     var circleVideoDuration by remember { mutableStateOf(0L) }
     var firstUnreadMessageId by remember { mutableStateOf<String?>(null) }
@@ -1108,6 +1110,21 @@ private fun Content(
     var audioPermissionAsked by remember { mutableStateOf(false) }
     var videoPermissionAsked by remember { mutableStateOf(false) }
 
+    val mediaQueue = remember(
+        messages,
+        mineId,
+        mineName,
+        penpalName,
+        penpalData?.uid
+    ) {
+        messages
+            .filter { it is Message.Voice || it is Message.CircleVideo }
+            .map { msg ->
+                val name = if (msg.senderId == mineId) mineName else penpalName
+                MediaQueueItem(msg, name, penpalData?.uid ?: "")
+            }
+    }
+
     val audioPermissionsState = rememberMultiplePermissionsState(
         permissions = listOf(Manifest.permission.RECORD_AUDIO)
     )
@@ -1119,6 +1136,10 @@ private fun Content(
         )
     )
 
+    LaunchedEffect(videoState.message?.messageId) {
+        currentPlayingMessageId = videoState.message?.messageId ?: ""
+    }
+
     LaunchedEffect(audioPermissionsState.allPermissionsGranted) {
         if (!audioPermissionsState.allPermissionsGranted &&
             audioPermissionsState.permissions.any { it.status.isGranted.not() } &&
@@ -1129,7 +1150,6 @@ private fun Content(
             audioPermissionDenied = false
         }
     }
-
 
 
     val gifImageLoader = remember(context) {
@@ -1230,7 +1250,7 @@ private fun Content(
     }
 
     LaunchedEffect(visibleMessageIds, activeVideoId) {
-        if(activeVideoId != null) {
+        if (activeVideoId != null) {
             val isVisible = activeVideoId in visibleMessageIds
             videoPlayerManager.setCurrentVideoVisibleInChat(
                 isVisible = isVisible
@@ -1566,7 +1586,8 @@ private fun Content(
                                         message.images?.size,
                                         message,
                                     )
-                                }
+                                },
+                                mediaQueue = mediaQueue,
                             )
                             Spacer(Modifier.height(4.dp))
                         }
@@ -1966,6 +1987,7 @@ private fun MessageItem(
     onLongClick: (Message, IntOffset, IntSize) -> Unit,
     onScrollToMessage: (String) -> Unit,
     setCurrentFullSizeImage: (String?, String?, Long?) -> Unit,
+    mediaQueue: List<MediaQueueItem>,
 ) {
     var coordinates: LayoutCoordinates? = null
     val boxModifier = Modifier.onGloballyPositioned { coordinates = it }
@@ -2078,8 +2100,9 @@ private fun MessageItem(
                             messageData = messageData,
                             setCurrentVideo = onSetCurrentVideo,
                             penpalId = penpalData?.uid ?: "",
-                            senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.name ?: ""
+                            senderName = if (message.senderId == mineId) "Вы"
+                            else penpalData?.name ?: "",
+                            mediaQueue = mediaQueue,
                         )
                     } else {
                         VoiceReplyWidget(
@@ -2091,8 +2114,9 @@ private fun MessageItem(
                             messageCallbacks = callbacks,
                             messageData = messageData,
                             penpalId = penpalData?.uid ?: "",
-                            senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.name ?: ""
+                            senderName = if (message.senderId == mineId) "Вы"
+                            else penpalData?.name ?: "",
+                            mediaQueue = mediaQueue,
                         )
                     }
                 }
@@ -2111,7 +2135,7 @@ private fun MessageItem(
                         messageCallbacks = callbacks,
                         currentVideoId = currentPlayingMessageId,
                         penpalId = penpalData?.uid ?: "",
-                        senderName = if(message.senderId == mineId) "Вы"
+                        senderName = if (message.senderId == mineId) "Вы"
                         else penpalData?.name ?: ""
                     )
                 }
@@ -2264,9 +2288,10 @@ private fun MessageItem(
                             messageData = messageData,
                             setCurrentVideo = onSetCurrentVideo,
                             penpalId = penpalData?.uid ?: "",
-                            senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.name ?: ""
-                            )
+                            senderName = if (message.senderId == mineId) "Вы"
+                            else penpalData?.name ?: "",
+                            mediaQueue = mediaQueue,
+                        )
                     } else {
                         VoiceReplyWidget(
                             audioPlayer = voicePlayerManager,
@@ -2277,9 +2302,11 @@ private fun MessageItem(
                             messageCallbacks = callbacks,
                             messageData = messageData,
                             penpalId = penpalData?.uid ?: "",
-                            senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.name ?: ""
-                        )
+                            senderName = if (message.senderId == mineId) "Вы"
+                            else penpalData?.name ?: "",
+                            mediaQueue = mediaQueue,
+
+                            )
                     }
                 }
 
@@ -2297,7 +2324,7 @@ private fun MessageItem(
                         messageCallbacks = callbacks,
                         currentVideoId = currentPlayingMessageId,
                         penpalId = penpalData?.uid ?: "",
-                        senderName = if(message.senderId == mineId) "Вы"
+                        senderName = if (message.senderId == mineId) "Вы"
                         else penpalData?.name ?: ""
                     )
                 }
