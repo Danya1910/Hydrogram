@@ -77,6 +77,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.hydrogram.presentation.screens.PlaceholderContent
 import com.example.hydrogram.presentation.screens.decodeBase64Image
+import com.example.hydrogram.presentation.util.MediaQueueItem
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.ReactionsBlock
@@ -100,6 +101,7 @@ fun VoiceWidget(
     setCurrentVideo: (String) -> Unit,
     penpalId: String,
     senderName: String,
+    mediaQueue: List<MediaQueueItem>,
 ) {
 
     val voice = message as Message.Voice
@@ -272,6 +274,7 @@ fun VoiceWidget(
                                 onClick = {
                                     videoPlayer.stop()
                                     setCurrentVideo("")
+                                    audioPlayer.setQueue(mediaQueue)
                                     audioPlayer.togglePlay(
                                         message = message,
                                         senderName = senderName,
@@ -483,6 +486,7 @@ fun VoiceReplyWidget(
     messageData: MessageData,
     penpalId: String,
     senderName: String,
+    mediaQueue: List<MediaQueueItem>,
 ) {
 
     val voice = message as Message.Voice
@@ -838,6 +842,7 @@ fun VoiceReplyWidget(
                                     isPlaying = isPlaying,
                                     onClick = {
                                         videoPlayer.stop()
+                                        audioPlayer.setQueue(mediaQueue)
                                         audioPlayer.togglePlay(
                                             message = message,
                                             senderName = senderName,
