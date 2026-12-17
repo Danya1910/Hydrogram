@@ -2078,6 +2078,8 @@ private fun MessageItem(
                             messageData = messageData,
                             setCurrentVideo = onSetCurrentVideo,
                             penpalId = penpalData?.uid ?: "",
+                            senderName = if(message.senderId == mineId) "Вы"
+                            else penpalData?.userName ?: ""
                         )
                     } else {
                         VoiceReplyWidget(
@@ -2089,6 +2091,8 @@ private fun MessageItem(
                             messageCallbacks = callbacks,
                             messageData = messageData,
                             penpalId = penpalData?.uid ?: "",
+                            senderName = if(message.senderId == mineId) "Вы"
+                            else penpalData?.userName ?: ""
                         )
                     }
                 }
@@ -2258,7 +2262,8 @@ private fun MessageItem(
                             messageData = messageData,
                             setCurrentVideo = onSetCurrentVideo,
                             penpalId = penpalData?.uid ?: "",
-
+                            senderName = if(message.senderId == mineId) "Вы"
+                            else penpalData?.userName ?: ""
                             )
                     } else {
                         VoiceReplyWidget(
@@ -2270,6 +2275,8 @@ private fun MessageItem(
                             messageCallbacks = callbacks,
                             messageData = messageData,
                             penpalId = penpalData?.uid ?: "",
+                            senderName = if(message.senderId == mineId) "Вы"
+                            else penpalData?.userName ?: ""
                         )
                     }
                 }
