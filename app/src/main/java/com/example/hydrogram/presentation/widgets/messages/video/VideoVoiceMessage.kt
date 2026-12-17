@@ -393,6 +393,7 @@ private fun CircleVideoPlayer(
             message,
             penpalId = penpalId,
             senderName = senderName,
+            initialSpeed = voicePlayer.state.value.speed
         )
     }
 
