@@ -1822,6 +1822,8 @@ private fun Content(
                     isVideoRecording = isVideoRecording,
                     changeRecordState = { isRecording = it },
                     onRecordStart = {
+                        videoPlayerManager.stop()
+                        voicePlayerManager.stop()
                         chatViewModel.startRecording()
                     },
                     onRecordStop = {
@@ -1838,6 +1840,10 @@ private fun Content(
                     },
                     onRecordCancel = { chatViewModel.cancelRecording() },
                     videoRecordingToggle = { isVideoNow ->
+                        if (isVideoNow) {
+                            videoPlayerManager.stop()
+                            voicePlayerManager.stop()
+                        }
                         isCancelVideo = false
                         isVideoRecording = isVideoNow
                     },
