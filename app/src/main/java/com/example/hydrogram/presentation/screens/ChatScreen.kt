@@ -2079,7 +2079,7 @@ private fun MessageItem(
                             setCurrentVideo = onSetCurrentVideo,
                             penpalId = penpalData?.uid ?: "",
                             senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.userName ?: ""
+                            else penpalData?.name ?: ""
                         )
                     } else {
                         VoiceReplyWidget(
@@ -2092,7 +2092,7 @@ private fun MessageItem(
                             messageData = messageData,
                             penpalId = penpalData?.uid ?: "",
                             senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.userName ?: ""
+                            else penpalData?.name ?: ""
                         )
                     }
                 }
@@ -2112,7 +2112,7 @@ private fun MessageItem(
                         currentVideoId = currentPlayingMessageId,
                         penpalId = penpalData?.uid ?: "",
                         senderName = if(message.senderId == mineId) "Вы"
-                        else penpalData?.userName ?: ""
+                        else penpalData?.name ?: ""
                     )
                 }
 
@@ -2265,7 +2265,7 @@ private fun MessageItem(
                             setCurrentVideo = onSetCurrentVideo,
                             penpalId = penpalData?.uid ?: "",
                             senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.userName ?: ""
+                            else penpalData?.name ?: ""
                             )
                     } else {
                         VoiceReplyWidget(
@@ -2278,7 +2278,7 @@ private fun MessageItem(
                             messageData = messageData,
                             penpalId = penpalData?.uid ?: "",
                             senderName = if(message.senderId == mineId) "Вы"
-                            else penpalData?.userName ?: ""
+                            else penpalData?.name ?: ""
                         )
                     }
                 }
@@ -2298,7 +2298,7 @@ private fun MessageItem(
                         currentVideoId = currentPlayingMessageId,
                         penpalId = penpalData?.uid ?: "",
                         senderName = if(message.senderId == mineId) "Вы"
-                        else penpalData?.userName ?: ""
+                        else penpalData?.name ?: ""
                     )
                 }
 
