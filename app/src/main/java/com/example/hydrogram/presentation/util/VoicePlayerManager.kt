@@ -157,6 +157,10 @@ class VoicePlayerManager(
         exoPlayer.release()
     }
 
+    fun setQueue(items: List<MediaQueueItem>) { queue = items }
+
+    fun getQueue(): List<MediaQueueItem> = queue
+
     private fun startProgressUpdates() {
         progressJob?.cancel()
         progressJob = scope.launch {
