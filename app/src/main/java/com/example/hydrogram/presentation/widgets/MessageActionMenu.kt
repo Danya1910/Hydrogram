@@ -121,24 +121,12 @@ fun MessageActionMenu(
                 Spacer(
                     modifier = Modifier
                         .matchParentSize()
-
-                        .glassEffect(
-                            lightAngle = 0.45f,
-                            cornerRadius = 22.dp,
-                            frost = 14f,
-                            refraction = 20f,
-                            depth = 16f,
-                            lightIntensity = 0.6f
-                        )
                 )
                 Spacer(
                     modifier = Modifier
                         .matchParentSize()
                         .padding(1.dp)
                         .clip(CircleShape)
-                        .background(
-                            color = LightBlack.copy(alpha = 0.6f),
-                        )
                 )
             }
             listOfReactions.forEach { reaction ->
@@ -166,14 +154,6 @@ fun MessageActionMenu(
             Spacer(
                 modifier = Modifier
                     .matchParentSize()
-                    .glassEffect(
-                        lightAngle = 0.45f,
-                        cornerRadius = 34.dp,
-                        frost = 14f,
-                        refraction = 20f,
-                        depth = 16f,
-                        lightIntensity = 0.6f
-                    )
             )
             Spacer(
                 modifier = Modifier
@@ -181,9 +161,6 @@ fun MessageActionMenu(
                     .padding(1.dp)
                     .clip(
                         shape = RoundedCornerShape(34.dp)
-                    )
-                    .background(
-                        brush = rowGradient,
                     )
             )
             Column(
