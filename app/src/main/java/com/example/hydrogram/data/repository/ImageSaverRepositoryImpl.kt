@@ -8,12 +8,12 @@ import android.provider.MediaStore
 import com.example.hydrogram.domain.repository.ImageSaverRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.Dispatcher
+
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.IOException
 import javax.inject.Inject
-import kotlin.jvm.Throws
+
 
 class ImageSaverRepositoryImpl @Inject constructor(
     private val context: Context,
