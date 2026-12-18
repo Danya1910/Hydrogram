@@ -643,7 +643,6 @@ fun ChatScreen(
                         )
                     }
 
-                    // Меню действий с автозамером размера
                     Box(
                         modifier = Modifier
                             .onSizeChanged { measuredSize ->
@@ -652,7 +651,6 @@ fun ChatScreen(
                             .offset {
                                 IntOffset(x = menuOffsetX, y = menuOffsetY)
                             }
-                            // Скрываем на 1 кадр, пока menuSize еще (0, 0), чтобы не было скачка
                             .alpha(if (menuSize == IntSize.Zero) 0f else 1f)
                     ) {
                         MessageActionMenu(
@@ -1824,7 +1822,7 @@ private fun Content(
 
 
                         val messageScale by animateFloatAsState(
-                            targetValue = if (isHighlighted) 1.08f else 1f,
+                            targetValue = if (isHighlighted) 1.035f else 1f,
                             animationSpec = spring(
                                 dampingRatio = 0.35f,
                                 stiffness = 300f,
