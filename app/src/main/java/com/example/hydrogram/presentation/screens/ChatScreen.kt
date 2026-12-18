@@ -551,46 +551,36 @@ fun ChatScreen(
                 val mineUser = (mineData as? MineState.Success)?.user
                 val penpalUser = (penpalData as? UserState.Success)?.user
 
-                // Храним реальный размер меню после его композиции
                 var menuSize by remember(state.message.messageId) { mutableStateOf(IntSize.Zero) }
 
                 val spacingPx = with(density) { 8.dp.roundToPx() }
-                val topSafeMarginPx = with(density) { 56.dp.roundToPx() }    // Отступ под статус-бар
-                val bottomSafeMarginPx = with(density) { 24.dp.roundToPx() } // Отступ снизу экрана
+                val topSafeMarginPx = with(density) { 56.dp.roundToPx() }
+                val bottomSafeMarginPx = with(density) { 24.dp.roundToPx() }
                 val sideMarginPx = with(density) { 12.dp.roundToPx() }
 
-                // 1. Расчёт координаты X (по правому краю для своих, по левому для чужих)
                 val rawMenuX = if (state.isMine) {
-                    // Привязываем правый край меню к правому краю сообщения (или экрана)
                     (state.position.x + state.size.width) - menuSize.width
                 } else {
                     state.position.x
                 }
-                // Гарантируем, что меню не выйдет за левый и правый края экрана
                 val maxMenuX = (screenWidthPx.toInt() - menuSize.width - sideMarginPx).coerceAtLeast(sideMarginPx)
                 val menuOffsetX = rawMenuX.coerceIn(sideMarginPx, maxMenuX)
 
-                // 2. Расчёт координаты Y на основе РЕАЛЬНОЙ высоты menuSize.height
                 val spaceBelow = screenHeightPx.toInt() - (state.position.y + state.size.height + spacingPx) - bottomSafeMarginPx
                 val spaceAbove = state.position.y - spacingPx - topSafeMarginPx
 
                 val rawMenuY = when {
-                    // Хватает места снизу -> ставим прямо под сообщением
                     menuSize.height <= spaceBelow -> {
                         state.position.y + state.size.height + spacingPx
                     }
-                    // Не хватает снизу, но хватает сверху -> ставим над сообщением
                     menuSize.height <= spaceAbove -> {
                         state.position.y - menuSize.height - spacingPx
                     }
-                    // Сообщение слишком большое (не влезает ни сверху, ни снизу) ->
-                    // прижимаем меню к низу экрана поверх нижней части сообщения
                     else -> {
                         screenHeightPx.toInt() - menuSize.height - bottomSafeMarginPx
                     }
                 }
 
-                // Жестко зажимаем Y в пределах экрана, чтобы ни при каких условиях не ушло за рамки
                 val maxMenuY = (screenHeightPx.toInt() - menuSize.height - bottomSafeMarginPx).coerceAtLeast(topSafeMarginPx)
                 val menuOffsetY = rawMenuY.coerceIn(topSafeMarginPx, maxMenuY)
 
@@ -605,7 +595,6 @@ fun ChatScreen(
                             contextMenuState = null
                         }
                 ) {
-                    // Копия выбранного сообщения
                     Box(
                         modifier = Modifier
                             .offset { state.position }
@@ -1324,14 +1313,12 @@ private fun Content(
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
 
-    val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
     val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
     val isVisibleInChat by videoPlayerManager.isCurrentVideoVisibleInChat.collectAsStateWithLifecycle()
     var savedTextureView by remember { mutableStateOf<TextureView?>(null) }
     val activeVideoId = videoState.message?.messageId
 
 
-    var contextMenuState by remember { mutableStateOf<ContextMenuState?>(null) }
     var textState by remember { mutableStateOf("") }
     var isVideoRecording by remember { mutableStateOf(false) }
     var isCancelVideo by remember { mutableStateOf(false) }
@@ -1339,7 +1326,6 @@ private fun Content(
     var isRecording by remember { mutableStateOf(false) }
     var isStickerWidgetVisible by remember { mutableStateOf(false) }
     var currentEditingMessage by remember { mutableStateOf<Message?>(null) }
-    var currentReactingMessage by remember { mutableStateOf<Message?>(null) }
     var currentPlayingMessageId by remember {
         mutableStateOf(
             videoPlayerManager.state.value.message?.messageId
@@ -1355,7 +1341,6 @@ private fun Content(
     val isExpanded = currentMessageAnswer != null
 
     var audioPermissionDenied by remember { mutableStateOf(false) }
-    var videoPermissionDenied by remember { mutableStateOf(false) }
 
     var audioPermissionAsked by remember { mutableStateOf(false) }
     var videoPermissionAsked by remember { mutableStateOf(false) }
@@ -1539,7 +1524,7 @@ private fun Content(
 
         cameraHolder.warmUp(
             lifecycleOwner = lifecycleOwner,
-            onReady = { /* ничего, isReady уже обновился внутри */ },
+            onReady = {},
             onError = { Log.e("ChatScreen", "Camera warmUp failed", it) },
         )
     }
@@ -1866,69 +1851,6 @@ private fun Content(
                 }
             }
         }
-
-
-//        contextMenuState?.let { state ->
-//            Popup(
-//                alignment = Alignment.TopStart,
-//                offset = IntOffset(
-//                    x = state.position.x + state.size.width / 2,
-//                    y = state.position.y - 52,
-//                ),
-//                onDismissRequest = {
-//                    contextMenuState = null
-//                    currentReactingMessage = null
-//                    currentEditingMessage = null
-//                }
-//            ) {
-//                MessageActionMenu(
-//                    onReactionClick = { reaction ->
-//                        chatViewModel.toggleReaction(
-//                            reaction = reaction,
-//                            chatId = chatId,
-//                            messageId = currentReactingMessage?.messageId ?: "",
-//                        )
-//                        contextMenuState = null
-//                        currentReactingMessage = null
-//                    },
-//                    onCopyClick = if (currentReactingMessage?.type == "text") {
-//                        {
-//                            CopyTextToClipboard(
-//                                context = context,
-//                                text = (currentReactingMessage as Message.Text).text ?: "",
-//                            )
-//                            contextMenuState = null
-//                            currentReactingMessage = null
-//                        }
-//                    } else null,
-//                    onAnswerClick = {
-//                        currentMessageAnswerChange(currentReactingMessage)
-//                        contextMenuState = null
-//                    },
-//                    onDeleteClick = {
-//                        chatViewModel.deleteMessage(
-//                            chatId = chatId,
-//                            messageId = currentReactingMessage?.messageId ?: "",
-//                        )
-//                        contextMenuState = null
-//                        currentReactingMessage = null
-//                    },
-//                    onEditClick = if (
-//                        currentReactingMessage?.type == "text" &&
-//                        currentReactingMessage?.senderId == mineId
-//                    ) {
-//                        {
-//                            currentEditingMessage = currentReactingMessage
-//                            textState = (currentEditingMessage as Message.Text).text ?: ""
-//                            contextMenuState = null
-//                            currentReactingMessage = null
-//                            currentMessageAnswerChange(null)
-//                        }
-//                    } else null,
-//                    hazeState = hazeState,
-//                )
-//            }
-//        }
 
         AnimatedVisibility(
             visible = isVideoRecording,
