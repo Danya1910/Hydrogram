@@ -18,16 +18,19 @@ import com.example.hydrogram.domain.usecase.DeleteMessageUseCase
 import com.example.hydrogram.domain.usecase.DeletePhotoFromCollageUseCase
 import com.example.hydrogram.domain.usecase.GetChatHistoryUseCase
 import com.example.hydrogram.domain.usecase.GetCurrentUserIdUseCase
+import com.example.hydrogram.domain.usecase.SaveImageUseCase
 import com.example.hydrogram.domain.usecase.SendMessageUseCase
 import com.example.hydrogram.domain.usecase.ToggleReactionUseCase
 import com.example.hydrogram.presentation.states.ChatUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -44,11 +47,15 @@ class ChatViewModel @Inject constructor(
     private val deleteMessageUseCase: DeleteMessageUseCase,
     private val deletePhotoFromCollage: DeletePhotoFromCollageUseCase,
     private val changeMessageUseCase: ChangeMessageUseCase,
+    private val saveImageUseCase: SaveImageUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ChatUiState>(ChatUiState.Loading)
     val uiState = _uiState.asStateFlow()
+
+    private val _loadStatus = Channel<String>()
+    val loadStatus = _loadStatus.receiveAsFlow()
 
     private val _isSending = mutableStateOf(false)
     val isSending = _isSending
@@ -651,6 +658,21 @@ class ChatViewModel @Inject constructor(
                 }
         }
     }
+
+    fun saveImage(
+        imageUrl: String
+    ) {
+        viewModelScope.launch {
+            saveImageUseCase(imageUrl = imageUrl)
+                .onSuccess {
+                    _loadStatus.send("Изображение сохранено в галерею.")
+                }
+                .onFailure {
+                    _loadStatus.send("Ошибка загрузки изображения.")
+                }
+        }
+    }
+
 
     fun resetSendStatus() {
         _isSuccess.value = false
