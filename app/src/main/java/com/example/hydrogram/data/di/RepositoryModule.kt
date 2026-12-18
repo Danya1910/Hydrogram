@@ -2,6 +2,7 @@ package com.example.hydrogram.data.di
 
 import com.example.hydrogram.data.repository.AuthRepositoryImpl
 import com.example.hydrogram.data.repository.ChatRepositoryImpl
+import com.example.hydrogram.data.repository.ImageSaverRepositoryImpl
 import com.example.hydrogram.data.repository.InboxRepositoryImpl
 import com.example.hydrogram.data.repository.NotificationRepositoryImpl
 import com.example.hydrogram.data.repository.PresenceRepositoryImpl
@@ -9,6 +10,7 @@ import com.example.hydrogram.data.repository.StorageRepositoryImpl
 import com.example.hydrogram.data.repository.UserRepositoryImpl
 import com.example.hydrogram.domain.repository.AuthRepository
 import com.example.hydrogram.domain.repository.ChatRepository
+import com.example.hydrogram.domain.repository.ImageSaverRepository
 import com.example.hydrogram.domain.repository.InboxRepository
 import com.example.hydrogram.domain.repository.NotificationRepository
 import com.example.hydrogram.domain.repository.PresenceRepository
@@ -66,5 +68,11 @@ abstract class RepositoryModule {
      abstract fun bindStorageRepository(
          storageImpl: StorageRepositoryImpl,
      ) : StorageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindImageSaverRepository(
+        imageSaverImpl: ImageSaverRepositoryImpl,
+    ) : ImageSaverRepository
 
 }
