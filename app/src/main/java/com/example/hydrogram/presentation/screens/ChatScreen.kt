@@ -207,7 +207,7 @@ fun ChatScreen(
 
     var bannerText by remember { mutableStateOf<String?>(null) }
 
-    var showBanner by remember { mutableStateOf<Boolean>(
+    var showBanner by remember { mutableStateOf(
         bannerText != null
     ) }
 
