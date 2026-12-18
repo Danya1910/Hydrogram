@@ -142,6 +142,7 @@ import com.example.hydrogram.presentation.viewModel.UserViewModel
 import com.example.hydrogram.presentation.widgets.ChatInputField
 import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
 import com.example.hydrogram.presentation.widgets.MessageActionMenu
+import com.example.hydrogram.presentation.widgets.SaveImageBanner
 import com.example.hydrogram.presentation.widgets.TopChatBar
 import com.example.hydrogram.presentation.widgets.VideoMessageRecorder
 import com.example.hydrogram.presentation.widgets.messages.image.ImageCollage
@@ -179,6 +180,7 @@ import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import kotlin.math.abs
@@ -202,6 +204,12 @@ fun ChatScreen(
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
+
+    var bannerText by remember { mutableStateOf<String?>(null) }
+
+    var showBanner by remember { mutableStateOf<Boolean>(
+        bannerText != null
+    ) }
 
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
     val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
@@ -253,6 +261,14 @@ fun ChatScreen(
         if (mineId.isNotEmpty() && !penpalId.isNullOrEmpty()) {
             generateChatId(userId1 = mineId, userId2 = penpalId)
         } else ""
+    }
+
+    LaunchedEffect(Unit) {
+        chatViewModel.loadStatus.collectLatest { message ->
+            bannerText = message
+            delay(3000)
+            bannerText = null
+        }
     }
 
     LaunchedEffect(penpalId) {
@@ -831,6 +847,30 @@ fun ChatScreen(
                     )
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = showBanner,
+            enter = fadeIn(
+                animationSpec = tween(durationMillis = 250)
+            ) + scaleIn(
+                initialScale = 0.85f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ),
+            exit = fadeOut(
+                animationSpec = tween(durationMillis = 200)
+            ) + scaleOut(
+                targetScale = 0.85f,
+                animationSpec = tween(durationMillis = 200)
+            )
+        ) {
+            SaveImageBanner(
+                text = bannerText ?: "Изображение сохранено в галерею.",
+                hazeState = hazeState,
+            )
         }
     }
 }
