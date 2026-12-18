@@ -295,9 +295,8 @@ private fun Content(
                                 else voicePlayerManager.seekTo(progress)
                             },
                             onWidgetClick = {
-
-                                val targetPenpalId = voiceState.penpalId
-                                val targetMessageId = voiceState.message?.messageId
+                                val targetPenpalId = activeMediaState.penpalId
+                                val targetMessageId = activeMediaState.message?.messageId
 
                                 if (targetPenpalId.isNotEmpty() && !targetMessageId.isNullOrEmpty()) {
                                     navController.navigate(
