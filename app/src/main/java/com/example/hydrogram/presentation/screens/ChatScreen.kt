@@ -12,6 +12,7 @@ import android.util.Base64
 import android.util.Log
 import android.view.TextureView
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -90,7 +91,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -228,6 +231,29 @@ fun ChatScreen(
         mutableStateOf<FullSizeImageData?>(null)
     }
 
+    var contextMenuState by remember { mutableStateOf<ContextMenuState?>(null) }
+
+    var editingMessageFromMenu by remember { mutableStateOf<Message?>(null) }
+
+    BackHandler(enabled = contextMenuState != null) {
+        contextMenuState = null
+    }
+
+    val screenBlurRadius by animateDpAsState(
+        targetValue = if (contextMenuState != null) 14.dp else 0.dp,
+        animationSpec = tween(durationMillis = 220),
+        label = "screenBlur"
+    )
+
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val screenHeightPx = remember(configuration) {
+        with(density) { configuration.screenHeightDp.dp.toPx() }
+    }
+    val screenWidthPx = remember(configuration) {
+        with(density) { configuration.screenWidthDp.dp.toPx() }
+    }
+
     var scrollToMessageId by remember { mutableStateOf(messageId?.takeIf { it.isNotEmpty() }) }
 
     LaunchedEffect(messageId) {
@@ -301,6 +327,8 @@ fun ChatScreen(
     ) {
         Scaffold(
             containerColor = Color.Transparent,
+            modifier = Modifier
+                .blur(radius = screenBlurRadius),
             topBar = {
                 Box(
                     modifier = Modifier
@@ -445,6 +473,10 @@ fun ChatScreen(
                                 voicePlayerManager = voicePlayerManager,
                                 videoPlayerManager = videoPlayerManager,
                                 navController = navController,
+                                activeContextMenuMessageId = contextMenuState?.message?.messageId,
+                                onOpenContextMenu = { state -> contextMenuState = state },
+                                externalEditingMessage = editingMessageFromMenu,
+                                onExternalEditingConsumed = { editingMessageFromMenu = null }
                             )
                         }
                     }
@@ -509,6 +541,164 @@ fun ChatScreen(
                 )
             }
         }
+
+        AnimatedVisibility(
+            visible = contextMenuState != null,
+            enter = fadeIn(animationSpec = tween(180)),
+            exit = fadeOut(animationSpec = tween(150))
+        ) {
+            contextMenuState?.let { state ->
+                val mineUser = (mineData as? MineState.Success)?.user
+                val penpalUser = (penpalData as? UserState.Success)?.user
+
+                // Храним реальный размер меню после его композиции
+                var menuSize by remember(state.message.messageId) { mutableStateOf(IntSize.Zero) }
+
+                val spacingPx = with(density) { 8.dp.roundToPx() }
+                val topSafeMarginPx = with(density) { 56.dp.roundToPx() }    // Отступ под статус-бар
+                val bottomSafeMarginPx = with(density) { 24.dp.roundToPx() } // Отступ снизу экрана
+                val sideMarginPx = with(density) { 12.dp.roundToPx() }
+
+                // 1. Расчёт координаты X (по правому краю для своих, по левому для чужих)
+                val rawMenuX = if (state.isMine) {
+                    // Привязываем правый край меню к правому краю сообщения (или экрана)
+                    (state.position.x + state.size.width) - menuSize.width
+                } else {
+                    state.position.x
+                }
+                // Гарантируем, что меню не выйдет за левый и правый края экрана
+                val maxMenuX = (screenWidthPx.toInt() - menuSize.width - sideMarginPx).coerceAtLeast(sideMarginPx)
+                val menuOffsetX = rawMenuX.coerceIn(sideMarginPx, maxMenuX)
+
+                // 2. Расчёт координаты Y на основе РЕАЛЬНОЙ высоты menuSize.height
+                val spaceBelow = screenHeightPx.toInt() - (state.position.y + state.size.height + spacingPx) - bottomSafeMarginPx
+                val spaceAbove = state.position.y - spacingPx - topSafeMarginPx
+
+                val rawMenuY = when {
+                    // Хватает места снизу -> ставим прямо под сообщением
+                    menuSize.height <= spaceBelow -> {
+                        state.position.y + state.size.height + spacingPx
+                    }
+                    // Не хватает снизу, но хватает сверху -> ставим над сообщением
+                    menuSize.height <= spaceAbove -> {
+                        state.position.y - menuSize.height - spacingPx
+                    }
+                    // Сообщение слишком большое (не влезает ни сверху, ни снизу) ->
+                    // прижимаем меню к низу экрана поверх нижней части сообщения
+                    else -> {
+                        screenHeightPx.toInt() - menuSize.height - bottomSafeMarginPx
+                    }
+                }
+
+                // Жестко зажимаем Y в пределах экрана, чтобы ни при каких условиях не ушло за рамки
+                val maxMenuY = (screenHeightPx.toInt() - menuSize.height - bottomSafeMarginPx).coerceAtLeast(topSafeMarginPx)
+                val menuOffsetY = rawMenuY.coerceIn(topSafeMarginPx, maxMenuY)
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            contextMenuState = null
+                        }
+                ) {
+                    // Копия выбранного сообщения
+                    Box(
+                        modifier = Modifier
+                            .offset { state.position }
+                            .size(
+                                width = with(density) { state.size.width.toDp() },
+                                height = with(density) { state.size.height.toDp() }
+                            )
+                    ) {
+                        MessageItem(
+                            message = state.message,
+                            isMine = state.isMine,
+                            mineId = mineId,
+                            mineName = mineUser?.name ?: "",
+                            penpalName = penpalUser?.name ?: "",
+                            mineData = mineUser,
+                            penpalData = penpalUser,
+                            chatId = chatId,
+                            chatViewModel = chatViewModel,
+                            context = context,
+                            gifImageLoader = remember(context) {
+                                ImageLoader.Builder(context)
+                                    .components { add(AnimatedImageDecoder.Factory()) }
+                                    .build()
+                            },
+                            voicePlayerManager = voicePlayerManager,
+                            videoPlayerManager = videoPlayerManager,
+                            listState = rememberLazyListState(),
+                            totalBottomPaddingPx = 0,
+                            globalIndex = null,
+                            currentPlayingMessageId = "",
+                            onSetCurrentVideo = {},
+                            onAnswer = {},
+                            onLongClick = { _, _, _ -> },
+                            onScrollToMessage = {},
+                            setCurrentFullSizeImage = { _, _, _ -> },
+                            mediaQueue = emptyList(),
+                        )
+                    }
+
+                    // Меню действий с автозамером размера
+                    Box(
+                        modifier = Modifier
+                            .onSizeChanged { measuredSize ->
+                                menuSize = measuredSize
+                            }
+                            .offset {
+                                IntOffset(x = menuOffsetX, y = menuOffsetY)
+                            }
+                            // Скрываем на 1 кадр, пока menuSize еще (0, 0), чтобы не было скачка
+                            .alpha(if (menuSize == IntSize.Zero) 0f else 1f)
+                    ) {
+                        MessageActionMenu(
+                            onReactionClick = { reaction ->
+                                chatViewModel.toggleReaction(
+                                    reaction = reaction,
+                                    chatId = chatId,
+                                    messageId = state.message.messageId,
+                                )
+                                contextMenuState = null
+                            },
+                            onCopyClick = if (state.message.type == "text") {
+                                {
+                                    CopyTextToClipboard(
+                                        context = context,
+                                        text = (state.message as Message.Text).text ?: "",
+                                    )
+                                    contextMenuState = null
+                                }
+                            } else null,
+                            onAnswerClick = {
+                                currentMessageAnswer = state.message
+                                contextMenuState = null
+                            },
+                            onDeleteClick = {
+                                chatViewModel.deleteMessage(
+                                    chatId = chatId,
+                                    messageId = state.message.messageId,
+                                )
+                                contextMenuState = null
+                            },
+                            onEditClick = if (state.message.type == "text" && state.isMine) {
+                                {
+                                    editingMessageFromMenu = state.message
+                                    contextMenuState = null
+                                }
+                            } else null,
+                            hazeState = hazeState,
+                        )
+                    }
+                }
+            }
+        }
+
     }
 
     if (isGalleryOpen && chatsImages?.isNotEmpty() == true) {
@@ -1125,6 +1315,10 @@ private fun Content(
     voicePlayerManager: VoicePlayerManager,
     videoPlayerManager: VideoPlayerManager,
     navController: NavController,
+    activeContextMenuMessageId: String?,
+    onOpenContextMenu: (ContextMenuState) -> Unit,
+    externalEditingMessage: Message?,
+    onExternalEditingConsumed: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1413,6 +1607,15 @@ private fun Content(
         }
     }
 
+    LaunchedEffect(externalEditingMessage) {
+        externalEditingMessage?.let { msg ->
+            currentEditingMessage = msg
+            textState = (msg as? Message.Text)?.text ?: ""
+            currentMessageAnswerChange(null)
+            onExternalEditingConsumed()
+        }
+    }
+
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris: List<Uri> ->
@@ -1422,7 +1625,8 @@ private fun Content(
             val imageData = try {
                 convertImageToOptimizedBase64(context, uris.first())
             } catch (e: Exception) {
-                Toast.makeText(context, "Ошибка обработки изображения", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Ошибка обработки изображения", Toast.LENGTH_SHORT)
+                    .show()
                 return@rememberLauncherForActivityResult
             }
             chatViewModel.changeMessage(
@@ -1600,7 +1804,12 @@ private fun Content(
                         key = { it.messageId },
                         contentType = { it.type }
                     ) { message ->
-                        Column {
+                        val isSelectedForMenu = activeContextMenuMessageId == message.messageId
+
+                        Column(
+                            modifier = Modifier
+                                .alpha(if (isSelectedForMenu) 0f else 1f)
+                        ) {
                             if (message.messageId == firstUnreadMessageId) {
                                 Spacer(Modifier.height(8.dp))
                                 UnreadMessageSeparator()
@@ -1628,8 +1837,14 @@ private fun Content(
                                 onSetCurrentVideo = { currentPlayingMessageId = it },
                                 onAnswer = { currentMessageAnswerChange(it) },
                                 onLongClick = { msg, pos, size ->
-                                    contextMenuState = ContextMenuState(msg, pos, true, size)
-                                    currentReactingMessage = msg
+                                    onOpenContextMenu(
+                                        ContextMenuState(
+                                            message = msg,
+                                            position = pos,
+                                            isMine = msg.senderId == mineId, // Передаем реальный isMine!
+                                            size = size
+                                        )
+                                    )
                                 },
                                 onScrollToMessage = scrollToMessage,
                                 setCurrentFullSizeImage = { url, senderName, messageTimestamp ->
@@ -1653,70 +1868,70 @@ private fun Content(
         }
 
 
-        contextMenuState?.let { state ->
-            Popup(
-                alignment = Alignment.TopStart,
-                offset = IntOffset(
-                    x = state.position.x + state.size.width / 2,
-                    y = state.position.y - 52,
-                ),
-                onDismissRequest = {
-                    contextMenuState = null
-                    currentReactingMessage = null
-                    currentEditingMessage = null
-                }
-            ) {
-                MessageActionMenu(
-                    onReactionClick = { reaction ->
-                        chatViewModel.toggleReaction(
-                            reaction = reaction,
-                            chatId = chatId,
-                            messageId = currentReactingMessage?.messageId ?: "",
-                        )
-                        contextMenuState = null
-                        currentReactingMessage = null
-                    },
-                    onCopyClick = if (currentReactingMessage?.type == "text") {
-                        {
-                            CopyTextToClipboard(
-                                context = context,
-                                text = (currentReactingMessage as Message.Text).text ?: "",
-                            )
-                            contextMenuState = null
-                            currentReactingMessage = null
-                        }
-                    } else null,
-                    onAnswerClick = {
-                        currentMessageAnswerChange(currentReactingMessage)
-                        contextMenuState = null
-                    },
-                    onDeleteClick = {
-                        chatViewModel.deleteMessage(
-                            chatId = chatId,
-                            messageId = currentReactingMessage?.messageId ?: "",
-                        )
-                        contextMenuState = null
-                        currentReactingMessage = null
-                    },
-                    onEditClick = if (
-                        currentReactingMessage?.type == "text" &&
-                        currentReactingMessage?.senderId == mineId
-                    ) {
-                        {
-                            currentEditingMessage = currentReactingMessage
-                            textState = (currentEditingMessage as Message.Text).text ?: ""
-                            contextMenuState = null
-                            currentReactingMessage = null
-                            currentMessageAnswerChange(null)
-                        }
-                    } else null,
-                    hazeState = hazeState,
-                )
-            }
-        }
+//        contextMenuState?.let { state ->
+//            Popup(
+//                alignment = Alignment.TopStart,
+//                offset = IntOffset(
+//                    x = state.position.x + state.size.width / 2,
+//                    y = state.position.y - 52,
+//                ),
+//                onDismissRequest = {
+//                    contextMenuState = null
+//                    currentReactingMessage = null
+//                    currentEditingMessage = null
+//                }
+//            ) {
+//                MessageActionMenu(
+//                    onReactionClick = { reaction ->
+//                        chatViewModel.toggleReaction(
+//                            reaction = reaction,
+//                            chatId = chatId,
+//                            messageId = currentReactingMessage?.messageId ?: "",
+//                        )
+//                        contextMenuState = null
+//                        currentReactingMessage = null
+//                    },
+//                    onCopyClick = if (currentReactingMessage?.type == "text") {
+//                        {
+//                            CopyTextToClipboard(
+//                                context = context,
+//                                text = (currentReactingMessage as Message.Text).text ?: "",
+//                            )
+//                            contextMenuState = null
+//                            currentReactingMessage = null
+//                        }
+//                    } else null,
+//                    onAnswerClick = {
+//                        currentMessageAnswerChange(currentReactingMessage)
+//                        contextMenuState = null
+//                    },
+//                    onDeleteClick = {
+//                        chatViewModel.deleteMessage(
+//                            chatId = chatId,
+//                            messageId = currentReactingMessage?.messageId ?: "",
+//                        )
+//                        contextMenuState = null
+//                        currentReactingMessage = null
+//                    },
+//                    onEditClick = if (
+//                        currentReactingMessage?.type == "text" &&
+//                        currentReactingMessage?.senderId == mineId
+//                    ) {
+//                        {
+//                            currentEditingMessage = currentReactingMessage
+//                            textState = (currentEditingMessage as Message.Text).text ?: ""
+//                            contextMenuState = null
+//                            currentReactingMessage = null
+//                            currentMessageAnswerChange(null)
+//                        }
+//                    } else null,
+//                    hazeState = hazeState,
+//                )
+//            }
+//        }
 
         AnimatedVisibility(
-            visible =  isVideoRecording,
+            visible = isVideoRecording,
             enter = fadeIn(animationSpec = tween(durationMillis = 250)),
             exit = fadeOut(animationSpec = tween(durationMillis = 250)),
         ) {
