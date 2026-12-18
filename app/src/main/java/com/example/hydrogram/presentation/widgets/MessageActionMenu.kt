@@ -52,14 +52,6 @@ fun MessageActionMenu(
     hazeState: HazeState,
 ) {
 
-    val rowGradient = Brush.horizontalGradient(
-        colors = listOf(
-            Color.White,
-            Color.White,
-            Color.White,
-            Color(0xFFEEEEEE)
-        )
-    )
 
     val listOfReactions = listOf(
         "\u2764\uFE0F",
@@ -149,6 +141,26 @@ fun MessageActionMenu(
                 .width(238.dp)
                 .clip(
                     shape = RoundedCornerShape(34.dp),
+                )
+                .hazeChild(
+                    state = hazeState,
+                    style = HazeStyle(
+                        backgroundColor = LightGrayBackground,
+                        blurRadius = 10.dp,
+                        tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                        noiseFactor = 0.001f
+                    ),
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.85f),
+                            Color.Black.copy(alpha = 0.06f),
+                            Color.White.copy(alpha = 0.55f),
+                        ),
+                    ),
+                    shape = RoundedCornerShape(34.dp)
                 )
         ) {
             Spacer(
