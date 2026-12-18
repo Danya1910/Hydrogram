@@ -20,6 +20,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -562,25 +563,34 @@ fun ChatScreen(
                 } else {
                     state.position.x
                 }
-                val maxMenuX = (screenWidthPx.toInt() - menuSize.width - sideMarginPx).coerceAtLeast(sideMarginPx)
+                val maxMenuX =
+                    (screenWidthPx.toInt() - menuSize.width - sideMarginPx).coerceAtLeast(
+                        sideMarginPx
+                    )
                 val menuOffsetX = rawMenuX.coerceIn(sideMarginPx, maxMenuX)
 
-                val spaceBelow = screenHeightPx.toInt() - (state.position.y + state.size.height + spacingPx) - bottomSafeMarginPx
+                val spaceBelow =
+                    screenHeightPx.toInt() - (state.position.y + state.size.height + spacingPx) - bottomSafeMarginPx
                 val spaceAbove = state.position.y - spacingPx - topSafeMarginPx
 
                 val rawMenuY = when {
                     menuSize.height <= spaceBelow -> {
                         state.position.y + state.size.height + spacingPx
                     }
+
                     menuSize.height <= spaceAbove -> {
                         state.position.y - menuSize.height - spacingPx
                     }
+
                     else -> {
                         screenHeightPx.toInt() - menuSize.height - bottomSafeMarginPx
                     }
                 }
 
-                val maxMenuY = (screenHeightPx.toInt() - menuSize.height - bottomSafeMarginPx).coerceAtLeast(topSafeMarginPx)
+                val maxMenuY =
+                    (screenHeightPx.toInt() - menuSize.height - bottomSafeMarginPx).coerceAtLeast(
+                        topSafeMarginPx
+                    )
                 val menuOffsetY = rawMenuY.coerceIn(topSafeMarginPx, maxMenuY)
 
                 Box(
@@ -1317,6 +1327,7 @@ private fun Content(
     var savedTextureView by remember { mutableStateOf<TextureView?>(null) }
     val activeVideoId = videoState.message?.messageId
 
+    var highlightedMessageId by remember { mutableStateOf<String?>(null) }
 
     var textState by remember { mutableStateOf("") }
     var isVideoRecording by remember { mutableStateOf(false) }
@@ -1455,6 +1466,11 @@ private fun Content(
             if (index != null) {
                 coroutineScope.launch {
                     listState.scrollToItem(index = index, scrollOffset = -150)
+                    if (highlightedMessageId == targetReplyId) {
+                        highlightedMessageId = null
+                        delay(16)
+                    }
+                    highlightedMessageId = targetReplyId
                 }
             } else {
                 Toast.makeText(context, "Сообщение не найдено", Toast.LENGTH_SHORT).show()
@@ -1467,6 +1483,11 @@ private fun Content(
         val index = messageIndices[targetId]
         if (index != null) {
             listState.scrollToItem(index = index, scrollOffset = -150)
+            if (highlightedMessageId == targetId) {
+                highlightedMessageId = null
+                delay(16)
+            }
+            highlightedMessageId = targetId
         } else {
             Toast.makeText(context, "Сообщение не найдено", Toast.LENGTH_SHORT).show()
         }
@@ -1480,6 +1501,15 @@ private fun Content(
                 .mapNotNull { it.key as? String }
                 .filterNot { it.startsWith("date_") }
                 .toList()
+        }
+    }
+    val isHighlightedMessageVisible = highlightedMessageId != null
+            && highlightedMessageId in visibleMessageIds
+
+    LaunchedEffect(highlightedMessageId, isHighlightedMessageVisible) {
+        if (isHighlightedMessageVisible) {
+            delay(300)
+            highlightedMessageId = null
         }
     }
 
@@ -1789,10 +1819,27 @@ private fun Content(
                         contentType = { it.type }
                     ) { message ->
                         val isSelectedForMenu = activeContextMenuMessageId == message.messageId
+                        val isHighlighted =
+                            isHighlightedMessageVisible && highlightedMessageId == message.messageId
+
+
+                        val messageScale by animateFloatAsState(
+                            targetValue = if (isHighlighted) 1.08f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = 0.35f,
+                                stiffness = 300f,
+                                visibilityThreshold = 0.001f
+                            ),
+                            label = "messageBounceScale"
+                        )
 
                         Column(
                             modifier = Modifier
                                 .alpha(if (isSelectedForMenu) 0f else 1f)
+                                .graphicsLayer(
+                                    scaleX = messageScale,
+                                    scaleY = messageScale,
+                                )
                         ) {
                             if (message.messageId == firstUnreadMessageId) {
                                 Spacer(Modifier.height(8.dp))
