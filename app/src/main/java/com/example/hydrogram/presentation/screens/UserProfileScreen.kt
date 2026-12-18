@@ -134,6 +134,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -176,6 +177,14 @@ fun UserProfileScreen(
     LaunchedEffect(mineId) {
         if (mineId.isNotEmpty()) {
             userViewModel.setTargetMineId(uid = mineId)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        chatViewModel.loadStatus.collectLatest { message ->
+            bannerText = message
+            delay(3000)
+            bannerText = null
         }
     }
 
@@ -489,7 +498,11 @@ fun UserProfileScreen(
                             }
                             showMore = false
                         },
-                        onLoadClick = {},
+                        onLoadClick = {
+                            chatViewModel.saveImage(
+                                imageUrl = activeImageData?.imageUrl ?: "",
+                            )
+                        },
                         onDeleteClick = {
                             if (currentFullSizeImageData?.isCollage == true) {
                                 showDeleteSelectionWidget = true
