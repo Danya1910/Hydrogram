@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -206,10 +207,6 @@ fun ChatScreen(
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
 
     var bannerText by remember { mutableStateOf<String?>(null) }
-
-    var showBanner by remember { mutableStateOf(
-        bannerText != null
-    ) }
 
     val voiceState by voicePlayerManager.state.collectAsStateWithLifecycle()
     val videoState by videoPlayerManager.state.collectAsStateWithLifecycle()
@@ -516,6 +513,8 @@ fun ChatScreen(
 
     if (isGalleryOpen && chatsImages?.isNotEmpty() == true) {
 
+        val galleryHaze = remember { HazeState() }
+
         val startIndex = remember(currentFullSizeImageData, chatsImages) {
             chatsImages!!.indexOfFirst {
                 it?.imageUrl == currentFullSizeImageData?.imageUrl
@@ -639,6 +638,7 @@ fun ChatScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .haze(galleryHaze)
                         .graphicsLayer {
                             translationY = dragOffsetY
                             alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
@@ -853,28 +853,40 @@ fun ChatScreen(
             }
         }
 
-        AnimatedVisibility(
-            visible = showBanner,
-            enter = fadeIn(
-                animationSpec = tween(durationMillis = 250)
-            ) + scaleIn(
-                initialScale = 0.85f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ),
-            exit = fadeOut(
-                animationSpec = tween(durationMillis = 200)
-            ) + scaleOut(
-                targetScale = 0.85f,
-                animationSpec = tween(durationMillis = 200)
-            )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
         ) {
-            SaveImageBanner(
-                text = bannerText ?: "Изображение сохранено в галерею.",
-                hazeState = hazeState,
-            )
+            AnimatedVisibility(
+                visible = bannerText != null,
+                enter = fadeIn(
+                    animationSpec = tween(durationMillis = 250)
+                ) + scaleIn(
+                    initialScale = 0.85f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ),
+                exit = fadeOut(
+                    animationSpec = tween(durationMillis = 200)
+                ) + scaleOut(
+                    targetScale = 0.85f,
+                    animationSpec = tween(durationMillis = 200)
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        bottom = 35.dp
+                    )
+                    .navigationBarsPadding()
+                    .zIndex(10f),
+            ) {
+                SaveImageBanner(
+                    text = bannerText ?: "Изображение сохранено в галерею.",
+                    hazeState = galleryHaze,
+                )
+            }
         }
     }
 }

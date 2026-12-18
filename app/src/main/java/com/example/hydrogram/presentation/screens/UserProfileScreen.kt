@@ -157,9 +157,6 @@ fun UserProfileScreen(
 
     var bannerText by remember { mutableStateOf<String?>(null) }
 
-    var showBanner by remember { mutableStateOf(
-        bannerText != null
-    ) }
 
     val mineId = (mineData as? MineState.Success)?.user?.uid
         ?: com.google.firebase.Firebase.auth.currentUser?.uid
@@ -200,6 +197,7 @@ fun UserProfileScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val hazeState = remember { HazeState() }
+    val galleryHaze = remember { HazeState() }
 
     LaunchedEffect(currentUserMedia.photos) {
         val countsByMessageId = currentUserMedia.photos.groupingBy { it.messageId }.eachCount()
@@ -244,6 +242,8 @@ fun UserProfileScreen(
     }
 
     if (isGalleryOpen && chatsImages?.isNotEmpty() == true) {
+
+        val galleryHaze = remember { HazeState() }
 
         val startIndex = remember(currentFullSizeImageData, chatsImages) {
             chatsImages!!.indexOfFirst {
@@ -320,8 +320,6 @@ fun UserProfileScreen(
         ) {
             Scaffold(
                 containerColor = LightBlack,
-                modifier = Modifier.
-                        haze(hazeState),
                 topBar = {
                     AnimatedVisibility(
                         visible = showButtonsDuringViewingImages,
@@ -372,6 +370,7 @@ fun UserProfileScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .haze(galleryHaze)
                         .graphicsLayer {
                             translationY = dragOffsetY
                             alpha = (1f - (abs(dragOffsetY) / size.height)).coerceIn(0f, 1f)
@@ -458,7 +457,6 @@ fun UserProfileScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .haze(hazeState)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
             ) {
@@ -525,7 +523,6 @@ fun UserProfileScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .haze(hazeState)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
                     .padding(
@@ -587,7 +584,7 @@ fun UserProfileScreen(
                 }
             }
             AnimatedVisibility(
-                visible = showBanner,
+                visible = bannerText != null,
                 enter = fadeIn(
                     animationSpec = tween(durationMillis = 250)
                 ) + scaleIn(
@@ -602,11 +599,18 @@ fun UserProfileScreen(
                 ) + scaleOut(
                     targetScale = 0.85f,
                     animationSpec = tween(durationMillis = 200)
-                )
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        bottom = 35.dp
+                    )
+                    .navigationBarsPadding()
+                    .zIndex(10f),
             ) {
                 SaveImageBanner(
                     text = bannerText ?: "Изображение сохранено в галерею.",
-                    hazeState = hazeState,
+                    hazeState = galleryHaze,
                 )
             }
         }
