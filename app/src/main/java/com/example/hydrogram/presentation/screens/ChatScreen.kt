@@ -764,7 +764,11 @@ fun ChatScreen(
                             }
                             showMore = false
                         },
-                        onLoadClick = {},
+                        onLoadClick = {
+                            chatViewModel.saveImage(
+                                imageUrl = activeImageData?.imageUrl ?: "",
+                            )
+                        },
                         onDeleteClick = {
                             if (currentFullSizeImageData?.isCollage == true) {
                                 showDeleteSelectionWidget = true
