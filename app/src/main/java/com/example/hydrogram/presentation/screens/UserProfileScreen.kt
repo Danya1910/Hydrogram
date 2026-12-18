@@ -121,6 +121,7 @@ import com.example.hydrogram.presentation.util.formatPhoneNumber
 import com.example.hydrogram.presentation.util.glassEffect
 import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.UserViewModel
+import com.example.hydrogram.presentation.widgets.SaveImageBanner
 import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Gray
@@ -129,6 +130,8 @@ import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
 import com.google.firebase.auth.auth
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -150,6 +153,12 @@ fun UserProfileScreen(
 
     val mineData by userViewModel.mineState.collectAsStateWithLifecycle()
     val currentUserMedia by userViewModel.sharedMediaState.collectAsStateWithLifecycle()
+
+    var bannerText by remember { mutableStateOf<String?>(null) }
+
+    var showBanner by remember { mutableStateOf(
+        bannerText != null
+    ) }
 
     val mineId = (mineData as? MineState.Success)?.user?.uid
         ?: com.google.firebase.Firebase.auth.currentUser?.uid
@@ -180,6 +189,8 @@ fun UserProfileScreen(
     var dragOffsetY by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+
+    val hazeState = remember { HazeState() }
 
     LaunchedEffect(currentUserMedia.photos) {
         val countsByMessageId = currentUserMedia.photos.groupingBy { it.messageId }.eachCount()
@@ -300,6 +311,8 @@ fun UserProfileScreen(
         ) {
             Scaffold(
                 containerColor = LightBlack,
+                modifier = Modifier.
+                        haze(hazeState),
                 topBar = {
                     AnimatedVisibility(
                         visible = showButtonsDuringViewingImages,
@@ -436,6 +449,7 @@ fun UserProfileScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .haze(hazeState)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
             ) {
@@ -498,6 +512,7 @@ fun UserProfileScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .haze(hazeState)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp)
                     .padding(
@@ -557,6 +572,29 @@ fun UserProfileScreen(
                         imagesCount = currentFullSizeImageData?.imagesInCollageCount ?: 0,
                     )
                 }
+            }
+            AnimatedVisibility(
+                visible = showBanner,
+                enter = fadeIn(
+                    animationSpec = tween(durationMillis = 250)
+                ) + scaleIn(
+                    initialScale = 0.85f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ),
+                exit = fadeOut(
+                    animationSpec = tween(durationMillis = 200)
+                ) + scaleOut(
+                    targetScale = 0.85f,
+                    animationSpec = tween(durationMillis = 200)
+                )
+            ) {
+                SaveImageBanner(
+                    text = bannerText ?: "Изображение сохранено в галерею.",
+                    hazeState = hazeState,
+                )
             }
         }
     }
