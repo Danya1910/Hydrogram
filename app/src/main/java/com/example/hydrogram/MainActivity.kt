@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.S)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        FirebaseDatabase.getInstance().setPersistenceEnabled(true)
+
 
         val auth = Firebase.auth
         val currentUser = auth.currentUser
@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(Unit) {
                 onDispose {
                     voicePlayerManager.exoPlayer.release()
+                    videoPlayerManager.exoPlayer.release()
                 }
             }
 
