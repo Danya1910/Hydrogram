@@ -2,6 +2,8 @@ package com.example.hydrogram.data.repository
 
 import android.util.Log
 import com.example.hydrogram.data.dto.MessageDto
+import com.example.hydrogram.data.local.dao.PendingMessageDao
+import com.example.hydrogram.data.local.mapper.toPendingEntity
 import com.example.hydrogram.data.wrapper.toDomain
 import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.domain.repository.ChatRepository
@@ -18,6 +20,7 @@ import javax.inject.Inject
 
 class ChatRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
+    private val pendingMessageDao: PendingMessageDao,
 ) : ChatRepository {
 
     override fun generateMessageId(chatId: String): String {
@@ -32,104 +35,91 @@ class ChatRepositoryImpl @Inject constructor(
         chatId: String,
         message: Message,
     ): Result<Unit> {
+
+        val msgId = message.messageId.ifBlank { generateMessageId(chatId) }
+        val messageWithId = when (message) {
+            is Message.Text -> message.copy(messageId = msgId, status = "sending")
+            is Message.Sticker -> message.copy(messageId = msgId, status = "sending")
+            is Message.Image -> message.copy(messageId = msgId, status = "sending")
+            is Message.Voice -> message.copy(messageId = msgId, status = "sending")
+            is Message.CircleVideo -> message.copy(messageId = msgId, status = "sending")
+        }
+
+        pendingMessageDao.insertMessage(messageWithId.toPendingEntity(chatId, status = "sending"))
+
         return try {
             val chatRef = firestore.collection("chats").document(chatId)
-            val messageRef = chatRef.collection("messages").document()
+
+            val messageRef = chatRef.collection("messages").document(msgId)
             val currentTime = System.currentTimeMillis()
 
             Log.d("ChatRepositoryImpl", "message: $message")
 
             val targetUserId = chatId.split("_").firstOrNull() { it != senderId } ?: ""
 
-            val (lastMessagePreview, lastMessageType) = when (message) {
-                is Message.Text -> {
-                    message.text to "text"
-                }
-
-                is Message.Sticker -> {
-                    "Стикер" to "sticker"
-                }
-
-                is Message.Image -> {
-                    "Фото" to "image"
-                }
-                is Message.Voice -> {
-                    "Голосовое сообщение" to "voice"
-                }
-                is Message.CircleVideo -> {
-                    "Видеосообщение" to "circleVideo"
-                }
+            val (lastMessagePreview, lastMessageType) = when (messageWithId) {
+                is Message.Text -> messageWithId.text to "text"
+                is Message.Sticker -> "Стикер" to "sticker"
+                is Message.Image -> "Фото" to "image"
+                is Message.Voice -> "Голосовое сообщение" to "voice"
+                is Message.CircleVideo -> "Видеосообщение" to "circleVideo"
             }
 
-            val messageDto = when (message) {
-                is Message.Sticker -> {
-                    MessageDto(
-                        messageId = messageRef.id,
-                        senderId = message.senderId,
-                        timestamp = message.timestamp,
-                        status = message.status,
-                        type = "sticker",
-                        reactions = null,
-                        replyData = message.replyData,
-                        stickerPath = message.stickerPath,
-                    )
-                }
-
-                is Message.Text -> {
-                    MessageDto(
-                        messageId = messageRef.id,
-                        senderId = message.senderId,
-                        timestamp = message.timestamp,
-                        status = message.status,
-                        type = "text",
-                        reactions = null,
-                        replyData = message.replyData,
-                        text = message.text,
-                    )
-                }
-
-                is Message.Image -> {
-                    MessageDto(
-                        messageId = messageRef.id,
-                        senderId = message.senderId,
-                        timestamp = message.timestamp,
-                        status = message.status,
-                        type = "image",
-                        reactions = null,
-                        replyData = message.replyData,
-                        image = message.image,
-                        images = message.images,
-                    )
-                }
-
-                is Message.Voice -> {
-                    MessageDto(
-                        messageId = messageRef.id,
-                        senderId = message.senderId,
-                        timestamp = message.timestamp,
-                        status = message.status,
-                        type = "voice",
-                        reactions = null,
-                        replyData = message.replyData,
-                        durationSeconds = message.durationSeconds,
-                        audioUrl = message.audioUrl,
-                        recordingAmplitudes = message.recordingAmplitudes,
-                    )
-                }
-
-                is Message.CircleVideo -> {
-                    MessageDto(
-                        messageId = messageRef.id,
-                        senderId = message.senderId,
-                        timestamp = message.timestamp,
-                        status = message.status,
-                        type = "circleVideo",
-                        reactions = null,
-                        replyData = message.replyData,
-                        durationSeconds = message.durationSeconds,
-                        videoUrl = message.videoUrl,
-                    )
-                }
+            val messageDto = when (messageWithId) {
+                is Message.Sticker -> MessageDto(
+                    messageId = msgId,
+                    senderId = messageWithId.senderId,
+                    timestamp = messageWithId.timestamp,
+                    status = "sent",
+                    type = "sticker",
+                    reactions = null,
+                    replyData = messageWithId.replyData,
+                    stickerPath = messageWithId.stickerPath,
+                )
+                is Message.Text -> MessageDto(
+                    messageId = msgId,
+                    senderId = messageWithId.senderId,
+                    timestamp = messageWithId.timestamp,
+                    status = "sent",
+                    type = "text",
+                    reactions = null,
+                    replyData = messageWithId.replyData,
+                    text = messageWithId.text,
+                )
+                is Message.Image -> MessageDto(
+                    messageId = msgId,
+                    senderId = messageWithId.senderId,
+                    timestamp = messageWithId.timestamp,
+                    status = "sent",
+                    type = "image",
+                    reactions = null,
+                    replyData = messageWithId.replyData,
+                    image = messageWithId.image,
+                    images = messageWithId.images,
+                )
+                is Message.Voice -> MessageDto(
+                    messageId = msgId,
+                    senderId = messageWithId.senderId,
+                    timestamp = messageWithId.timestamp,
+                    status = "sent",
+                    type = "voice",
+                    reactions = null,
+                    replyData = messageWithId.replyData,
+                    durationSeconds = messageWithId.durationSeconds,
+                    audioUrl = messageWithId.audioUrl,
+                    recordingAmplitudes = messageWithId.recordingAmplitudes,
+                )
+                is Message.CircleVideo -> MessageDto(
+                    messageId = msgId,
+                    senderId = messageWithId.senderId,
+                    timestamp = messageWithId.timestamp,
+                    status = "sent",
+                    type = "circleVideo",
+                    reactions = null,
+                    replyData = messageWithId.replyData,
+                    durationSeconds = messageWithId.durationSeconds,
+                    videoUrl = messageWithId.videoUrl,
+                )
             }
 
             Log.d("MessageDto", messageDto.toString())
@@ -151,6 +141,7 @@ class ChatRepositoryImpl @Inject constructor(
 
             Result.success(Unit)
         } catch (e: Exception) {
+            pendingMessageDao.updateStatus(msgId, "error")
             Result.failure(e)
         }
     }
