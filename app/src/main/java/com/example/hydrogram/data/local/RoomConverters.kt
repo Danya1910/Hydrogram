@@ -2,8 +2,8 @@ package com.example.hydrogram.data.local
 
 import androidx.room.TypeConverter
 import com.example.hydrogram.domain.model.ReplyData
-import com.google.common.reflect.TypeToken
 import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 
 class RoomConverters {
     private val gson = Gson()

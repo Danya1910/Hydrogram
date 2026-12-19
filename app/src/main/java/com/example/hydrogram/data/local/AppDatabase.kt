@@ -1,7 +1,8 @@
-package com.example.hydrogram.data.di
+package com.example.hydrogram.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import com.example.hydrogram.data.local.dao.PendingMessageDao
 import com.example.hydrogram.data.local.entity.PendingMessageEntity
 
@@ -10,6 +11,8 @@ import com.example.hydrogram.data.local.entity.PendingMessageEntity
     version = 1,
     exportSchema = false
 )
+
+@TypeConverters(RoomConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun pendingMessageDao(): PendingMessageDao
 }
