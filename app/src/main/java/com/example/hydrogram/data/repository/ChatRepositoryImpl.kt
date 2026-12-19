@@ -3,6 +3,7 @@ package com.example.hydrogram.data.repository
 import android.util.Log
 import com.example.hydrogram.data.dto.MessageDto
 import com.example.hydrogram.data.local.dao.PendingMessageDao
+import com.example.hydrogram.data.local.mapper.toDomain
 import com.example.hydrogram.data.local.mapper.toPendingEntity
 import com.example.hydrogram.data.wrapper.toDomain
 import com.example.hydrogram.domain.model.Message
@@ -12,9 +13,13 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -146,29 +151,68 @@ class ChatRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun savePendingMessage(chatId: String, message: Message) {
+        pendingMessageDao.insertMessage(message.toPendingEntity(chatId, status = "sending"))
+    }
 
-    override fun getChatHistory(chatId: String): Flow<List<Message>> = callbackFlow {
-        val listener = firestore.collection("chats")
-            .document(chatId)
-            .collection("messages")
-            .orderBy("timestamp", Query.Direction.ASCENDING)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                if (snapshot != null) {
-                    val dtos = snapshot.toObjects(MessageDto::class.java)
+    override suspend fun markMessageAsError(messageId: String) {
+        pendingMessageDao.updateStatus(messageId, "error")
+    }
 
-                    val domainMessages = dtos.map {
-                        it.toDomain()
+
+    override fun getChatHistory(chatId: String): Flow<List<Message>> {
+        val firestoreFlow: Flow<List<Message>> = callbackFlow {
+            val listener = firestore.collection("chats")
+                .document(chatId)
+                .collection("messages")
+                .orderBy("timestamp", Query.Direction.ASCENDING)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        close(error)
+                        return@addSnapshotListener
                     }
+                    if (snapshot != null) {
+                        val domainMessages = snapshot.documents.mapNotNull { doc ->
+                            val dto = doc.toObject(MessageDto::class.java) ?: return@mapNotNull null
+                            val domain = dto.toDomain()
 
-                    trySend(domainMessages)
+                            if (doc.metadata.hasPendingWrites()) {
+                                when (domain) {
+                                    is Message.Text -> domain.copy(status = "sending")
+                                    is Message.Sticker -> domain.copy(status = "sending")
+                                    is Message.Image -> domain.copy(status = "sending")
+                                    is Message.Voice -> domain.copy(status = "sending")
+                                    is Message.CircleVideo -> domain.copy(status = "sending")
+                                }
+                            } else {
+                                domain
+                            }
+                        }
+                        trySend(domainMessages)
+                    }
+                }
+            awaitClose { listener.remove() }
+        }
+
+        val pendingFlow = pendingMessageDao.observePendingMessages(chatId)
+
+        return combine(firestoreFlow, pendingFlow) { serverMessages, pendingEntities ->
+            val serverIds = serverMessages.map { it.messageId }.toSet()
+
+            pendingEntities.filter { it.messageId in serverIds }.forEach { confirmed ->
+                CoroutineScope(Dispatchers.IO).launch {
+                    pendingMessageDao.deleteMessage(confirmed.messageId)
                 }
             }
-        awaitClose { listener.remove() }
+
+            val stillPending = pendingEntities
+                .filter { it.messageId !in serverIds }
+                .map { it.toDomain() }
+
+            (serverMessages + stillPending).sortedBy { it.timestamp }
+        }
     }
+
 
     override suspend fun changeMessageStatus(
         chatId: String,
