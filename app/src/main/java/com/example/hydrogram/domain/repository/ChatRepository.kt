@@ -13,6 +13,9 @@ interface ChatRepository {
         message: Message,
     ): Result<Unit>
 
+    suspend fun savePendingMessage(chatId: String, message: Message)
+    suspend fun markMessageAsError(messageId: String)
+
     fun getChatHistory(chatId: String): Flow<List<Message>>
 
     suspend fun changeMessageStatus(
