@@ -794,7 +794,8 @@ fun ChatScreen(
                             text = liveImageOfImagesText,
                             onMoreClick = {
                                 showMore = !showMore
-                            }
+                            },
+                            hazeState = galleryHaze,
                         )
                     }
                 },
@@ -816,7 +817,8 @@ fun ChatScreen(
                             },
                             onReplyClick = {
                                 currentMessageAnswer = currentFullSizeImageData?.message
-                            }
+                            },
+                            hazeState = galleryHaze,
                         )
                     }
                 }
@@ -3031,6 +3033,7 @@ private fun FullSizeImageTopBar(
     onClose: () -> Unit,
     text: String,
     onMoreClick: () -> Unit,
+    hazeState: HazeState,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -3058,6 +3061,7 @@ private fun FullSizeImageTopBar(
                         onClick = {
                             onClose()
                         },
+                        hazeState = hazeState,
                     )
                 }
                 Box(
@@ -3068,6 +3072,7 @@ private fun FullSizeImageTopBar(
                         },
                         name = data?.senderName,
                         messageTimestamp = data?.messageTimestamp,
+                        hazeState = hazeState,
                     )
                 }
                 Box(
@@ -3078,6 +3083,7 @@ private fun FullSizeImageTopBar(
                         onClick = {
                             onMoreClick()
                         },
+                        hazeState = hazeState,
                     )
                 }
             }
@@ -3093,6 +3099,7 @@ private fun FullSizeImageTopBar(
 private fun FullSizeImageBottomBar(
     onDeleteClick: () -> Unit,
     onReplyClick: () -> Unit,
+    hazeState: HazeState,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -3113,6 +3120,7 @@ private fun FullSizeImageBottomBar(
                 onClick = {
                     onReplyClick()
                 },
+                hazeState = hazeState,
             )
         }
         Box(
@@ -3123,6 +3131,7 @@ private fun FullSizeImageBottomBar(
                 onClick = {
                     onDeleteClick()
                 },
+                hazeState = hazeState,
             )
         }
     }
@@ -3132,6 +3141,7 @@ private fun FullSizeImageBottomBar(
 private fun FullSizeImageTopBarButton(
     icon: Int,
     onClick: () -> Unit,
+    hazeState: HazeState,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -3140,6 +3150,26 @@ private fun FullSizeImageTopBarButton(
             .clip(
                 shape = CircleShape
             )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(40.dp)
+            )
             .clickable {
                 onClick()
             }
@@ -3147,15 +3177,6 @@ private fun FullSizeImageTopBarButton(
         Spacer(
             modifier = Modifier
                 .matchParentSize()
-
-                .glassEffect(
-                    lightAngle = 0.45f,
-                    cornerRadius = 22.dp,
-                    frost = 14f,
-                    refraction = 20f,
-                    depth = 16f,
-                    lightIntensity = 0.6f
-                )
         )
         Spacer(
             modifier = Modifier
@@ -3179,6 +3200,7 @@ private fun UserName(
     onUserClick: () -> Unit,
     name: String?,
     messageTimestamp: Long?,
+    hazeState: HazeState,
 ) {
 
     val messageTime = formatHeaderDate(
@@ -3192,6 +3214,26 @@ private fun UserName(
             .height(44.dp)
             .clip(
                 shape = CircleShape
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(40.dp)
             )
             .clickable {
                 onUserClick()
