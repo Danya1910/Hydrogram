@@ -49,8 +49,10 @@ class SendMessageUseCase @Inject constructor(
         recordingAmplitudes: List<Float>? = null,
     ): Result<Unit> = withContext(Dispatchers.IO) {
 
-        try {
+        val messageId = chatRepository.generateMessageId(chatId)
+        val timestamp = System.currentTimeMillis()
 
+        try {
             val pushMessageText = when (messageType) {
                 "text" -> content
                 "sticker" -> "Стикер"
@@ -60,31 +62,64 @@ class SendMessageUseCase @Inject constructor(
                 else -> "Сообщение"
             }
 
-            val message = when (messageType) {
-                "text" -> {
-                    Message.Text(
+            val pendingMessage: Message = when (messageType) {
+                "text" -> Message.Text(
+                    messageId = messageId,
+                    senderId = senderId,
+                    status = "sending",
+                    timestamp = timestamp,
+                    text = content,
+                    replyData = replyData,
+                )
+                "sticker" -> Message.Sticker(
+                    messageId = messageId,
+                    senderId = senderId,
+                    status = "sending",
+                    timestamp = timestamp,
+                    stickerPath = content,
+                    replyData = replyData,
+                )
+                "image" -> {
+                    val localPaths = saveTempImagesForPreview(messageId, imageBytes, imagesBytes)
+                    Message.Image(
+                        messageId = messageId,
                         senderId = senderId,
-                        status = "sent",
-                        timestamp = System.currentTimeMillis(),
-                        text = content,
+                        status = "sending",
+                        timestamp = timestamp,
+                        image = localPaths.firstOrNull().orEmpty(),
+                        images = if (localPaths.size > 1) localPaths else emptyList(),
                         replyData = replyData,
                     )
                 }
+                "circleVideo" -> Message.CircleVideo(
+                    messageId = messageId,
+                    senderId = senderId,
+                    status = "sending",
+                    timestamp = timestamp,
+                    videoUrl = video?.absolutePath.orEmpty(),
+                    durationSeconds = videoDuration,
+                    replyData = replyData,
+                )
+                "voice" -> Message.Voice(
+                    messageId = messageId,
+                    senderId = senderId,
+                    status = "sending",
+                    timestamp = timestamp,
+                    audioUrl = audio?.absolutePath.orEmpty(),
+                    durationSeconds = voiceDuration,
+                    replyData = replyData,
+                    recordingAmplitudes = recordingAmplitudes,
+                )
+                else -> return@withContext Result.failure(Exception("Неизвестный тип сообщения"))
+            }
 
-                "sticker" -> {
-                    Message.Sticker(
-                        senderId = senderId,
-                        status = "sent",
-                        timestamp = System.currentTimeMillis(),
-                        stickerPath = content,
-                        replyData = replyData,
-                    )
-                }
+            chatRepository.savePendingMessage(chatId, pendingMessage)
+
+            val finalMessage: Message = when (messageType) {
+                "text", "sticker" -> pendingMessage
 
                 "image" -> {
-
                     val bytes = imagesBytes.orEmpty()
-
                     val urls = coroutineScope {
                         bytes.mapIndexed { index, byteArray ->
                             async {
@@ -109,77 +144,67 @@ class SendMessageUseCase @Inject constructor(
                         )
                     }
 
-                    if(imageUrl.isNullOrBlank()) {
+                    if (imageUrl.isNullOrBlank()) {
                         Message.Image(
+                            messageId = messageId,
                             senderId = senderId,
                             status = "sent",
-                            timestamp = System.currentTimeMillis(),
+                            timestamp = timestamp,
                             images = urls,
                             replyData = replyData,
                         )
                     } else {
                         Message.Image(
+                            messageId = messageId,
                             senderId = senderId,
                             status = "sent",
-                            timestamp = System.currentTimeMillis(),
+                            timestamp = timestamp,
                             image = imageUrl,
                             replyData = replyData,
                         )
                     }
                 }
 
-                "circleVideo" ->  {
-                    val messageId = chatRepository.generateMessageId(chatId = chatId)
-
+                "circleVideo" -> {
                     val videoUrl = storageRepository.uploadCircleVideoMessage(
                         localFile = video,
                         messageId = messageId,
                     )
-
                     Message.CircleVideo(
                         messageId = messageId,
                         senderId = senderId,
                         status = "sent",
-                        timestamp = System.currentTimeMillis(),
+                        timestamp = timestamp,
                         videoUrl = videoUrl,
                         durationSeconds = videoDuration,
                         replyData = replyData,
                     )
-
                 }
 
                 "voice" -> {
-
-                    val messageId = chatRepository.generateMessageId(chatId)
-
                     val audioUrl = storageRepository.uploadVoiceMessage(
                         localFile = audio,
                         messageId = messageId,
                     )
-
                     Message.Voice(
                         messageId = messageId,
                         senderId = senderId,
                         status = "sent",
-                        timestamp = System.currentTimeMillis(),
+                        timestamp = timestamp,
                         audioUrl = audioUrl,
                         durationSeconds = voiceDuration,
                         replyData = replyData,
                         recordingAmplitudes = recordingAmplitudes,
                     )
-
                 }
 
-                else -> {
-                    return@withContext Result.failure(Exception("Неизвестный тип сообщения"))
-                }
+                else -> pendingMessage
             }
-
 
             val sendResult = chatRepository.sendMessage(
                 senderId = senderId,
                 chatId = chatId,
-                message = message,
+                message = finalMessage,
             )
 
             if (sendResult.isSuccess) {
@@ -190,16 +215,36 @@ class SendMessageUseCase @Inject constructor(
                     chatId = chatId,
                     avatarBase64 = senderAvatar,
                 )
-
                 Result.success(Unit)
             } else {
+                chatRepository.markMessageAsError(messageId)
                 Result.failure(
                     sendResult.exceptionOrNull() ?: Exception("Ошибка сохранения сообщения")
                 )
             }
 
         } catch (e: Exception) {
+            chatRepository.markMessageAsError(messageId)
             return@withContext Result.failure(e)
+        }
+    }
+
+    private fun saveTempImagesForPreview(
+        messageId: String,
+        singleBytes: ByteArray?,
+        multiBytes: List<ByteArray>?
+    ): List<String> {
+        val list = when {
+            !multiBytes.isNullOrEmpty() -> multiBytes
+            singleBytes != null -> listOf(singleBytes)
+            else -> emptyList()
+        }
+        return list.mapIndexedNotNull { index, bytes ->
+            runCatching {
+                val tempFile = File(context.cacheDir, "pending_${messageId}_$index.jpg")
+                tempFile.writeBytes(bytes)
+                tempFile.absolutePath
+            }.getOrNull()
         }
     }
 }
