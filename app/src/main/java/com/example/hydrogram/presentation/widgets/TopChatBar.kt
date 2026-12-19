@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -44,8 +46,13 @@ import com.example.hydrogram.presentation.util.GlassBorder
 import com.example.hydrogram.presentation.util.formatLastSeen
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.LightBlack
+import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.OfflineStatusColor
 import com.example.hydrogram.ui.theme.SfProText
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
 
 
@@ -56,6 +63,7 @@ fun TopChatBar(
     onBackClick: () -> Unit,
     presenceState: UserPresence,
     isFavorites: Boolean,
+    hazeState: HazeState,
 ) {
 
     Log.d("LastSeen", "screen=X, lastSeen=${presenceState.lastSeen}, now=${System.currentTimeMillis()}")
@@ -71,7 +79,8 @@ fun TopChatBar(
         BackButton(
             onBackClick = {
                 onBackClick()
-            }
+            },
+            hazeState = hazeState,
         )
         Spacer(modifier = Modifier.width(30.dp))
         if (!isFavorites) {
@@ -81,6 +90,7 @@ fun TopChatBar(
                 },
                 user = user,
                 presenceState = presenceState,
+                hazeState = hazeState,
             )
             Spacer(modifier = Modifier.width(30.dp))
             UserIcon(
@@ -108,6 +118,7 @@ fun TopChatBar(
 @Composable
 private fun BackButton(
     onBackClick: () -> Unit,
+    hazeState: HazeState,
 ) {
 
     Box(
@@ -120,17 +131,28 @@ private fun BackButton(
                 clip = true,
                 ambientColor = Color.Black.copy(alpha = 0.9f),
             )
-            .background(
-                brush = GlassBackground,
+            .clip(
                 shape = CircleShape
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    noiseFactor = 0.001f
+                ),
             )
             .border(
                 width = 1.dp,
-                brush = GlassBorder,
-                shape = CircleShape
-            )
-            .clip(
-                shape = CircleShape
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(40.dp)
             )
             .clickable {
                 onBackClick()
@@ -236,6 +258,7 @@ private fun UserName(
     onUserClick: () -> Unit,
     user: User,
     presenceState: UserPresence,
+    hazeState: HazeState,
 ) {
 
     val now by produceState(
@@ -262,17 +285,28 @@ private fun UserName(
         modifier = Modifier
             .fillMaxWidth(0.62f)
             .height(44.dp)
-            .background(
-                brush = GlassBackground,
+            .clip(
                 shape = CircleShape
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    noiseFactor = 0.001f
+                ),
             )
             .border(
                 width = 1.dp,
-                brush = GlassBorder,
-                shape = CircleShape
-            )
-            .clip(
-                shape = CircleShape
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(40.dp)
             )
             .clickable {
                 onUserClick()
