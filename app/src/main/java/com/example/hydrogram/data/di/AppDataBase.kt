@@ -1,4 +1,4 @@
-package com.example.hydrogram.data.local
+package com.example.hydrogram.data.di
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
