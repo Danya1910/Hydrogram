@@ -806,12 +806,26 @@ fun MineReplyTextMessage(
                                 contentDescription = null,
                                 tint = MineMessageTimeColor,
                             )
-                        } else {
+                        } else if(message.status == "sent") {
                             Icon(
                                 painter = painterResource(R.drawable.ic_sent_status),
                                 contentDescription = null,
                                 tint = MineMessageTimeColor,
                                 modifier = Modifier.size(15.dp)
+                            )
+                        } else if(message.status == "error") {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_warming_sign),
+                                contentDescription = null,
+                                tint = Red,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        } else  {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sending),
+                                contentDescription = null,
+                                tint = MineMessageTimeColor,
+                                modifier = Modifier.size(11.dp)
                             )
                         }
                     }

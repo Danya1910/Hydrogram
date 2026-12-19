@@ -78,6 +78,8 @@ import com.example.hydrogram.presentation.util.ReactionsBlock
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.LightGreen
+import com.example.hydrogram.ui.theme.MineMessageTimeColor
+import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -824,15 +826,28 @@ fun MineImageMessage(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_read_status),
                                     contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
+                                    tint = MineMessageTimeColor,
                                 )
-                            } else {
+                            } else if(message.status == "sent") {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_sent_status),
                                     contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
+                                    tint = MineMessageTimeColor,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            } else if(message.status == "error") {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_warming_sign),
+                                    contentDescription = null,
+                                    tint = Red,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            } else  {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_sending),
+                                    contentDescription = null,
+                                    tint = MineMessageTimeColor,
+                                    modifier = Modifier.size(11.dp)
                                 )
                             }
                         }
@@ -1042,15 +1057,34 @@ fun MineReplyImageMessage(
                                     letterSpacing = (-0.08).sp,
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Icon(
-                                    painter = painterResource(
-                                        if (message.status == "read") R.drawable.ic_read_status
-                                        else R.drawable.ic_sent_status
-                                    ),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                                if (message.status == "read") {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_read_status),
+                                        contentDescription = null,
+                                        tint = MineMessageTimeColor,
+                                    )
+                                } else if(message.status == "sent") {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_sent_status),
+                                        contentDescription = null,
+                                        tint = MineMessageTimeColor,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                } else if(message.status == "error") {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_warming_sign),
+                                        contentDescription = null,
+                                        tint = Red,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                } else  {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_sending),
+                                        contentDescription = null,
+                                        tint = MineMessageTimeColor,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                }
                             }
                         }
                     }

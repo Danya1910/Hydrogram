@@ -87,6 +87,8 @@ import com.example.hydrogram.presentation.widgets.messages.text.MessageReactions
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.LightGreen
+import com.example.hydrogram.ui.theme.MineMessageTimeColor
+import com.example.hydrogram.ui.theme.Red
 import java.util.Date
 import kotlin.math.roundToInt
 
@@ -458,14 +460,28 @@ fun VoiceWidget(
                             Icon(
                                 painter = painterResource(R.drawable.ic_read_status),
                                 contentDescription = null,
-                                tint = Color(0xFF42C23A),
+                                tint = MineMessageTimeColor,
                             )
-                        } else {
+                        } else if(message.status == "sent") {
                             Icon(
                                 painter = painterResource(R.drawable.ic_sent_status),
                                 contentDescription = null,
-                                tint = Color(0xFF42C23A),
+                                tint = MineMessageTimeColor,
                                 modifier = Modifier.size(15.dp)
+                            )
+                        } else if(message.status == "error") {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_warming_sign),
+                                contentDescription = null,
+                                tint = Red,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        } else  {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sending),
+                                contentDescription = null,
+                                tint = MineMessageTimeColor,
+                                modifier = Modifier.size(11.dp)
                             )
                         }
                     }
@@ -1031,14 +1047,28 @@ fun VoiceReplyWidget(
                             Icon(
                                 painter = painterResource(R.drawable.ic_read_status),
                                 contentDescription = null,
-                                tint = Color(0xFF42C23A),
+                                tint = MineMessageTimeColor,
                             )
-                        } else {
+                        } else if(message.status == "sent") {
                             Icon(
                                 painter = painterResource(R.drawable.ic_sent_status),
                                 contentDescription = null,
-                                tint = Color(0xFF42C23A),
+                                tint = MineMessageTimeColor,
                                 modifier = Modifier.size(15.dp)
+                            )
+                        } else if(message.status == "error") {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_warming_sign),
+                                contentDescription = null,
+                                tint = Red,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        } else  {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sending),
+                                contentDescription = null,
+                                tint = MineMessageTimeColor,
+                                modifier = Modifier.size(11.dp)
                             )
                         }
                     }
