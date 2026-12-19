@@ -359,6 +359,7 @@ fun ChatScreen(
                                 onBackClick = { navController.popBackStack() },
                                 presenceState = presenceState,
                                 isFavorites = penpalId == mineId,
+                                hazeState = hazeState,
                             )
                         }
 
@@ -369,6 +370,7 @@ fun ChatScreen(
                                 onBackClick = { navController.popBackStack() },
                                 presenceState = presenceState,
                                 isFavorites = penpalId == mineId,
+                                hazeState = hazeState,
                             )
                         }
 
@@ -386,6 +388,7 @@ fun ChatScreen(
                                 },
                                 presenceState = presenceState,
                                 isFavorites = penpalId == mineId,
+                                hazeState = hazeState,
                             )
                         }
                     }
