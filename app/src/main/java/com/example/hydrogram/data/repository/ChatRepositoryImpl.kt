@@ -11,6 +11,7 @@ import com.example.hydrogram.domain.repository.ChatRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +41,6 @@ class ChatRepositoryImpl @Inject constructor(
         chatId: String,
         message: Message,
     ): Result<Unit> {
-
         val msgId = message.messageId.ifBlank { generateMessageId(chatId) }
         val messageWithId = when (message) {
             is Message.Text -> message.copy(messageId = msgId, status = "sending")
@@ -54,13 +54,9 @@ class ChatRepositoryImpl @Inject constructor(
 
         return try {
             val chatRef = firestore.collection("chats").document(chatId)
-
             val messageRef = chatRef.collection("messages").document(msgId)
             val currentTime = System.currentTimeMillis()
-
-            Log.d("ChatRepositoryImpl", "message: $message")
-
-            val targetUserId = chatId.split("_").firstOrNull() { it != senderId } ?: ""
+            val targetUserId = chatId.split("_").firstOrNull { it != senderId } ?: ""
 
             val (lastMessagePreview, lastMessageType) = when (messageWithId) {
                 is Message.Text -> messageWithId.text to "text"
@@ -75,7 +71,7 @@ class ChatRepositoryImpl @Inject constructor(
                     messageId = msgId,
                     senderId = messageWithId.senderId,
                     timestamp = messageWithId.timestamp,
-                    status = "sent",
+                    status = "sending",
                     type = "sticker",
                     reactions = null,
                     replyData = messageWithId.replyData,
@@ -85,7 +81,7 @@ class ChatRepositoryImpl @Inject constructor(
                     messageId = msgId,
                     senderId = messageWithId.senderId,
                     timestamp = messageWithId.timestamp,
-                    status = "sent",
+                    status = "sending",
                     type = "text",
                     reactions = null,
                     replyData = messageWithId.replyData,
@@ -95,7 +91,7 @@ class ChatRepositoryImpl @Inject constructor(
                     messageId = msgId,
                     senderId = messageWithId.senderId,
                     timestamp = messageWithId.timestamp,
-                    status = "sent",
+                    status = "sending",
                     type = "image",
                     reactions = null,
                     replyData = messageWithId.replyData,
@@ -106,7 +102,7 @@ class ChatRepositoryImpl @Inject constructor(
                     messageId = msgId,
                     senderId = messageWithId.senderId,
                     timestamp = messageWithId.timestamp,
-                    status = "sent",
+                    status = "sending",
                     type = "voice",
                     reactions = null,
                     replyData = messageWithId.replyData,
@@ -118,7 +114,7 @@ class ChatRepositoryImpl @Inject constructor(
                     messageId = msgId,
                     senderId = messageWithId.senderId,
                     timestamp = messageWithId.timestamp,
-                    status = "sent",
+                    status = "sending",
                     type = "circleVideo",
                     reactions = null,
                     replyData = messageWithId.replyData,
@@ -126,8 +122,6 @@ class ChatRepositoryImpl @Inject constructor(
                     videoUrl = messageWithId.videoUrl,
                 )
             }
-
-            Log.d("MessageDto", messageDto.toString())
 
             val chatUpdate = mapOf(
                 "chatId" to chatId,
@@ -137,12 +131,14 @@ class ChatRepositoryImpl @Inject constructor(
                 "lastMessageSenderId" to senderId,
                 "lastMessageTimestamp" to currentTime
             )
-            val batch = firestore.batch()
 
+            val batch = firestore.batch()
             batch.set(messageRef, messageDto)
             batch.set(chatRef, chatUpdate, SetOptions.merge())
 
             batch.commit().await()
+
+            messageRef.update("status", "sent").await()
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -166,7 +162,9 @@ class ChatRepositoryImpl @Inject constructor(
                 .document(chatId)
                 .collection("messages")
                 .orderBy("timestamp", Query.Direction.ASCENDING)
-                .addSnapshotListener { snapshot, error ->
+                // ВАЖНО: MetadataChanges.INCLUDE заставит слушатель сработать заново,
+                // когда документ реально долетит до сервера!
+                .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                     if (error != null) {
                         close(error)
                         return@addSnapshotListener
@@ -176,6 +174,7 @@ class ChatRepositoryImpl @Inject constructor(
                             val dto = doc.toObject(MessageDto::class.java) ?: return@mapNotNull null
                             val domain = dto.toDomain()
 
+                            // Если документ еще висит в локальном кэше Firestore и не дошел до сервера
                             if (doc.metadata.hasPendingWrites()) {
                                 when (domain) {
                                     is Message.Text -> domain.copy(status = "sending")
@@ -199,7 +198,13 @@ class ChatRepositoryImpl @Inject constructor(
         return combine(firestoreFlow, pendingFlow) { serverMessages, pendingEntities ->
             val serverIds = serverMessages.map { it.messageId }.toSet()
 
-            pendingEntities.filter { it.messageId in serverIds }.forEach { confirmed ->
+            // Удаляем из Room только те сообщения, которые реально подтверждены сервером!
+            val confirmedIds = serverMessages
+                .filter { it.status != "sending" }
+                .map { it.messageId }
+                .toSet()
+
+            pendingEntities.filter { it.messageId in confirmedIds }.forEach { confirmed ->
                 CoroutineScope(Dispatchers.IO).launch {
                     pendingMessageDao.deleteMessage(confirmed.messageId)
                 }
@@ -212,6 +217,7 @@ class ChatRepositoryImpl @Inject constructor(
             (serverMessages + stillPending).sortedBy { it.timestamp }
         }
     }
+
 
 
     override suspend fun changeMessageStatus(
