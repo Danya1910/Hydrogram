@@ -19,6 +19,7 @@ data class PendingMessageEntity (
     val stickerPath: String? = null,
     val image: String? = null,
     val images: List<String>? = null,
+    val caption: String? = null,
     val audioUrl: String? = null,
     val videoUrl: String? = null,
     val durationSeconds: Int? = 0,
