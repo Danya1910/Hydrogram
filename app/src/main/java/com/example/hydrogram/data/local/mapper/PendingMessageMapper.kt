@@ -31,7 +31,8 @@ fun PendingMessageEntity.toDomain(): Message {
             timestamp = timestamp,
             replyData = replyData,
             image = image,
-            images = images
+            images = images,
+            caption = caption,
         )
         "voice" -> Message.Voice(
             messageId = messageId,
