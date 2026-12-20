@@ -97,6 +97,7 @@ class ChatRepositoryImpl @Inject constructor(
                     replyData = messageWithId.replyData,
                     image = messageWithId.image,
                     images = messageWithId.images,
+                    caption = messageWithId.caption,
                 )
                 is Message.Voice -> MessageDto(
                     messageId = msgId,
