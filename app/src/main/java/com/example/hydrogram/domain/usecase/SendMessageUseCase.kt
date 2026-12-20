@@ -88,6 +88,7 @@ class SendMessageUseCase @Inject constructor(
                         timestamp = timestamp,
                         image = localPaths.firstOrNull().orEmpty(),
                         images = if (localPaths.size > 1) localPaths else emptyList(),
+                        caption = content,
                         replyData = replyData,
                     )
                 }
@@ -152,6 +153,7 @@ class SendMessageUseCase @Inject constructor(
                             timestamp = timestamp,
                             images = urls,
                             replyData = replyData,
+                            caption = content,
                         )
                     } else {
                         Message.Image(
@@ -161,6 +163,7 @@ class SendMessageUseCase @Inject constructor(
                             timestamp = timestamp,
                             image = imageUrl,
                             replyData = replyData,
+                            caption = content,
                         )
                     }
                 }
@@ -208,6 +211,7 @@ class SendMessageUseCase @Inject constructor(
             )
 
             if (sendResult.isSuccess) {
+                deleteTempImages(messageId)
                 notificationRepository.sendPushNotification(
                     targetUserId = targetUserId,
                     senderName = senderName,
@@ -247,4 +251,13 @@ class SendMessageUseCase @Inject constructor(
             }.getOrNull()
         }
     }
+
+    private fun deleteTempImages(messageId: String) {
+        runCatching {
+            context.cacheDir.listFiles { file ->
+                file.name.startsWith("pending_${messageId}_")
+            }?.forEach { it.delete() }
+        }
+    }
+
 }
