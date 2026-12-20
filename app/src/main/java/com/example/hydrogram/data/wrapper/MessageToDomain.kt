@@ -2,7 +2,6 @@ package com.example.hydrogram.data.wrapper
 
 import com.example.hydrogram.data.dto.MessageDto
 import com.example.hydrogram.domain.model.Message
-import kotlinx.serialization.modules.serializersModuleOf
 
 fun MessageDto.toDomain(): Message {
     return when (type) {
@@ -40,6 +39,7 @@ fun MessageDto.toDomain(): Message {
             isEdited = isEdited,
             image = image,
             images = images,
+            caption = caption,
         )
         "voice" -> Message.Voice(
             messageId = messageId,
