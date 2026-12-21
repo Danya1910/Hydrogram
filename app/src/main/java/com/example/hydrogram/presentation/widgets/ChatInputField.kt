@@ -124,9 +124,10 @@ fun ChatInputField(
     canStartVideoRecording: () -> Boolean,
     requestAudioPermission: () -> Unit,
     requestVideoPermission: () -> Unit,
+    isSendButtonActive: Boolean,
 ) {
 
-    val isTextMessage = inputText.isNotEmpty()
+    val isTextMessage = inputText.isNotBlank() || isSendButtonActive
 
     var elapsedTime by remember { mutableLongStateOf(0L) }
 
