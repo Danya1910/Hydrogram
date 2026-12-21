@@ -1987,6 +1987,21 @@ private fun Content(
                 .align(Alignment.BottomCenter)
                 .imePadding()
         ) {
+
+            AnimatedVisibility(visible = selectedImageUris.isNotEmpty()) {
+                SelectedImagesPreviewRow(
+                    uris = selectedImageUris,
+                    onRemoveUri = { uriToRemove ->
+                        selectedImageUris = selectedImageUris.filterNot { it == uriToRemove }
+                    },
+                    onAddMoreClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
+                )
+            }
+
             AnimatedVisibility(
                 visible = !isScrollToBottomVisible,
                 enter = fadeIn(tween(200)) + scaleIn(
@@ -3390,7 +3405,7 @@ private fun SelectedImagesPreviewRow(
         items(
             uris,
             key = { it.toString() }
-        ) {uri ->
+        ) { uri ->
             Box(
                 modifier = Modifier
                     .size(68.dp)
