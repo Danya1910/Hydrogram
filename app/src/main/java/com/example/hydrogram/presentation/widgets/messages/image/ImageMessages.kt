@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -720,6 +721,8 @@ fun MineImageMessage(
     val naturalWidthDp = with(density) { naturalWidthPx.toDp() }
     val naturalHeightDp = with(density) { naturalHeightPx.toDp() }
 
+    val hasCaption = !message.caption.isNullOrBlank()
+
 
 
     Box(
@@ -767,90 +770,111 @@ fun MineImageMessage(
             Card(
                 shape = RoundedCornerShape(12.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(
+                    containerColor = if (hasCaption) LightGreen else Color.White
+                ),
+                modifier = Modifier.width(naturalWidthDp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(naturalWidthDp)
-                        .height(naturalHeightDp)
-                        .combinedClickable(
-                            onClick = {
-                                setCurrentFullSizeImage(
-                                    message.image,
-                                    senderName,
-                                    message.timestamp
-                                )
-                            },
-                            onDoubleClick = {
-                                onDoubleClick(
-                                    message.reactions?.get(mineId) != null
-                                )
-                            },
-                            onLongClick = {
-                                onLongClick(false)
-                            }
-                        )
+                Column(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Log.d("CHAT_UI", "Отрисовка MineImageMessage для ссылки: ${message.image}")
-                    Image(
-                        painter = painter,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize()
-                    )
-
                     Box(
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 7.dp, bottom = 7.dp)
-                            .background(
-                                color = Color.Black.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(10.dp)
+                            .fillMaxWidth()
+                            .height(naturalHeightDp)
+                            .clip(
+                                if (hasCaption) RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                                else RoundedCornerShape(12.dp)
                             )
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .combinedClickable(
+                                onClick = {
+                                    setCurrentFullSizeImage(
+                                        message.image,
+                                        senderName,
+                                        message.timestamp
+                                    )
+                                },
+                                onDoubleClick = {
+                                    onDoubleClick(
+                                        message.reactions?.get(mineId) != null
+                                    )
+                                },
+                                onLongClick = {
+                                    onLongClick(false)
+                                }
+                            )
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.End,
-                        ) {
-                            Text(
-                                text = formattedTime,
-                                fontFamily = SfProText,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 11.sp,
-                                color = Color.White,
-                                letterSpacing = (-0.08).sp,
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            if (message.status == "read") {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_read_status),
-                                    contentDescription = null,
-                                    tint = MineMessageTimeColor,
-                                )
-                            } else if(message.status == "sent") {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_sent_status),
-                                    contentDescription = null,
-                                    tint = MineMessageTimeColor,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            } else if(message.status == "error") {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_warming_sign),
-                                    contentDescription = null,
-                                    tint = Red,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                            } else  {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_sending),
-                                    contentDescription = null,
-                                    tint = MineMessageTimeColor,
-                                    modifier = Modifier.size(11.dp)
-                                )
+                        Log.d("CHAT_UI", "Отрисовка MineImageMessage для ссылки: ${message.image}")
+                        Image(
+                            painter = painter,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        if (!hasCaption) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = 7.dp, bottom = 7.dp)
+                                    .background(
+                                        color = Color.Black.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    Text(
+                                        text = formattedTime,
+                                        fontFamily = SfProText,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 11.sp,
+                                        color = Color.White,
+                                        letterSpacing = (-0.08).sp,
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    if (message.status == "read") {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_read_status),
+                                            contentDescription = null,
+                                            tint = MineMessageTimeColor,
+                                        )
+                                    } else if (message.status == "sent") {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_sent_status),
+                                            contentDescription = null,
+                                            tint = MineMessageTimeColor,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    } else if (message.status == "error") {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_warming_sign),
+                                            contentDescription = null,
+                                            tint = Red,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                    } else {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_sending),
+                                            contentDescription = null,
+                                            tint = MineMessageTimeColor,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
+                    }
+                    if (hasCaption) {
+                        ImageCaptionBlock(
+                            caption = message.caption!!,
+                            formattedTime = formattedTime,
+                            isMine = true,
+                            status = message.status
+                        )
                     }
                 }
             }
@@ -1390,6 +1414,8 @@ fun ImageCollage(
     LaunchedEffect(message.replyData) {
         Log.d("Reply", message.replyData.toString())
     }
+
+    val hasCaption = !message.caption.isNullOrBlank()
 
 
     Box(
@@ -2107,4 +2133,74 @@ private fun CollageImage(
         }
 
     )
+}
+
+@Composable
+private fun ImageCaptionBlock(
+    caption: String,
+    formattedTime: String,
+    isMine: Boolean,
+    status: String,
+    modifier: Modifier = Modifier
+) {
+    val timeColor = if (isMine) MineMessageTimeColor else Color.Gray
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = caption,
+            fontFamily = SfProText,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Normal,
+            color = Color.Black,
+            modifier = Modifier.padding(
+                end = if (isMine) 62.dp else 44.dp,
+                bottom = 2.dp
+            )
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.align(Alignment.BottomEnd)
+        ) {
+            Text(
+                text = formattedTime,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Normal,
+                fontFamily = SfProText,
+                color = timeColor,
+            )
+            if (isMine) {
+                Spacer(modifier = Modifier.width(4.dp))
+                when (status) {
+                    "read" -> Icon(
+                        painter = painterResource(R.drawable.ic_read_status),
+                        contentDescription = null,
+                        tint = timeColor,
+                    )
+                    "sent" -> Icon(
+                        painter = painterResource(R.drawable.ic_sent_status),
+                        contentDescription = null,
+                        tint = timeColor,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    "error" -> Icon(
+                        painter = painterResource(R.drawable.ic_warming_sign),
+                        contentDescription = null,
+                        tint = Red,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    else -> Icon(
+                        painter = painterResource(R.drawable.ic_sending),
+                        contentDescription = null,
+                        tint = timeColor,
+                        modifier = Modifier.size(11.dp)
+                    )
+                }
+            }
+        }
+    }
 }
