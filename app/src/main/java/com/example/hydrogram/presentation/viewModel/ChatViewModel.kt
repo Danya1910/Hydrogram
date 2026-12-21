@@ -164,6 +164,7 @@ class ChatViewModel @Inject constructor(
         targetUserId: String,
         senderName: String,
         senderAvatar: String,
+        caption: String = "",
     ) {
         if (_isSending.value) {
             return
@@ -190,6 +191,7 @@ class ChatViewModel @Inject constructor(
                     targetUserId = targetUserId,
                     senderName = senderName,
                     senderAvatar = senderAvatar,
+                    content = caption,
                 )
                 _isSending.value = false
                 Log.d("ChatVM", "sent image message result: $result")
@@ -213,6 +215,7 @@ class ChatViewModel @Inject constructor(
         targetUserId: String,
         senderName: String,
         senderAvatar: String,
+        caption: String = "",
     ) {
         if (_isSending.value) {
             return
@@ -244,6 +247,7 @@ class ChatViewModel @Inject constructor(
                     targetUserId = targetUserId,
                     senderName = senderName,
                     senderAvatar = senderAvatar,
+                    content = caption,
                 )
                 _isSending.value = false
                 Log.d("ChatVM", "sent image message result: $result")
