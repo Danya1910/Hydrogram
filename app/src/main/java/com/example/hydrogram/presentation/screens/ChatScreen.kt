@@ -3410,7 +3410,7 @@ private fun SelectedImagesPreviewRow(
         ) { uri ->
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(90.dp)
             ) {
                 AsyncImage(
                     model = uri,
@@ -3444,9 +3444,9 @@ private fun SelectedImagesPreviewRow(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(68.dp)
+                        .size(90.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.1f))
+                        .background(Color.Black.copy(alpha = 0.3f))
                         .clickable { onAddMoreClick() }
                 ) {
                     Icon(
