@@ -2187,6 +2187,7 @@ private fun Content(
                             videoPermissionsState.launchMultiplePermissionRequest()
                         }
                     },
+                    isSendButtonActive = selectedImageUris.isNotEmpty(),
                 )
             }
         }
