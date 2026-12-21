@@ -1988,7 +1988,9 @@ private fun Content(
                 .imePadding()
         ) {
 
-            AnimatedVisibility(visible = selectedImageUris.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = selectedImageUris.isNotEmpty()
+            ) {
                 SelectedImagesPreviewRow(
                     uris = selectedImageUris,
                     onRemoveUri = { uriToRemove ->
