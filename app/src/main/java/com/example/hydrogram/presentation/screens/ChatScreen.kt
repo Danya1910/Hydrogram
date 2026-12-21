@@ -1350,6 +1350,8 @@ private fun Content(
     var hasInitializedUnreadId by remember { mutableStateOf(false) }
     var allChatsImages by remember { mutableStateOf<List<FullSizeImageData?>?>(null) }
 
+    var selectedImageUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+
 
     val isExpanded = currentMessageAnswer != null
 
@@ -1657,52 +1659,54 @@ private fun Content(
             return@rememberLauncherForActivityResult
         }
 
-        val reply = currentMessageAnswer
-        if (reply == null) {
-            if (uris.size == 1) {
-                chatViewModel.sendImage(
-                    senderId = mineId,
-                    chatId = chatId,
-                    imageUri = uris.first(),
-                    targetUserId = penpalData?.uid ?: "",
-                    senderName = mineName,
-                    senderAvatar = mineData?.avatarUrl ?: "",
-                )
-            } else {
-                chatViewModel.sendListOfImages(
-                    senderId = mineId,
-                    chatId = chatId,
-                    imagesUri = uris,
-                    targetUserId = penpalData?.uid ?: "",
-                    senderName = mineName,
-                    senderAvatar = mineData?.avatarUrl ?: "",
-                )
-            }
+//        val reply = currentMessageAnswer
+//        if (reply == null) {
+//            if (uris.size == 1) {
+//                chatViewModel.sendImage(
+//                    senderId = mineId,
+//                    chatId = chatId,
+//                    imageUri = uris.first(),
+//                    targetUserId = penpalData?.uid ?: "",
+//                    senderName = mineName,
+//                    senderAvatar = mineData?.avatarUrl ?: "",
+//                )
+//            } else {
+//                chatViewModel.sendListOfImages(
+//                    senderId = mineId,
+//                    chatId = chatId,
+//                    imagesUri = uris,
+//                    targetUserId = penpalData?.uid ?: "",
+//                    senderName = mineName,
+//                    senderAvatar = mineData?.avatarUrl ?: "",
+//                )
+//            }
+//
+//        } else {
+//            if (uris.size == 1) {
+//
+//                chatViewModel.sendImage(
+//                    senderId = mineId,
+//                    chatId = chatId,
+//                    imageUri = uris.first(),
+//                    replyData = reply.toReplyData(),
+//                    targetUserId = penpalData?.uid ?: "",
+//                    senderName = mineName,
+//                    senderAvatar = mineData?.avatarUrl ?: "",
+//                )
+//            } else {
+//                chatViewModel.sendListOfImages(
+//                    senderId = mineId,
+//                    chatId = chatId,
+//                    imagesUri = uris,
+//                    replyData = reply.toReplyData(),
+//                    targetUserId = penpalData?.uid ?: "",
+//                    senderName = mineName,
+//                    senderAvatar = mineData?.avatarUrl ?: "",
+//                )
+//            }
+//        }
 
-        } else {
-            if (uris.size == 1) {
-
-                chatViewModel.sendImage(
-                    senderId = mineId,
-                    chatId = chatId,
-                    imageUri = uris.first(),
-                    replyData = reply.toReplyData(),
-                    targetUserId = penpalData?.uid ?: "",
-                    senderName = mineName,
-                    senderAvatar = mineData?.avatarUrl ?: "",
-                )
-            } else {
-                chatViewModel.sendListOfImages(
-                    senderId = mineId,
-                    chatId = chatId,
-                    imagesUri = uris,
-                    replyData = reply.toReplyData(),
-                    targetUserId = penpalData?.uid ?: "",
-                    senderName = mineName,
-                    senderAvatar = mineData?.avatarUrl ?: "",
-                )
-            }
-        }
+        selectedImageUris = (selectedImageUris + uris).distinct().take(5)
     }
 
     val animatedBottomPadding by animateDpAsState(
@@ -2048,10 +2052,44 @@ private fun Content(
                             textState = ""
                             return@ChatInputField
                         }
-                        if (textState.isNotBlank()) {
-                            val text = textState
+
+                        val text = textState.trim()
+                        val imagesToSend = selectedImageUris
+                        val reply = currentMessageAnswer
+
+                        if (imagesToSend.isNotEmpty()) {
                             textState = ""
-                            val reply = currentMessageAnswer
+                            selectedImageUris = emptyList()
+                            currentMessageAnswerChange(null)
+
+                            if (imagesToSend.size == 1) {
+                                chatViewModel.sendImage(
+                                    senderId = mineId,
+                                    chatId = chatId,
+                                    imageUri = imagesToSend.first(),
+                                    caption = text, // <-- Передаем подпись!
+                                    replyData = reply?.toReplyData(),
+                                    targetUserId = penpalData?.uid ?: "",
+                                    senderName = mineName,
+                                    senderAvatar = mineData?.avatarUrl ?: "",
+                                )
+                            } else {
+                                chatViewModel.sendListOfImages(
+                                    senderId = mineId,
+                                    chatId = chatId,
+                                    imagesUri = imagesToSend,
+                                    caption = text, // <-- Передаем подпись!
+                                    replyData = reply?.toReplyData(),
+                                    targetUserId = penpalData?.uid ?: "",
+                                    senderName = mineName,
+                                    senderAvatar = mineData?.avatarUrl ?: "",
+                                )
+                            }
+                            return@ChatInputField
+                        }
+
+                        if (text.isNotBlank()) {
+                            textState = ""
                             chatViewModel.sendText(
                                 senderId = mineId,
                                 chatId = chatId,
