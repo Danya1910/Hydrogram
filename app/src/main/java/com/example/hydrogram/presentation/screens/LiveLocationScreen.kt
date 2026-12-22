@@ -1,6 +1,7 @@
 package com.example.hydrogram.presentation.screen
 
 import android.Manifest
+import android.graphics.drawable.Drawable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -18,7 +19,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.hydrogram.domain.model.LiveLocation
+import com.example.hydrogram.presentation.util.createCircularAvatarMarker
+import com.example.hydrogram.presentation.util.loadAvatarBitmap
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
+import okhttp3.OkHttpClient
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
@@ -31,7 +35,9 @@ fun LiveLocationScreen(
     chatId: String,
     myUserId: String,
     friendUserId: String,
-    viewModel: LiveLocationViewModel
+    viewModel: LiveLocationViewModel,
+    myAvatarUrl: String,
+    friendAvatarUrl: String,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -39,13 +45,44 @@ fun LiveLocationScreen(
 
     var hasCenteredInitially by remember { mutableStateOf(false) }
 
+    var myMarkerIcon by remember { mutableStateOf<Drawable?>(null) }
+    var friendMarkerIcon by remember { mutableStateOf<Drawable?>(null) }
+
     LaunchedEffect(chatId, myUserId, friendUserId) {
         Configuration.getInstance().userAgentValue = context.packageName
         viewModel.observeChatLocations(chatId, myUserId, friendUserId)
     }
 
+    LaunchedEffect(myAvatarUrl, friendAvatarUrl) {
+        val client = OkHttpClient()
+
+        myAvatarUrl.let { url ->
+            loadAvatarBitmap(client, url)?.let { bmp ->
+                myMarkerIcon = createCircularAvatarMarker(
+                    context, bmp,
+                    borderColor = android.graphics.Color.parseColor("#2AABEE")
+                )
+            }
+        }
+        friendAvatarUrl.let { url ->
+            loadAvatarBitmap(client, url)?.let { bmp ->
+                friendMarkerIcon = createCircularAvatarMarker(
+                    context, bmp,
+                    borderColor = android.graphics.Color.WHITE
+                )
+            }
+        }
+    }
+
     val host = listOf("server", "arcgisonline", "com").joinToString(".")
-    val path = listOf("ArcGIS", "rest", "services", "World_Street_Map", "MapServer", "tile").joinToString("/")
+    val path = listOf(
+        "ArcGIS",
+        "rest",
+        "services",
+        "World_Street_Map",
+        "MapServer",
+        "tile"
+    ).joinToString("/")
     val esriBaseUrl = "https://$host/$path/"
 
     val mapView = remember {
@@ -112,14 +149,16 @@ fun LiveLocationScreen(
                     mapView = view,
                     markerId = "my_marker",
                     location = uiState.myLocation,
-                    title = "Вы"
+                    title = "Вы",
+                    customIcon = myMarkerIcon
                 )
 
                 updateOrRemoveMarker(
                     mapView = view,
                     markerId = "friend_marker",
                     location = uiState.friendLocation,
-                    title = "Собеседник"
+                    title = "Собеседник",
+                    customIcon = friendMarkerIcon
                 )
 
                 val target = uiState.friendLocation ?: uiState.myLocation
@@ -192,7 +231,8 @@ private fun updateOrRemoveMarker(
     mapView: MapView,
     markerId: String,
     location: LiveLocation?,
-    title: String
+    title: String,
+    customIcon: Drawable? = null
 ) {
     val existingMarker = mapView.overlays
         .filterIsInstance<Marker>()
@@ -206,9 +246,15 @@ private fun updateOrRemoveMarker(
     val point = GeoPoint(location.latitude, location.longitude)
     val marker = existingMarker ?: Marker(mapView).apply {
         id = markerId
-        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
         this.title = title
         mapView.overlays.add(this)
+    }
+
+    if (customIcon != null) {
+        marker.icon = customIcon
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+    } else {
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
     }
 
     marker.position = point
