@@ -1,4 +1,8 @@
 package com.example.hydrogram.presentation.states
 
-class LocationUiState {
-}
+import com.example.hydrogram.domain.model.LiveLocation
+
+data class LocationUiState(
+    val friendLocation: LiveLocation? = null,
+    val isSharingMyLocation: Boolean = false
+)
