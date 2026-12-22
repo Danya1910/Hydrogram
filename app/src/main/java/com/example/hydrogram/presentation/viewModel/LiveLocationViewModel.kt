@@ -9,6 +9,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -16,7 +18,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class LiveLocationViewModel @Inject constructor(
-    private val observeFriendLocationUseCase: ObserveFriendLocationUseCase,
+    private val observeLocationUseCase: ObserveFriendLocationUseCase,
     private val streamMyLocationUseCase: StreamMyLocationUseCase,
 ) : ViewModel() {
 
@@ -24,16 +26,22 @@ class LiveLocationViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
 
     private var sharingJob: Job? = null
+    private var observingJob: Job? = null
 
-    fun startObservingFriend(chatId: String, friendId: String) {
-        viewModelScope.launch {
-            observeFriendLocationUseCase(
-                chatId = chatId,
-                userId = friendId
-            ).collect { location ->
+    fun observeChatLocations(chatId: String, myUserId: String, friendId: String) {
+        observingJob?.cancel()
+        observingJob = viewModelScope.launch {
+            combine(
+                observeLocationUseCase(chatId, myUserId),
+                observeLocationUseCase(chatId, friendId)
+            ) { myLoc, friendLoc ->
+                myLoc to friendLoc
+            }.collect { (myLoc, friendLoc) ->
                 _uiState.update {
                     it.copy(
-                        friendLocation = location
+                        myLocation = myLoc,
+                        friendLocation = friendLoc,
+                        isSharingMyLocation = myLoc != null || sharingJob?.isActive == true
                     )
                 }
             }
