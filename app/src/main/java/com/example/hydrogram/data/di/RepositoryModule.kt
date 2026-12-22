@@ -4,6 +4,7 @@ import com.example.hydrogram.data.repository.AuthRepositoryImpl
 import com.example.hydrogram.data.repository.ChatRepositoryImpl
 import com.example.hydrogram.data.repository.ImageSaverRepositoryImpl
 import com.example.hydrogram.data.repository.InboxRepositoryImpl
+import com.example.hydrogram.data.repository.LocationRepositoryImpl
 import com.example.hydrogram.data.repository.NotificationRepositoryImpl
 import com.example.hydrogram.data.repository.PresenceRepositoryImpl
 import com.example.hydrogram.data.repository.StorageRepositoryImpl
@@ -12,6 +13,7 @@ import com.example.hydrogram.domain.repository.AuthRepository
 import com.example.hydrogram.domain.repository.ChatRepository
 import com.example.hydrogram.domain.repository.ImageSaverRepository
 import com.example.hydrogram.domain.repository.InboxRepository
+import com.example.hydrogram.domain.repository.LocationRepository
 import com.example.hydrogram.domain.repository.NotificationRepository
 import com.example.hydrogram.domain.repository.PresenceRepository
 import com.example.hydrogram.domain.repository.StorageRepository
@@ -74,5 +76,11 @@ abstract class RepositoryModule {
     abstract fun bindImageSaverRepository(
         imageSaverImpl: ImageSaverRepositoryImpl,
     ) : ImageSaverRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLocationRepository(
+        locationRepositoryImpl: LocationRepositoryImpl,
+    ) : LocationRepository
 
 }
