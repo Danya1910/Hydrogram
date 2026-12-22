@@ -1,4 +1,60 @@
 package com.example.hydrogram.data.repository
 
-class LocationRepositoryImpl {
+import com.example.hydrogram.data.dto.LiveLocationDto
+import com.example.hydrogram.data.source.GpsLocationDataSource
+import com.example.hydrogram.domain.model.LiveLocation
+import com.example.hydrogram.domain.repository.LocationRepository
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+
+class LocationRepositoryImpl @Inject constructor(
+    private val gpsDataSource: GpsLocationDataSource,
+    private val firebaseDb: FirebaseDatabase,
+) : LocationRepository {
+
+    private val rootRef = firebaseDb.getReference("live_locations")
+
+    override fun getDeviceLocationUpdates(intervalMs: Long): Flow<Pair<Double, Double>> {
+        return gpsDataSource.locationUpdates(intervalMs = intervalMs)
+    }
+
+    override suspend fun updateMyLocation(chatId: String, userId: String, location: LiveLocation) {
+        val dto = LiveLocationDto(
+            lat = location.latitude,
+            lng = location.longitude,
+            expiresAt = location.expiresTime
+        )
+        rootRef.child(chatId).child(userId).setValue(dto).await()
+    }
+
+    override suspend fun stopSharingLocation(chatId: String, userId: String) {
+        rootRef.child(chatId).child(userId).removeValue().await()
+    }
+
+    override fun observeFriendLocation(chatId: String, friendId: String): Flow<LiveLocation?> = callbackFlow {
+        val ref = rootRef.child(chatId).child(friendId)
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val dto = snapshot.getValue(LiveLocationDto::class.java)
+                val domainModel = dto?.let {
+                    LiveLocation(latitude = it.lat, longitude = it.lng, expiresTime = it.expiresAt)
+                }
+                trySend(domainModel)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                close(error.toException())
+            }
+        }
+        ref.addValueEventListener(listener)
+        awaitClose { ref.removeEventListener(listener) }
+    }
+
 }
