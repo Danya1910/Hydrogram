@@ -57,5 +57,13 @@ sealed interface Screen {
         override val route = "Change_User_Data"
     }
 
+    data object LiveLocation : Screen {
+        override val route = "Live_Location/{chatId}/{myUserId}/{friendUserId}"
+
+        fun createRoute(chatId: String, myUserId: String, friendUserId: String): String {
+            return "Live_Location/$chatId/$myUserId/$friendUserId"
+        }
+    }
+
 
 }
