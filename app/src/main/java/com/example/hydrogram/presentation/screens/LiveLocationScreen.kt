@@ -21,8 +21,6 @@ import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
@@ -39,18 +37,14 @@ fun LiveLocationScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Флаг, чтобы камера автоматически подъехала к точке только один раз при открытии
     var hasCenteredInitially by remember { mutableStateOf(false) }
 
-    // Инициализируем osmdroid и запускаем подписку на оба узла в Firebase
     LaunchedEffect(chatId, myUserId, friendUserId) {
         Configuration.getInstance().userAgentValue = context.packageName
         viewModel.observeChatLocations(chatId, myUserId, friendUserId)
     }
 
-    // Создаём экземпляр MapView один раз на время жизни экрана
     val mapView = remember {
-        // 1. СНАЧАЛА настраиваем User-Agent и кэш (строго ДО создания MapView!)
         Configuration.getInstance().apply {
             userAgentValue = "HydrogramMessenger/1.0 (Android)"
             osmdroidBasePath = context.cacheDir
@@ -70,7 +64,6 @@ fun LiveLocationScreen(
             }
         }
 
-        // 2. ТЕПЕРЬ создаем саму карту
         MapView(context).apply {
             setTileSource(esriStreetSource)
             setMultiTouchControls(true)
@@ -79,7 +72,6 @@ fun LiveLocationScreen(
         }
     }
 
-    // Привязываем жизненный цикл MapView к Compose-экрану
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -106,12 +98,10 @@ fun LiveLocationScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Сама карта на весь экран
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { mapView },
             update = { view ->
-                // 1. Обновляем ваш маркер
                 updateOrRemoveMarker(
                     mapView = view,
                     markerId = "my_marker",
@@ -119,7 +109,6 @@ fun LiveLocationScreen(
                     title = "Вы"
                 )
 
-                // 2. Обновляем маркер собеседника
                 updateOrRemoveMarker(
                     mapView = view,
                     markerId = "friend_marker",
@@ -127,7 +116,6 @@ fun LiveLocationScreen(
                     title = "Собеседник"
                 )
 
-                // Центрируем камеру при первом получении координат
                 val target = uiState.friendLocation ?: uiState.myLocation
                 if (!hasCenteredInitially && target != null) {
                     view.controller.animateTo(GeoPoint(target.latitude, target.longitude))
@@ -138,7 +126,6 @@ fun LiveLocationScreen(
             }
         )
 
-        // Кнопка центрирования камеры (справа сверху)
         val activeTarget = uiState.friendLocation ?: uiState.myLocation
         if (activeTarget != null) {
             FloatingActionButton(
@@ -155,7 +142,6 @@ fun LiveLocationScreen(
             }
         }
 
-        // Нижняя панель управления трансляцией
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
