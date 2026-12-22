@@ -44,17 +44,23 @@ fun LiveLocationScreen(
         viewModel.observeChatLocations(chatId, myUserId, friendUserId)
     }
 
+    val host = listOf("server", "arcgisonline", "com").joinToString(".")
+    val path = listOf("ArcGIS", "rest", "services", "World_Street_Map", "MapServer", "tile").joinToString("/")
+    val esriBaseUrl = "https://$host/$path/"
+
     val mapView = remember {
         Configuration.getInstance().apply {
             userAgentValue = "HydrogramMessenger/1.0 (Android)"
             osmdroidBasePath = context.cacheDir
             osmdroidTileCache = java.io.File(context.cacheDir, "osmdroid")
+            tileDownloadThreads = 8
+            tileFileSystemThreads = 8
         }
 
         val esriStreetSource = object : OnlineTileSourceBase(
             "EsriWorldStreetMap",
             0, 19, 256, ".jpg",
-            arrayOf("https://arcgisonline.com")
+            arrayOf(esriBaseUrl)
         ) {
             override fun getTileURLString(pMapTileIndex: Long): String {
                 val z = MapTileIndex.getZoom(pMapTileIndex)
