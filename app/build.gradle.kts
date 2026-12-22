@@ -77,7 +77,6 @@ kotlin {
 
 dependencies {
 
-    implementation("com.google.android.gms:play-services-location")
 
     // Room
     implementation(libs.androidx.room.runtime)
