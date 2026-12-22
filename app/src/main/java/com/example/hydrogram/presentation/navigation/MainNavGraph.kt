@@ -143,19 +143,31 @@ fun NavGraphBuilder.MainNavGraph(
         arguments = listOf(
             navArgument("chatId") { type = NavType.StringType },
             navArgument("myUserId") { type = NavType.StringType },
-            navArgument("friendUserId") { type = NavType.StringType }
+            navArgument("friendUserId") { type = NavType.StringType },
+            navArgument("myAvatar") {
+                type = NavType.StringType
+                defaultValue = ""
+            },
+            navArgument("friendAvatar") {
+                type = NavType.StringType
+                defaultValue = ""
+            }
         )
     ) { backStackEntry ->
         val liveLocationViewModel: LiveLocationViewModel = hiltViewModel(backStackEntry)
         val chatId = backStackEntry.arguments?.getString("chatId") ?: ""
         val myUserId = backStackEntry.arguments?.getString("myUserId") ?: ""
         val friendUserId = backStackEntry.arguments?.getString("friendUserId") ?: ""
+        val myAvatarUrl = backStackEntry.arguments?.getString("myAvatar")?.takeIf { it.isNotEmpty() }
+        val friendAvatarUrl = backStackEntry.arguments?.getString("friendAvatar")?.takeIf { it.isNotEmpty() }
 
         LiveLocationScreen(
             chatId = chatId,
             myUserId = myUserId,
             friendUserId = friendUserId,
-            viewModel = liveLocationViewModel
+            viewModel = liveLocationViewModel,
+            myAvatarUrl = myAvatarUrl ?: "",
+            friendAvatarUrl = friendAvatarUrl ?: "",
         )
     }
 
