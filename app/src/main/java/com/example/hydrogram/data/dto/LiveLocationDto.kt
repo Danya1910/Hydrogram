@@ -1,4 +1,7 @@
 package com.example.hydrogram.data.dto
 
-class LiveLocationDto {
-}
+data class LiveLocationDto(
+    val lat: Double = 0.0,
+    val lng: Double = 0.0,
+    val expiresAt: Long = 0L
+)
