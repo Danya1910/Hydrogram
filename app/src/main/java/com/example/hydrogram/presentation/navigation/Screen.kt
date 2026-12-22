@@ -45,10 +45,10 @@ sealed interface Screen {
     }
 
 
-    data object  UserProfile : Screen {
+    data object UserProfile : Screen {
         override val route = "User_Profile/{id}"
 
-        fun createRoute(id: String) : String {
+        fun createRoute(id: String): String {
             return "User_Profile/$id"
         }
     }
@@ -58,10 +58,19 @@ sealed interface Screen {
     }
 
     data object LiveLocation : Screen {
-        override val route = "Live_Location/{chatId}/{myUserId}/{friendUserId}"
+        override val route =
+            "Live_Location/{chatId}/{myUserId}/{friendUserId}?myAvatar={myAvatar}&friendAvatar={friendAvatar}"
 
-        fun createRoute(chatId: String, myUserId: String, friendUserId: String): String {
-            return "Live_Location/$chatId/$myUserId/$friendUserId"
+        fun createRoute(
+            chatId: String,
+            myUserId: String,
+            friendUserId: String,
+            myAvatarUrl: String?,
+            friendAvatarUrl: String?,
+        ): String {
+            val encodedMyAvatar = android.net.Uri.encode(myAvatarUrl ?: "")
+            val encodedFriendAvatar = android.net.Uri.encode(friendAvatarUrl ?: "")
+            return "Live_Location/$chatId/$myUserId/$friendUserId?myAvatar=$encodedMyAvatar&friendAvatar=$encodedFriendAvatar"
         }
     }
 
