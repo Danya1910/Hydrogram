@@ -738,6 +738,8 @@ fun ChatScreen(
                                 chatId = chatId,
                                 myUserId = mineId,
                                 friendUserId = penpalId ?: "",
+                                myAvatarUrl = (mineData as MineState.Success).user?.avatarUrl ?: "",
+                                friendAvatarUrl = (penpalData as UserState.Success).user?.avatarUrl ?: "",
                             )
                         )
                     }
