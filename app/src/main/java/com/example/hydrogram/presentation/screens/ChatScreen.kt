@@ -323,13 +323,13 @@ fun ChatScreen(
             chatViewModel.observeChatHistory(chatId = chatId)
         }
     }
-
-
-    val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(chatId, penpalId) {
-        locationViewModel.startObservingFriend(chatId, penpalId ?: "")
-    }
+//
+//
+//    val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
+//
+//    LaunchedEffect(chatId, penpalId) {
+//        locationViewModel.startObservingFriend(chatId, penpalId ?: "")
+//    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -725,6 +725,7 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
+
             Box(
                 modifier = Modifier
                     .fillMaxHeight(0.2f)
@@ -732,29 +733,47 @@ fun ChatScreen(
                         color = Red
                     )
                     .clickable {
-                        locationViewModel.stopSharing()
-                    }
-            ) {
-                Text("Остановить трансляцию")
-            }
-            Spacer(modifier = Modifier.height(40.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight(0.2f)
-                    .background(
-                        color = Color.Green
-                    )
-                    .clickable {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
+                        navController.navigate(
+                            Screen.LiveLocation.createRoute(
+                                chatId = chatId,
+                                myUserId = mineId,
+                                friendUserId = penpalId ?: "",
                             )
                         )
                     }
             ) {
-                Text("Остановить трансляцию")
+                Text("Открыть карту", fontSize = 22.sp)
             }
+//            Box(
+//                modifier = Modifier
+//                    .fillMaxHeight(0.2f)
+//                    .background(
+//                        color = Red
+//                    )
+//                    .clickable {
+//                        locationViewModel.stopSharing()
+//                    }
+//            ) {
+//                Text("Остановить трансляцию")
+//            }
+//            Spacer(modifier = Modifier.height(40.dp))
+//            Box(
+//                modifier = Modifier
+//                    .fillMaxHeight(0.2f)
+//                    .background(
+//                        color = Color.Green
+//                    )
+//                    .clickable {
+//                        permissionLauncher.launch(
+//                            arrayOf(
+//                                Manifest.permission.ACCESS_FINE_LOCATION,
+//                                Manifest.permission.ACCESS_COARSE_LOCATION
+//                            )
+//                        )
+//                    }
+//            ) {
+//                Text("Остановить трансляцию")
+//            }
         }
 
     }
