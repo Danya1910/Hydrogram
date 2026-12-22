@@ -78,6 +78,9 @@ kotlin {
 dependencies {
 
 
+    // Map
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
     // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
