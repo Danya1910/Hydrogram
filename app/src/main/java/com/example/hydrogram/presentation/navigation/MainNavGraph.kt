@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.example.hydrogram.presentation.screen.LiveLocationScreen
 import com.example.hydrogram.presentation.screens.ChangeUserDataScreen
 import com.example.hydrogram.presentation.screens.ChatListScreen
 import com.example.hydrogram.presentation.screens.ChatScreen
@@ -134,6 +135,27 @@ fun NavGraphBuilder.MainNavGraph(
         ChangeUserDataScreen(
             userViewModel = userViewModel,
             navController = navController,
+        )
+    }
+
+    composable(
+        route = Screen.LiveLocation.route,
+        arguments = listOf(
+            navArgument("chatId") { type = NavType.StringType },
+            navArgument("myUserId") { type = NavType.StringType },
+            navArgument("friendUserId") { type = NavType.StringType }
+        )
+    ) { backStackEntry ->
+        val liveLocationViewModel: LiveLocationViewModel = hiltViewModel(backStackEntry)
+        val chatId = backStackEntry.arguments?.getString("chatId") ?: ""
+        val myUserId = backStackEntry.arguments?.getString("myUserId") ?: ""
+        val friendUserId = backStackEntry.arguments?.getString("friendUserId") ?: ""
+
+        LiveLocationScreen(
+            chatId = chatId,
+            myUserId = myUserId,
+            friendUserId = friendUserId,
+            viewModel = liveLocationViewModel
         )
     }
 
