@@ -20,8 +20,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 
@@ -54,9 +57,22 @@ fun LiveLocationScreen(
             osmdroidTileCache = java.io.File(context.cacheDir, "osmdroid")
         }
 
+        val esriStreetSource = object : OnlineTileSourceBase(
+            "EsriWorldStreetMap",
+            0, 19, 256, ".jpg",
+            arrayOf("https://arcgisonline.com")
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val z = MapTileIndex.getZoom(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                return "$baseUrl$z/$y/$x"
+            }
+        }
+
         // 2. ТЕПЕРЬ создаем саму карту
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(esriStreetSource)
             setMultiTouchControls(true)
             controller.setZoom(16.0)
             controller.setCenter(GeoPoint(55.7961, 49.1064))
