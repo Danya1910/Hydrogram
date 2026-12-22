@@ -143,6 +143,7 @@ import com.example.hydrogram.presentation.util.getStartOfDay
 import com.example.hydrogram.presentation.util.glassEffect
 import com.example.hydrogram.presentation.util.openAppSettings
 import com.example.hydrogram.presentation.viewModel.ChatViewModel
+import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.presentation.viewModel.UserViewModel
 import com.example.hydrogram.presentation.widgets.ChatInputField
 import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
@@ -201,6 +202,7 @@ fun ChatScreen(
     navController: NavController,
     chatViewModel: ChatViewModel,
     userViewModel: UserViewModel,
+    locationViewModel: LiveLocationViewModel,
     penpalId: String?,
     messageId: String? = "",
     voicePlayerManager: VoicePlayerManager,
@@ -321,6 +323,24 @@ fun ChatScreen(
             chatViewModel.observeChatHistory(chatId = chatId)
         }
     }
+
+
+    val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(chatId, penpalId) {
+        locationViewModel.startObservingFriend(chatId, penpalId ?: "")
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            locationViewModel.startSharing(chatId, mineId, durationMinutes = 15)
+        }
+    }
+
 
     Box(
         modifier = Modifier
@@ -696,6 +716,44 @@ fun ChatScreen(
                         )
                     }
                 }
+            }
+        }
+
+        Column(
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight(0.2f)
+                    .background(
+                        color = Red
+                    )
+                    .clickable {
+                        locationViewModel.stopSharing()
+                    }
+            ) {
+                Text("Остановить трансляцию")
+            }
+            Spacer(modifier = Modifier.height(40.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight(0.2f)
+                    .background(
+                        color = Color.Green
+                    )
+                    .clickable {
+                        permissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    }
+            ) {
+                Text("Остановить трансляцию")
             }
         }
 
