@@ -19,6 +19,7 @@ import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
+import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.presentation.viewModel.SearchViewModel
 import com.example.hydrogram.presentation.viewModel.UserViewModel
 
@@ -55,6 +56,7 @@ fun NavGraphBuilder.MainNavGraph(
     ) { backStackEntry ->
         val chatViewModel: ChatViewModel = hiltViewModel()
         val userViewModel: UserViewModel = hiltViewModel()
+        val locationViewModel: LiveLocationViewModel = hiltViewModel()
         val penpalId = backStackEntry.arguments?.getString("id") ?: ""
         val messageId = backStackEntry.arguments?.getString("messageId") ?: ""
 
@@ -66,6 +68,7 @@ fun NavGraphBuilder.MainNavGraph(
             messageId = messageId,
             voicePlayerManager = voicePlayerManager,
             videoPlayerManager = videoPlayerManager,
+            locationViewModel = locationViewModel,
         )
     }
 
