@@ -547,6 +547,8 @@ fun LiveLocationTimerRing(
     modifier: Modifier = Modifier
 ) {
     val strokeWidth = 2.dp
+    val clampedProgress = progress.coerceIn(0f, 1f)
+    val elapsedProgress = 1f - clampedProgress
 
     Box(
         contentAlignment = Alignment.Center,
@@ -567,15 +569,17 @@ fun LiveLocationTimerRing(
                     style = Stroke(width = strokePx)
                 )
 
-                drawArc(
-                    color = Blue,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress.coerceIn(0f, 1f),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                )
+                if (clampedProgress > 0f) {
+                    drawArc(
+                        color = Blue,
+                        startAngle = -90f + (360f * elapsedProgress),
+                        sweepAngle = 360f * clampedProgress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+                }
             }
     ) {
         Text(
