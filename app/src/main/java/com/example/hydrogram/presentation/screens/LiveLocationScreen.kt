@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -68,7 +67,6 @@ import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
-import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -389,7 +387,12 @@ fun LiveLocationScreen(
                         bottom = 3.dp
                     )
             ) {
-
+                BackButton(
+                    onClick = {
+                        onDismiss()
+                    },
+                    hazeState = mapHaze,
+                )
             }
         }
     }
@@ -661,7 +664,7 @@ private fun BackButton(
                 ),
                 shape = RoundedCornerShape(40.dp)
             )
-            .clickable{
+            .clickable {
                 onClick()
             }
     ) {
