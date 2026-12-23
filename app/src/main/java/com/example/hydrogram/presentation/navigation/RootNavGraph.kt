@@ -190,7 +190,6 @@ fun RootNavGraph(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(
-                        bottom = 10.dp,
                         top = 60.dp
                     )
             ) {
