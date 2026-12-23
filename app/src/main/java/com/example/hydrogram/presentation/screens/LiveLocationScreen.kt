@@ -53,6 +53,7 @@ import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.presentation.util.createCircularAvatarMarker
 import com.example.hydrogram.presentation.util.loadAvatarBitmap
+import com.example.hydrogram.presentation.util.toMinutesRounded
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Gray
@@ -204,6 +205,11 @@ fun LiveLocationScreen(
         }
     }
 
+    val remainingMillis = (uiState.myLocation?.expiresTime ?: 0L) - System.currentTimeMillis()
+    val timeToEndOfBroadcasting = remainingMillis.coerceAtLeast(0L).toMinutesRounded(
+        true
+    )
+
 
     Box(
         modifier = Modifier
@@ -220,6 +226,7 @@ fun LiveLocationScreen(
                             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                                 v.parent?.requestDisallowInterceptTouchEvent(true)
                             }
+
                             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                                 v.parent?.requestDisallowInterceptTouchEvent(false)
                             }
@@ -271,11 +278,10 @@ fun LiveLocationScreen(
             }
         }
 
-        Surface(
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
-            tonalElevation = 6.dp
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -312,8 +318,10 @@ fun LiveLocationScreen(
                 )
                 LocationActionButtons(
                     onResumeClick = {},
-                    onFinishClick = {},
-                    timeToEnd = 1,
+                    onFinishClick = {
+                        viewModel.stopSharing()
+                    },
+                    timeToEnd = timeToEndOfBroadcasting,
                     hazeState = mapHaze,
                 )
             }
@@ -521,7 +529,7 @@ private fun LocationActionButtonItem(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if(isTranslating) {
+        if (isTranslating) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -532,7 +540,7 @@ private fun LocationActionButtonItem(
                     .border(
                         width = 2.dp,
                         color = Blue,
-                        shape =  CircleShape
+                        shape = CircleShape
                     )
             ) {
                 Text(
