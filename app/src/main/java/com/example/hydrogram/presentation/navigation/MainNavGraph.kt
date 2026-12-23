@@ -174,6 +174,7 @@ fun NavGraphBuilder.MainNavGraph(
             viewModel = liveLocationViewModel,
             myAvatarUrl = myAvatarUrl ?: "",
             friendAvatarUrl = friendAvatarUrl ?: "",
+            onDismiss = {}
         )
     }
 
