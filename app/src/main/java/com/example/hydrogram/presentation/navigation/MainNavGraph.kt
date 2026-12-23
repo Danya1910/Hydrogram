@@ -30,7 +30,8 @@ fun NavGraphBuilder.MainNavGraph(
     voicePlayerManager: VoicePlayerManager,
     videoPlayerManager: VideoPlayerManager,
     pendingChatId: String?,
-    onPendingChatNavigated: () -> Unit
+    onPendingChatNavigated: () -> Unit,
+    onOpenLiveLocation: (String, String, String, String, String) -> Unit,
 ) {
     composable(route = Screen.Contacts.route) { backStackEntry ->
         val parentEntry = remember(backStackEntry) {
@@ -70,6 +71,11 @@ fun NavGraphBuilder.MainNavGraph(
             voicePlayerManager = voicePlayerManager,
             videoPlayerManager = videoPlayerManager,
             locationViewModel = locationViewModel,
+            onOpenLiveLocation = { cId, mId, fId, mAvatar, fAvatar ->
+               onOpenLiveLocation(
+                   cId, mId, fId, mAvatar, fAvatar,
+               )
+            }
         )
     }
 
