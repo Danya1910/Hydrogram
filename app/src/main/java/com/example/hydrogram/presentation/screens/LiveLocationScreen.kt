@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.internal.updateLiveLiteralValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -48,7 +46,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.materialcore.screenHeightDp
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.presentation.util.createCircularAvatarMarker
@@ -64,6 +61,7 @@ import com.example.hydrogram.ui.theme.SfProText
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -71,6 +69,7 @@ import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.io.File
@@ -165,6 +164,7 @@ fun LiveLocationScreen(
         MapView(context).apply {
             setTileSource(esriStreetSource)
             setMultiTouchControls(true)
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(16.0)
             controller.setCenter(GeoPoint(55.7961, 49.1064))
         }
@@ -217,50 +217,58 @@ fun LiveLocationScreen(
             .offset { IntOffset(0, offsetY.value.roundToInt()) }
             .nestedScroll(blockSheetScrollConnection)
     ) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = {
-                mapView.apply {
-                    setOnTouchListener { v, event ->
-                        when (event.actionMasked) {
-                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                                v.parent?.requestDisallowInterceptTouchEvent(true)
-                            }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .haze(
+                    mapHaze
+                )
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = {
+                    mapView.apply {
+                        setOnTouchListener { v, event ->
+                            when (event.actionMasked) {
+                                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                                }
 
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                v.parent?.requestDisallowInterceptTouchEvent(false)
+                                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                                }
                             }
+                            false
                         }
-                        false
                     }
+                },
+                update = { view ->
+                    updateOrRemoveMarker(
+                        mapView = view,
+                        markerId = "my_marker",
+                        location = uiState.myLocation,
+                        title = "Вы",
+                        customIcon = myMarkerIcon
+                    )
+
+                    updateOrRemoveMarker(
+                        mapView = view,
+                        markerId = "friend_marker",
+                        location = uiState.friendLocation,
+                        title = "Собеседник",
+                        customIcon = friendMarkerIcon
+                    )
+
+                    val target = uiState.friendLocation ?: uiState.myLocation
+                    if (!hasCenteredInitially && target != null) {
+                        view.controller.animateTo(GeoPoint(target.latitude, target.longitude))
+                        hasCenteredInitially = true
+                    }
+
+                    view.invalidate()
                 }
-            },
-            update = { view ->
-                updateOrRemoveMarker(
-                    mapView = view,
-                    markerId = "my_marker",
-                    location = uiState.myLocation,
-                    title = "Вы",
-                    customIcon = myMarkerIcon
-                )
-
-                updateOrRemoveMarker(
-                    mapView = view,
-                    markerId = "friend_marker",
-                    location = uiState.friendLocation,
-                    title = "Собеседник",
-                    customIcon = friendMarkerIcon
-                )
-
-                val target = uiState.friendLocation ?: uiState.myLocation
-                if (!hasCenteredInitially && target != null) {
-                    view.controller.animateTo(GeoPoint(target.latitude, target.longitude))
-                    hasCenteredInitially = true
-                }
-
-                view.invalidate()
-            }
-        )
+            )
+        }
 
         val activeTarget = uiState.friendLocation ?: uiState.myLocation
         if (activeTarget != null) {
@@ -281,50 +289,25 @@ fun LiveLocationScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(all = 5.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (uiState.isSharingMyLocation) {
-                    Button(
-                        onClick = { viewModel.stopSharing() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Остановить трансляцию геопозиции")
-                    }
-                } else {
-                    Button(
-                        onClick = {
-                            permissionLauncher.launch(
-                                arrayOf(
-                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                    Manifest.permission.ACCESS_COARSE_LOCATION
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Поделиться геопозицией на 15 мин")
-                    }
-                }
-
-                Spacer(
-                    modifier = Modifier.height(5.dp)
-                )
-                LocationActionButtons(
-                    onResumeClick = {},
-                    onFinishClick = {
-                        viewModel.stopSharing()
-                    },
-                    timeToEnd = timeToEndOfBroadcasting,
-                    hazeState = mapHaze,
-                )
-            }
+            LocationActionButtons(
+                onResumeClick = {
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                },
+                onFinishClick = {
+                    viewModel.stopSharing()
+                },
+                timeToEnd = timeToEndOfBroadcasting,
+                hazeState = mapHaze,
+            )
         }
 
         Box(
@@ -435,7 +418,7 @@ private fun LocationActionButtons(
                 ),
                 shape = RoundedCornerShape(40.dp)
             )
-            .padding(vertical = 6.dp),
+            .padding(all = 6.dp),
     ) {
         LocationActionButtonItem(
             icon = R.drawable.ic_location,
