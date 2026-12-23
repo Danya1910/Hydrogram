@@ -332,29 +332,6 @@ fun LiveLocationScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(60.dp)
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Black,
-                                Color.Black.copy(alpha = 0.5f),
-                                Color.Transparent
-                            )
-                        ),
-                        blendMode = BlendMode.DstIn
-                    )
-                }
-                .hazeChild(
-                    state = mapHaze,
-                    style = HazeStyle(
-                        backgroundColor = LightGrayBackground,
-                        blurRadius = 14.dp,
-                        tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.75f)),
-                        noiseFactor = 0.001f
-                    )
-                )
                 .draggable(
                     orientation = Orientation.Vertical,
                     state = rememberDraggableState { delta ->
@@ -376,6 +353,33 @@ fun LiveLocationScreen(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black,
+                                    Color.Black.copy(alpha = 0.5f),
+                                    Color.Transparent
+                                )
+                            ),
+                            blendMode = BlendMode.DstIn
+                        )
+                    }
+                    .hazeChild(
+                        state = mapHaze,
+                        style = HazeStyle(
+                            backgroundColor = LightGrayBackground,
+                            blurRadius = 14.dp,
+                            tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.75f)),
+                            noiseFactor = 0.001f
+                        )
+                    )
+            )
             Row(
                 verticalAlignment = Alignment.Bottom,
                 modifier = Modifier
@@ -555,7 +559,7 @@ private fun LocationActionButtonItem(
                 color = Color.Black,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = text,
                 fontFamily = SfProText,
@@ -649,7 +653,7 @@ private fun BackButton(
                 style = HazeStyle(
                     backgroundColor = LightGrayBackground,
                     blurRadius = 10.dp,
-                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.85f)),
                     noiseFactor = 0.001f
                 ),
             )
@@ -672,7 +676,7 @@ private fun BackButton(
             painter = painterResource(R.drawable.ic_cross),
             contentDescription = null,
             tint = Color.Black,
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
