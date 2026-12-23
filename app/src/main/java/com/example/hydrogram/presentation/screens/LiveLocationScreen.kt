@@ -332,7 +332,6 @@ fun LiveLocationScreen(
                     orientation = Orientation.Vertical,
                     state = rememberDraggableState { delta ->
                         coroutineScope.launch {
-                            // Разрешаем тянуть только вниз (значение >= 0)
                             val newOffset = (offsetY.value + delta).coerceAtLeast(0f)
                             offsetY.snapTo(newOffset)
                         }
@@ -340,11 +339,9 @@ fun LiveLocationScreen(
                     onDragStopped = { velocity ->
                         coroutineScope.launch {
                             if (offsetY.value > dismissThresholdPx || velocity > 1000f) {
-                                // Уводим вниз и закрываем
                                 offsetY.animateTo(1500f, tween(200))
                                 onDismiss()
                             } else {
-                                // Возвращаем обратно наверх
                                 offsetY.animateTo(0f, spring())
                             }
                         }
@@ -352,7 +349,6 @@ fun LiveLocationScreen(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            // Визуальная полоска-хэндл
             Box(
                 modifier = Modifier
                     .width(40.dp)
