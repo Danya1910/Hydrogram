@@ -27,9 +27,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -205,10 +209,18 @@ fun LiveLocationScreen(
         }
     }
 
-    val remainingMillis = (uiState.myLocation?.expiresTime ?: 0L) - System.currentTimeMillis()
-    val timeToEndOfBroadcasting = remainingMillis.coerceAtLeast(0L).toMinutesRounded(
-        true
-    )
+    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(uiState.myLocation?.expiresTime) {
+        while (true) {
+            currentTime = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1_000L)
+        }
+    }
+
+    val remainingMillis = ((uiState.myLocation?.expiresTime ?: 0L) - currentTime)
+        .coerceAtLeast(0L)
+    val timeToEndOfBroadcasting = remainingMillis.toMinutesRounded(true).toInt()
 
 
     Box(
@@ -306,6 +318,7 @@ fun LiveLocationScreen(
                     viewModel.stopSharing()
                 },
                 timeToEnd = timeToEndOfBroadcasting,
+                remainingMillis = remainingMillis,
                 hazeState = mapHaze,
             )
         }
@@ -388,7 +401,8 @@ private fun updateOrRemoveMarker(
 private fun LocationActionButtons(
     onResumeClick: () -> Unit,
     onFinishClick: () -> Unit,
-    timeToEnd: Int? = null,
+    timeToEnd: Int = 0,
+    remainingMillis: Long = 0L,
     hazeState: HazeState,
 ) {
 
@@ -428,6 +442,7 @@ private fun LocationActionButtons(
             label = "Трансляция геопозиции",
             text = "нажмите,чтобы продолжить",
             timeToEnd = timeToEnd,
+            remainingMillis = remainingMillis,
             color = Green,
         )
         Spacer(modifier = Modifier.height(3.dp))
@@ -450,11 +465,15 @@ private fun LocationActionButtonItem(
     onClick: () -> Unit,
     label: String,
     text: String,
-    timeToEnd: Int? = null,
+    timeToEnd: Int = 0,
+    remainingMillis: Long = 0L,
+    totalDurationMillis: Long = 15 * 60_000L,
     color: Color,
 ) {
 
-    val isTranslating = timeToEnd != null
+    val isBroadcasting = timeToEnd > 0
+    val progress = (remainingMillis.toFloat() / totalDurationMillis.toFloat())
+        .coerceIn(0f, 1f)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -512,28 +531,59 @@ private fun LocationActionButtonItem(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (isTranslating) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(25.dp)
-                    .clip(
-                        shape = CircleShape,
-                    )
-                    .border(
-                        width = 2.dp,
-                        color = Blue,
-                        shape = CircleShape
-                    )
-            ) {
-                Text(
-                    text = timeToEnd.toString(),
-                    fontFamily = SfProText,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 14.sp,
+        if (isBroadcasting) {
+            LiveLocationTimerRing(
+                timeToEnd = timeToEnd,
+                progress = progress
+            )
+        }
+    }
+}
+
+@Composable
+fun LiveLocationTimerRing(
+    timeToEnd: Int,
+    progress: Float,
+    modifier: Modifier = Modifier
+) {
+    val strokeWidth = 2.dp
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(25.dp)
+            .drawBehind {
+                val strokePx = strokeWidth.toPx()
+                val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                val topLeft = Offset(strokePx / 2f, strokePx / 2f)
+
+                drawArc(
+                    color = Blue.copy(alpha = 0.25f),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx)
+                )
+
+                drawArc(
                     color = Blue,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
                 )
             }
-        }
+    ) {
+        Text(
+            text = timeToEnd.toString(),
+            fontFamily = SfProText,
+            fontWeight = FontWeight.Normal,
+            fontSize = 14.sp,
+            color = Blue,
+        )
     }
 }
