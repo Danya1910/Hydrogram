@@ -4,24 +4,52 @@ import android.Manifest
 import android.graphics.drawable.Drawable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.internal.updateLiveLiteralValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.materialcore.screenHeightDp
+import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.presentation.util.createCircularAvatarMarker
 import com.example.hydrogram.presentation.util.loadAvatarBitmap
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
+import com.example.hydrogram.ui.theme.Blue
+import com.example.hydrogram.ui.theme.Gray
+import com.example.hydrogram.ui.theme.Green
+import com.example.hydrogram.ui.theme.LightGrayBackground
+import com.example.hydrogram.ui.theme.Red
+import com.example.hydrogram.ui.theme.SfProText
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeChild
 import okhttp3.OkHttpClient
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
@@ -29,6 +57,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import java.io.File
 
 @Composable
 fun LiveLocationScreen(
@@ -44,6 +73,8 @@ fun LiveLocationScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     var hasCenteredInitially by remember { mutableStateOf(false) }
+
+    val mapHaze = remember { HazeState() }
 
     var myMarkerIcon by remember { mutableStateOf<Drawable?>(null) }
     var friendMarkerIcon by remember { mutableStateOf<Drawable?>(null) }
@@ -89,7 +120,7 @@ fun LiveLocationScreen(
         Configuration.getInstance().apply {
             userAgentValue = "HydrogramMessenger/1.0 (Android)"
             osmdroidBasePath = context.cacheDir
-            osmdroidTileCache = java.io.File(context.cacheDir, "osmdroid")
+            osmdroidTileCache = File(context.cacheDir, "osmdroid")
             tileDownloadThreads = 8
             tileFileSystemThreads = 8
         }
@@ -222,6 +253,16 @@ fun LiveLocationScreen(
                         Text("Поделиться геопозицией на 15 мин")
                     }
                 }
+
+                Spacer(
+                    modifier = Modifier.height(5.dp)
+                )
+                LocationActionButtons(
+                    onResumeClick = {},
+                    onFinishClick = {},
+                    timeToEnd = 1,
+                    hazeState = mapHaze,
+                )
             }
         }
     }
@@ -258,4 +299,157 @@ private fun updateOrRemoveMarker(
     }
 
     marker.position = point
+}
+
+@Composable
+private fun LocationActionButtons(
+    onResumeClick: () -> Unit,
+    onFinishClick: () -> Unit,
+    timeToEnd: Int? = null,
+    hazeState: HazeState,
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(
+                shape = CircleShape,
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(40.dp)
+            )
+            .padding(vertical = 6.dp),
+    ) {
+        LocationActionButtonItem(
+            icon = R.drawable.ic_location,
+            onClick = {
+                onResumeClick()
+            },
+            label = "Трансляция геопозиции",
+            text = "нажмите,чтобы продолжить",
+            timeToEnd = timeToEnd,
+            color = Green,
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        LocationActionButtonItem(
+            icon = R.drawable.ic_location_off,
+            onClick = {
+                onFinishClick()
+            },
+            label = "Остановить трансляцию",
+            text = "обновлено только что",
+            color = Red,
+        )
+    }
+
+}
+
+@Composable
+private fun LocationActionButtonItem(
+    icon: Int,
+    onClick: () -> Unit,
+    label: String,
+    text: String,
+    timeToEnd: Int? = null,
+    color: Color,
+) {
+
+    val isTranslating = timeToEnd != null
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                onClick()
+            }
+            .padding(
+                horizontal = 15.dp
+            )
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(
+                    shape = CircleShape
+                )
+                .background(
+                    color = color,
+                )
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(38.dp)
+            )
+        }
+        Column(
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = label,
+                fontFamily = SfProText,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                color = Color.Black,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = text,
+                fontFamily = SfProText,
+                fontWeight = FontWeight.Normal,
+                fontSize = 16.sp,
+                color = Gray,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if(isTranslating) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(25.dp)
+                    .clip(
+                        shape = CircleShape,
+                    )
+                    .border(
+                        width = 2.dp,
+                        color = Blue,
+                        shape =  CircleShape
+                    )
+            ) {
+                Text(
+                    text = timeToEnd.toString(),
+                    fontFamily = SfProText,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 14.sp,
+                    color = Blue,
+                )
+            }
+        }
+    }
 }
