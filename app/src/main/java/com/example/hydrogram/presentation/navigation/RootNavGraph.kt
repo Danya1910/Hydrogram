@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,7 +65,14 @@ fun RootNavGraph(
     val currentRoute = navBackStackEntry?.destination?.route
 
     var showMap by remember { mutableStateOf(false) }
-    val mapSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var allowSheetDismiss by remember { mutableStateOf(false) }
+    val mapSheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { targetValue ->
+            if (targetValue == SheetValue.Hidden) allowSheetDismiss else true
+        }
+    )
 
     var chatId by remember { mutableStateOf<String?>(null) }
     var mineId by remember { mutableStateOf<String?>(null) }
@@ -166,6 +174,7 @@ fun RootNavGraph(
             )
             ModalBottomSheet(
                 onDismissRequest = {
+                    allowSheetDismiss = false
                     showMap = false
                     chatId = null
                     mineId = null
@@ -181,7 +190,8 @@ fun RootNavGraph(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(
-                        bottom = 10.dp
+                        bottom = 10.dp,
+                        top = 60.dp
                     )
             ) {
                 LiveLocationScreen(
@@ -191,6 +201,15 @@ fun RootNavGraph(
                     viewModel = locationViewModel,
                     myAvatarUrl = myAvatarUrl ?: "",
                     friendAvatarUrl = friendAvatarUrl ?: "",
+                    onDismiss = {
+                        allowSheetDismiss = true
+                        showMap = false
+                        chatId = null
+                        mineId = null
+                        friendId = null
+                        myAvatarUrl = null
+                        friendAvatarUrl = null
+                    }
                 )
             }
         }
