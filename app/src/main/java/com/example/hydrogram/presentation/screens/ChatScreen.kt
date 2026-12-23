@@ -207,6 +207,7 @@ fun ChatScreen(
     messageId: String? = "",
     voicePlayerManager: VoicePlayerManager,
     videoPlayerManager: VideoPlayerManager,
+    onOpenLiveLocation: (String, String, String, String, String) -> Unit,
 ) {
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
@@ -733,15 +734,14 @@ fun ChatScreen(
                         color = Red
                     )
                     .clickable {
-                        navController.navigate(
-                            Screen.LiveLocation.createRoute(
-                                chatId = chatId,
-                                myUserId = mineId,
-                                friendUserId = penpalId ?: "",
-                                myAvatarUrl = (mineData as MineState.Success).user?.avatarUrl ?: "",
-                                friendAvatarUrl = (penpalData as UserState.Success).user?.avatarUrl ?: "",
-                            )
+                        onOpenLiveLocation(
+                            chatId,
+                            mineId,
+                            penpalId ?: "",
+                            (mineData as MineState.Success).user?.avatarUrl ?: "",
+                            (penpalData as UserState.Success).user?.avatarUrl ?: ""
                         )
+
                     }
             ) {
                 Text("Открыть карту", fontSize = 22.sp)
