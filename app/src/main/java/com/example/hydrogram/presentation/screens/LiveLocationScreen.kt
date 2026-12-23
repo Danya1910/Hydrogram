@@ -396,14 +396,14 @@ private fun LocationActionButtons(
         modifier = Modifier
             .fillMaxWidth()
             .clip(
-                shape = CircleShape,
+                shape = RoundedCornerShape(40.dp)
             )
             .hazeChild(
                 state = hazeState,
                 style = HazeStyle(
                     backgroundColor = LightGrayBackground,
                     blurRadius = 10.dp,
-                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.85f)),
                     noiseFactor = 0.001f
                 ),
             )
