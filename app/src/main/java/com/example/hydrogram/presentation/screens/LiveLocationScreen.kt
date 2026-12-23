@@ -1,12 +1,20 @@
 package com.example.hydrogram.presentation.screen
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.graphics.drawable.Drawable
+import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
@@ -20,13 +28,19 @@ import androidx.compose.runtime.internal.updateLiveLiteralValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -50,6 +64,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
@@ -58,7 +73,9 @@ import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.io.File
+import kotlin.math.roundToInt
 
+@SuppressLint("ClickableViewAccessibility")
 @Composable
 fun LiveLocationScreen(
     chatId: String,
@@ -67,10 +84,16 @@ fun LiveLocationScreen(
     viewModel: LiveLocationViewModel,
     myAvatarUrl: String,
     friendAvatarUrl: String,
+    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val offsetY = remember { Animatable(0f) }
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 120.dp.toPx() }
 
     var hasCenteredInitially by remember { mutableStateOf(false) }
 
@@ -171,10 +194,40 @@ fun LiveLocationScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val blockSheetScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset = available
+        }
+    }
+
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .offset { IntOffset(0, offsetY.value.roundToInt()) }
+            .nestedScroll(blockSheetScrollConnection)
+    ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { mapView },
+            factory = {
+                mapView.apply {
+                    setOnTouchListener { v, event ->
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                                v.parent?.requestDisallowInterceptTouchEvent(true)
+                            }
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                v.parent?.requestDisallowInterceptTouchEvent(false)
+                            }
+                        }
+                        false
+                    }
+                }
+            },
             update = { view ->
                 updateOrRemoveMarker(
                     mapView = view,
@@ -264,6 +317,45 @@ fun LiveLocationScreen(
                     hazeState = mapHaze,
                 )
             }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .background(MaterialTheme.colorScheme.surface)
+                .draggable(
+                    orientation = Orientation.Vertical,
+                    state = rememberDraggableState { delta ->
+                        coroutineScope.launch {
+                            // Разрешаем тянуть только вниз (значение >= 0)
+                            val newOffset = (offsetY.value + delta).coerceAtLeast(0f)
+                            offsetY.snapTo(newOffset)
+                        }
+                    },
+                    onDragStopped = { velocity ->
+                        coroutineScope.launch {
+                            if (offsetY.value > dismissThresholdPx || velocity > 1000f) {
+                                // Уводим вниз и закрываем
+                                offsetY.animateTo(1500f, tween(200))
+                                onDismiss()
+                            } else {
+                                // Возвращаем обратно наверх
+                                offsetY.animateTo(0f, spring())
+                            }
+                        }
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            // Визуальная полоска-хэндл
+            Box(
+                modifier = Modifier
+                    .width(40.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color.Gray.copy(alpha = 0.5f))
+            )
         }
     }
 }
@@ -406,6 +498,7 @@ private fun LocationActionButtonItem(
                 modifier = Modifier.size(38.dp)
             )
         }
+        Spacer(modifier = Modifier.width(10.dp))
         Column(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.weight(1f)
