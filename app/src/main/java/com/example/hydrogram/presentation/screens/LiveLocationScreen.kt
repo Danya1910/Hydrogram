@@ -75,6 +75,7 @@ import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import org.checkerframework.checker.units.qual.UnitsMultiple
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
@@ -485,6 +486,47 @@ private fun MapActions(
                     onGeoClick()
                 }
         )
+    }
+}
+
+@Composable
+private fun LayerSelection(
+    currentLayer: MapLayerType,
+    onMapClick: () -> Unit,
+    onSatelliteClick: () -> Unit,
+    onHybridClick: () -> Unit,
+    hazeState: HazeState,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .width(40.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.85f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = CircleShape
+            ),
+    ) {
+
     }
 }
 
