@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -120,6 +121,8 @@ fun LiveLocationScreen(
 
     var mapType by remember { mutableStateOf(MapLayerType.SCHEMA) }
     val hybridOverlay = remember { buildHybridLabelsOverlay(context) }
+
+    var isMapSelectionActive by remember { mutableStateOf(false) }
 
     LaunchedEffect(myAvatarUrl, friendAvatarUrl) {
         val client = OkHttpClient()
@@ -223,6 +226,13 @@ fun LiveLocationScreen(
             .fillMaxSize()
             .offset { IntOffset(0, offsetY.value.roundToInt()) }
             .nestedScroll(blockSheetScrollConnection)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                if(isMapSelectionActive)
+                    isMapSelectionActive = false
+            }
     ) {
         Box(
             modifier = Modifier
@@ -278,19 +288,26 @@ fun LiveLocationScreen(
         }
 
         val activeTarget = uiState.friendLocation ?: uiState.myLocation
-        if (activeTarget != null) {
-            FloatingActionButton(
-                onClick = {
-                    mapView.controller.animateTo(
-                        GeoPoint(activeTarget.latitude, activeTarget.longitude)
-                    )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 150.dp)
+        ) {
+            MapActions(
+                onMapClick = {
+                    isMapSelectionActive = true
                 },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-            ) {
-                Icon(Icons.Default.LocationOn, contentDescription = "Найти на карте")
-            }
+                onGeoClick = {
+                    if(activeTarget != null) {
+                        mapView.controller.animateTo(
+                            GeoPoint(activeTarget.latitude, activeTarget.longitude)
+                        )
+                    }
+                },
+                hazeState = mapHaze,
+            )
         }
 
         Box(
@@ -526,7 +543,6 @@ private fun LayerSelection(
                 shape = CircleShape
             ),
     ) {
-
     }
 }
 
