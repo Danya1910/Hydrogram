@@ -571,7 +571,7 @@ private fun LayerSelection(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .clip(
-                shape = CircleShape
+                shape = RoundedCornerShape(30.dp)
             )
             .hazeChild(
                 state = hazeState,
@@ -591,7 +591,8 @@ private fun LayerSelection(
                         Color.White.copy(alpha = 0.55f),
                     ),
                 ),
-                shape = CircleShape
+                shape = RoundedCornerShape(30.dp)
+
             )
             .padding(all = 16.dp),
     ) {
