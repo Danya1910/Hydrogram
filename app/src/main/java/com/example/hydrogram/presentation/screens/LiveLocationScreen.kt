@@ -505,6 +505,7 @@ private fun MapActions(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .width(40.dp)
+            .height(82.dp)
             .clip(
                 shape = CircleShape
             )
@@ -543,7 +544,7 @@ private fun MapActions(
         )
         Spacer(modifier = Modifier.height(15.dp))
         Icon(
-            painter = painterResource(R.drawable.ic_map),
+            painter = painterResource(R.drawable.ic_location_header),
             contentDescription = null,
             tint = Color.Black,
             modifier = Modifier
