@@ -2,13 +2,20 @@ package com.example.hydrogram.presentation.screen
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,8 +27,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,12 +42,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -56,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.materialcore.Icon
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.presentation.util.MapLayerType
@@ -74,16 +80,18 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import org.checkerframework.checker.units.qual.UnitsMultiple
 import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.MapTileProviderBasic
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.TilesOverlay
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -212,7 +220,7 @@ fun LiveLocationScreen(
     LaunchedEffect(uiState.myLocation?.expiresTime) {
         while (true) {
             currentTime = System.currentTimeMillis()
-            kotlinx.coroutines.delay(1_000L)
+            delay(1_000L)
         }
     }
 
@@ -295,19 +303,57 @@ fun LiveLocationScreen(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 150.dp)
         ) {
-            MapActions(
-                onMapClick = {
-                    isMapSelectionActive = true
-                },
-                onGeoClick = {
-                    if(activeTarget != null) {
-                        mapView.controller.animateTo(
-                            GeoPoint(activeTarget.latitude, activeTarget.longitude)
+            AnimatedContent(
+                targetState = isMapSelectionActive,
+                transitionSpec = {
+                    (scaleIn(
+                        initialScale = 0.7f,
+                        transformOrigin = TransformOrigin(1f, 1f),
+                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 400f)
+                    ) + fadeIn(animationSpec = tween(180)))
+                        .togetherWith(
+                            scaleOut(
+                                targetScale = 0.7f,
+                                transformOrigin = TransformOrigin(1f, 1f),
+                                animationSpec = tween(150)
+                            ) + fadeOut(animationSpec = tween(150))
                         )
-                    }
                 },
-                hazeState = mapHaze,
-            )
+                label = "MapLayerToggleAnimation"
+            ) { isSelectionActive ->
+                if (isSelectionActive) {
+                    LayerSelection(
+                        currentLayer = mapType,
+                        onMapClick = {
+                            mapType = MapLayerType.SCHEMA
+                            isMapSelectionActive = false
+                        },
+                        onSatelliteClick = {
+                            mapType = MapLayerType.SATELLITE
+                            isMapSelectionActive = false
+                        },
+                        onHybridClick = {
+                            mapType = MapLayerType.HYBRID
+                            isMapSelectionActive = false
+                        },
+                        hazeState = mapHaze,
+                    )
+                } else {
+                    MapActions(
+                        onMapClick = {
+                            isMapSelectionActive = true
+                        },
+                        onGeoClick = {
+                            if (activeTarget != null) {
+                                mapView.controller.animateTo(
+                                    GeoPoint(activeTarget.latitude, activeTarget.longitude)
+                                )
+                            }
+                        },
+                        hazeState = mapHaze,
+                    )
+                }
+            }
         }
 
         Box(
@@ -518,7 +564,6 @@ private fun LayerSelection(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
-            .width(40.dp)
             .clip(
                 shape = CircleShape
             )
@@ -541,8 +586,74 @@ private fun LayerSelection(
                     ),
                 ),
                 shape = CircleShape
+            )
+            .padding(all = 16.dp),
+    ) {
+        LayerItem(
+            isActive = currentLayer.label == "Схема",
+            title = "Схема",
+            onClick = {
+                onMapClick()
+            },
+        )
+        LayerItem(
+            isActive = currentLayer.label == "Спутник",
+            title = "Спутник",
+            onClick = {
+                onSatelliteClick()
+            },
+        )
+        LayerItem(
+            isActive = currentLayer.label == "Гибрид",
+            title = "Гибрид",
+            onClick = {
+                onHybridClick()
+            },
+        )
+    }
+}
+
+@Composable
+private fun LayerItem(
+    isActive: Boolean,
+    title: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .height(40.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .clickable{
+                onClick()
+            }
+            .padding(
+                start = 15.dp,
+                end = 30.dp
             ),
     ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(18.dp)
+        ) {
+            if(isActive) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tick),
+                    contentDescription = null,
+                    tint = Color.Black,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = title,
+            fontFamily = SfProText,
+            fontWeight = FontWeight.Normal,
+            fontSize = 16.sp,
+            color = Color.Black,
+        )
     }
 }
 
@@ -811,7 +922,7 @@ private fun buildEsriTileSource(type: MapLayerType): OnlineTileSourceBase {
     }
 }
 
-private fun buildHybridLabelsOverlay(context: android.content.Context): org.osmdroid.views.overlay.TilesOverlay {
+private fun buildHybridLabelsOverlay(context: Context): TilesOverlay {
     val host = listOf("server", "arcgisonline", "com").joinToString(".")
     val path = listOf("ArcGIS", "rest", "services", "Reference", "World_Boundaries_and_Places", "MapServer", "tile").joinToString("/")
     val labelsUrl = "https://$host/$path/"
@@ -828,8 +939,8 @@ private fun buildHybridLabelsOverlay(context: android.content.Context): org.osmd
             return "$baseUrl$z/$y/$x"
         }
     }
-    val provider = org.osmdroid.tileprovider.MapTileProviderBasic(context, labelsSource)
-    return org.osmdroid.views.overlay.TilesOverlay(provider, context).apply {
+    val provider = MapTileProviderBasic(context, labelsSource)
+    return TilesOverlay(provider, context).apply {
         loadingBackgroundColor = android.graphics.Color.TRANSPARENT
         loadingLineColor = android.graphics.Color.TRANSPARENT
     }
