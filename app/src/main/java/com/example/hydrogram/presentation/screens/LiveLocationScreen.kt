@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.LiveLocation
+import com.example.hydrogram.presentation.util.MapLayerType
 import com.example.hydrogram.presentation.util.createCircularAvatarMarker
 import com.example.hydrogram.presentation.util.loadAvatarBitmap
 import com.example.hydrogram.presentation.util.toMinutesRounded
@@ -116,6 +117,9 @@ fun LiveLocationScreen(
         viewModel.observeChatLocations(chatId, myUserId, friendUserId)
     }
 
+    var mapType by remember { mutableStateOf(MapLayerType.SCHEMA) }
+    val hybridOverlay = remember { buildHybridLabelsOverlay(context) }
+
     LaunchedEffect(myAvatarUrl, friendAvatarUrl) {
         val client = OkHttpClient()
 
@@ -137,17 +141,6 @@ fun LiveLocationScreen(
         }
     }
 
-    val host = listOf("server", "arcgisonline", "com").joinToString(".")
-    val path = listOf(
-        "ArcGIS",
-        "rest",
-        "services",
-        "World_Street_Map",
-        "MapServer",
-        "tile"
-    ).joinToString("/")
-    val esriBaseUrl = "https://$host/$path/"
-
     val mapView = remember {
         Configuration.getInstance().apply {
             userAgentValue = "HydrogramMessenger/1.0 (Android)"
@@ -157,26 +150,22 @@ fun LiveLocationScreen(
             tileFileSystemThreads = 8
         }
 
-        val esriStreetSource = object : OnlineTileSourceBase(
-            "EsriWorldStreetMap",
-            0, 19, 256, ".jpg",
-            arrayOf(esriBaseUrl)
-        ) {
-            override fun getTileURLString(pMapTileIndex: Long): String {
-                val z = MapTileIndex.getZoom(pMapTileIndex)
-                val y = MapTileIndex.getY(pMapTileIndex)
-                val x = MapTileIndex.getX(pMapTileIndex)
-                return "$baseUrl$z/$y/$x"
-            }
-        }
-
         MapView(context).apply {
-            setTileSource(esriStreetSource)
+            setTileSource(buildEsriTileSource(MapLayerType.SCHEMA))
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(16.0)
             controller.setCenter(GeoPoint(55.7961, 49.1064))
         }
+    }
+
+    LaunchedEffect(mapType) {
+        mapView.setTileSource(buildEsriTileSource(mapType))
+        mapView.overlays.remove(hybridOverlay)
+        if (mapType == MapLayerType.HYBRID) {
+            mapView.overlays.add(0, hybridOverlay)
+        }
+        mapView.invalidate()
     }
 
     DisposableEffect(lifecycleOwner, mapView) {
@@ -436,6 +425,70 @@ private fun updateOrRemoveMarker(
 }
 
 @Composable
+private fun MapActions(
+    onMapClick: () -> Unit,
+    onGeoClick: () -> Unit,
+    hazeState: HazeState,
+) {
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .width(40.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.85f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = CircleShape
+            ),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_map),
+            contentDescription = null,
+            tint = Color.Black,
+            modifier = Modifier
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    onMapClick()
+                }
+        )
+        Spacer(modifier = Modifier.height(15.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_map),
+            contentDescription = null,
+            tint = Color.Black,
+            modifier = Modifier
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    onGeoClick()
+                }
+        )
+    }
+}
+
+@Composable
 private fun LocationActionButtons(
     onResumeClick: () -> Unit,
     onFinishClick: () -> Unit,
@@ -678,5 +731,48 @@ private fun BackButton(
             tint = Color.Black,
             modifier = Modifier.size(20.dp)
         )
+    }
+}
+
+private fun buildEsriTileSource(type: MapLayerType): OnlineTileSourceBase {
+    val host = listOf("server", "arcgisonline", "com").joinToString(".")
+    val path = listOf("ArcGIS", "rest", "services", type.serviceName, "MapServer", "tile").joinToString("/")
+    val baseUrl = "https://$host/$path/"
+
+    return object : OnlineTileSourceBase(
+        "Esri_${type.name}",
+        0, 19, 256, ".jpg",
+        arrayOf(baseUrl)
+    ) {
+        override fun getTileURLString(pMapTileIndex: Long): String {
+            val z = MapTileIndex.getZoom(pMapTileIndex)
+            val y = MapTileIndex.getY(pMapTileIndex)
+            val x = MapTileIndex.getX(pMapTileIndex)
+            return "$baseUrl$z/$y/$x"
+        }
+    }
+}
+
+private fun buildHybridLabelsOverlay(context: android.content.Context): org.osmdroid.views.overlay.TilesOverlay {
+    val host = listOf("server", "arcgisonline", "com").joinToString(".")
+    val path = listOf("ArcGIS", "rest", "services", "Reference", "World_Boundaries_and_Places", "MapServer", "tile").joinToString("/")
+    val labelsUrl = "https://$host/$path/"
+
+    val labelsSource = object : OnlineTileSourceBase(
+        "Esri_Hybrid_Labels",
+        0, 19, 256, ".png",
+        arrayOf(labelsUrl)
+    ) {
+        override fun getTileURLString(pMapTileIndex: Long): String {
+            val z = MapTileIndex.getZoom(pMapTileIndex)
+            val y = MapTileIndex.getY(pMapTileIndex)
+            val x = MapTileIndex.getX(pMapTileIndex)
+            return "$baseUrl$z/$y/$x"
+        }
+    }
+    val provider = org.osmdroid.tileprovider.MapTileProviderBasic(context, labelsSource)
+    return org.osmdroid.views.overlay.TilesOverlay(provider, context).apply {
+        loadingBackgroundColor = android.graphics.Color.TRANSPARENT
+        loadingLineColor = android.graphics.Color.TRANSPARENT
     }
 }
