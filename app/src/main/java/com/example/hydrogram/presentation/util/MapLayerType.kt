@@ -1,4 +1,7 @@
 package com.example.hydrogram.presentation.util
 
-class MapLayerType {
+enum class MapLayerType(val label: String, val serviceName: String) {
+    SCHEMA("Схема", "World_Street_Map"),
+    SATELLITE("Спутник", "World_Imagery"),
+    HYBRID("Гибрид", "World_Imagery")
 }
