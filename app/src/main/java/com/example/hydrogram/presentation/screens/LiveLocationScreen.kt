@@ -255,10 +255,15 @@ fun LiveLocationScreen(
                     mapView.apply {
                         setOnTouchListener { v, event ->
                             when (event.actionMasked) {
-                                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                                MotionEvent.ACTION_DOWN -> {
+                                    if (isMapSelectionActive) {
+                                        isMapSelectionActive = false
+                                    }
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
                                 }
-
+                                MotionEvent.ACTION_MOVE -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                                }
                                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                                     v.parent?.requestDisallowInterceptTouchEvent(false)
                                 }
