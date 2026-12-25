@@ -19,6 +19,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +31,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -52,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -135,6 +139,7 @@ fun LiveLocationScreen(
     val hybridOverlay = remember { buildHybridLabelsOverlay(context) }
 
     var isMapSelectionActive by remember { mutableStateOf(false) }
+    var isTimeSelectionActive by remember { mutableStateOf(false) }
 
     LaunchedEffect(myAvatarUrl, friendAvatarUrl) {
         val client = OkHttpClient()
@@ -264,6 +269,8 @@ fun LiveLocationScreen(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
+                if (isTimeSelectionActive)
+                    isTimeSelectionActive = false
                 if (isMapSelectionActive)
                     isMapSelectionActive = false
             }
@@ -414,12 +421,16 @@ fun LiveLocationScreen(
         ) {
             LocationActionButtons(
                 onResumeClick = {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
+                    isTimeSelectionActive = true
+
+                    // ВАЖНО НАДО ПРОВЕРЯТЬ ПЕРЕД ОТКРЫТИЕМ ВСЕЙ КАРТЫ
+
+//                    permissionLauncher.launch(
+//                        arrayOf(
+//                            Manifest.permission.ACCESS_FINE_LOCATION,
+//                            Manifest.permission.ACCESS_COARSE_LOCATION
+//                        )
+//                    )
                 },
                 onFinishClick = {
                     viewModel.stopSharing()
@@ -429,6 +440,48 @@ fun LiveLocationScreen(
                 isSharing = uiState.isSharingMyLocation,
                 hazeState = mapHaze,
             )
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+        ) {
+            AnimatedVisibility(
+                visible = isTimeSelectionActive,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeIn(animationSpec = tween(220)) + scaleIn(
+                    initialScale = 0.92f,
+                    transformOrigin = TransformOrigin(0.5f, 1f),
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = tween(180)
+                ) + fadeOut(animationSpec = tween(160)) + scaleOut(
+                    targetScale = 0.92f,
+                    transformOrigin = TransformOrigin(0.5f, 1f),
+                    animationSpec = tween(180)
+                )
+            ) {
+                TimeSelection(
+                    onClick = { time ->
+                        viewModel.startSharing(
+                            userId = myUserId,
+                            durationMinutes = time,
+                            chatId = chatId,
+                        )
+                    },
+                    hazeState = mapHaze,
+                )
+            }
         }
 
         Box(
@@ -680,6 +733,7 @@ private fun LayerItem(
     onClick: () -> Unit,
 ) {
     Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .height(40.dp)
             .clip(
@@ -715,6 +769,95 @@ private fun LayerItem(
             color = Color.Black,
         )
     }
+}
+
+
+@Composable
+private fun TimeSelection(
+    onClick: (Int) -> Unit,
+    hazeState: HazeState,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .clip(
+                shape = RoundedCornerShape(30.dp)
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.85f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(30.dp)
+
+            )
+            .padding(all = 16.dp),
+    ) {
+        TimeItem(
+            title = "На 15 минут",
+            onClick = {
+                onClick(15)
+            },
+        )
+        TimeItem(
+            title = "На 1 час",
+            onClick = {
+                onClick(60)
+            },
+        )
+        TimeItem(
+            title = "На 8 часов",
+            onClick = {
+                onClick(480)
+            },
+        )
+    }
+}
+
+@Composable
+private fun TimeItem(
+    title: String,
+    onClick: () -> Unit,
+) {
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .height(40.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .clickable {
+                onClick()
+            }
+            .padding(
+                start = 15.dp,
+                end = 30.dp
+            ),
+    ) {
+        Text(
+            text = title,
+            fontFamily = SfProText,
+            fontWeight = FontWeight.Normal,
+            fontSize = 16.sp,
+            color = Color.Black,
+        )
+    }
+
 }
 
 @Composable
