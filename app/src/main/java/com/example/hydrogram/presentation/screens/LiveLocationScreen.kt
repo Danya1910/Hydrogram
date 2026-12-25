@@ -8,13 +8,17 @@ import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -338,7 +342,6 @@ fun LiveLocationScreen(
             )
         }
 
-        val activeTarget = uiState.friendLocation ?: uiState.myLocation
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -423,6 +426,7 @@ fun LiveLocationScreen(
                 },
                 timeToEnd = timeToEndOfBroadcasting,
                 remainingMillis = remainingMillis,
+                isSharing = uiState.isSharingMyLocation,
                 hazeState = mapHaze,
             )
         }
@@ -719,6 +723,7 @@ private fun LocationActionButtons(
     onFinishClick: () -> Unit,
     timeToEnd: Int = 0,
     remainingMillis: Long = 0L,
+    isSharing: Boolean,
     hazeState: HazeState,
 ) {
 
@@ -761,16 +766,32 @@ private fun LocationActionButtons(
             remainingMillis = remainingMillis,
             color = Green,
         )
-        Spacer(modifier = Modifier.height(3.dp))
-        LocationActionButtonItem(
-            icon = R.drawable.ic_location_off,
-            onClick = {
-                onFinishClick()
-            },
-            label = "Остановить трансляцию",
-            text = "обновлено только что",
-            color = Red,
-        )
+        AnimatedVisibility(
+            visible = isSharing,
+            enter = expandVertically(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeIn(animationSpec = tween(220)),
+            exit = shrinkVertically(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeOut(animationSpec = tween(160))
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(3.dp))
+                LocationActionButtonItem(
+                    icon = R.drawable.ic_location_off,
+                    onClick = onFinishClick,
+                    label = "Остановить трансляцию",
+                    text = "обновлено только что",
+                    color = Red,
+                )
+            }
+        }
     }
 
 }
