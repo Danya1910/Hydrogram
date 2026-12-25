@@ -281,6 +281,16 @@ fun LiveLocationScreen(
                 },
                 update = { view ->
 
+                    if(uiState.myLocation == null) {
+                        updateOrRemoveMarker(
+                            mapView = view,
+                            markerId = "my_marker",
+                            location = myLocation,
+                            title = "Вы",
+                            customIcon = myMarkerIcon,
+                            isMineSimpleMarker = true,
+                        )
+                    }
 
                     updateOrRemoveMarker(
                         mapView = view,
