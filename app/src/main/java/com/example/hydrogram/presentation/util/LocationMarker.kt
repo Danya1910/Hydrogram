@@ -46,7 +46,7 @@ fun createMineMarker(
     context: Context,
     sizePx: Int = 64,
     fillColor: Color = Blue,
-    borderColor: Color = Blue,
+    borderColor: Color = Color.White,
     borderWidthPx: Float = 8f
 ): Drawable {
     val output = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
