@@ -2,6 +2,7 @@ package com.example.hydrogram.presentation.viewModel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.domain.usecase.ObserveFriendLocationUseCase
 import com.example.hydrogram.domain.usecase.StreamMyLocationUseCase
 import com.example.hydrogram.presentation.states.LocationUiState
@@ -20,13 +21,23 @@ import javax.inject.Inject
 class LiveLocationViewModel @Inject constructor(
     private val observeLocationUseCase: ObserveFriendLocationUseCase,
     private val streamMyLocationUseCase: StreamMyLocationUseCase,
+    private val observeMyLocationUseCase: StreamMyLocationUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LocationUiState())
     val uiState = _uiState.asStateFlow()
+    
+    private val _myLocating = MutableStateFlow(LiveLocation(
+        latitude = 0.0,
+        longitude = 0.0,
+        expiresTime = 0L
+    ))
+    val myLocation = _myLocating.asStateFlow()
 
     private var sharingJob: Job? = null
+    private var sharingMyLocationJob: Job? = null
     private var observingJob: Job? = null
+    private var observingMyLocationJob: Job? = null
 
     fun observeChatLocations(chatId: String, myUserId: String, friendId: String) {
         observingJob?.cancel()
