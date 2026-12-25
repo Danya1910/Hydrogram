@@ -188,7 +188,6 @@ fun RootNavGraph(
                 scrimColor = Color.Transparent,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
                     .padding(
                         top = 60.dp
                     )
