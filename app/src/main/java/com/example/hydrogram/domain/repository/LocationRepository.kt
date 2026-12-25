@@ -13,4 +13,6 @@ interface LocationRepository {
 
     fun observeFriendLocation(chatId: String, friendId: String,) : Flow<LiveLocation?>
 
+    fun getDeviceLocation(intervalMs: Long = 3000L): Flow<LiveLocation>
+
 }
