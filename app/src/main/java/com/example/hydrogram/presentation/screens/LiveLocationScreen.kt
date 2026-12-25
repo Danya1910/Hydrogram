@@ -281,10 +281,10 @@ fun LiveLocationScreen(
                 },
                 update = { view ->
 
-                    if(uiState.myLocation == null) {
+                    if(!uiState.isSharingMyLocation) {
                         updateOrRemoveMarker(
                             mapView = view,
-                            markerId = "my_marker",
+                            markerId = "my_simple_marker",
                             location = myLocation,
                             title = "Вы",
                             customIcon = myMarkerIcon,
