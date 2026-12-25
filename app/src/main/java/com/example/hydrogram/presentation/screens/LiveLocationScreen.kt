@@ -453,27 +453,25 @@ fun LiveLocationScreen(
         ) {
             AnimatedVisibility(
                 visible = isTimeSelectionActive,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
+                enter = fadeIn(
+                    animationSpec = tween(180)
+                ) + scaleIn(
+                    initialScale = 0.8f,
+                    transformOrigin = TransformOrigin(0.5f, 0.5f),
                     animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                ) + fadeIn(animationSpec = tween(220)) + scaleIn(
-                    initialScale = 0.92f,
-                    transformOrigin = TransformOrigin(0.5f, 1f),
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessMediumLow
                     )
                 ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(180)
-                ) + fadeOut(animationSpec = tween(160)) + scaleOut(
-                    targetScale = 0.92f,
-                    transformOrigin = TransformOrigin(0.5f, 1f),
-                    animationSpec = tween(180)
+                exit = fadeOut(
+                    animationSpec = tween(140)
+                ) + scaleOut(
+                    targetScale = 0.8f,
+                    transformOrigin = TransformOrigin(0.5f, 0.5f),
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
                 )
             ) {
                 TimeSelection(
