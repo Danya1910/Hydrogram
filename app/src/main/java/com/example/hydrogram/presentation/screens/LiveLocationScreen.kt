@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -78,6 +79,7 @@ import com.example.hydrogram.presentation.util.createMineMarker
 import com.example.hydrogram.presentation.util.loadAvatarBitmap
 import com.example.hydrogram.presentation.util.toMinutesRounded
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
+import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Gray
 import com.example.hydrogram.ui.theme.Green
@@ -292,6 +294,9 @@ fun LiveLocationScreen(
                                     if (isMapSelectionActive) {
                                         isMapSelectionActive = false
                                     }
+                                    if (isTimeSelectionActive) {
+                                        isTimeSelectionActive = false
+                                    }
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
                                 }
 
@@ -478,6 +483,7 @@ fun LiveLocationScreen(
                             durationMinutes = time,
                             chatId = chatId,
                         )
+                        isTimeSelectionActive = false
                     },
                     hazeState = mapHaze,
                 )
@@ -778,9 +784,10 @@ private fun TimeSelection(
     hazeState: HazeState,
 ) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
+            .fillMaxWidth(0.65f)
             .clip(
                 shape = RoundedCornerShape(30.dp)
             )
@@ -807,6 +814,12 @@ private fun TimeSelection(
             )
             .padding(all = 16.dp),
     ) {
+        TimeSelectionHeader(
+            friendName = "Friend name"
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        SeparatorLine(modifier = Modifier.fillMaxWidth())
+        Spacer(modifier = Modifier.height(6.dp))
         TimeItem(
             title = "На 15 минут",
             onClick = {
@@ -828,6 +841,22 @@ private fun TimeSelection(
     }
 }
 
+
+@Composable
+private fun TimeSelectionHeader(
+    friendName: String,
+) {
+    Text(
+        textAlign = TextAlign.Center,
+        text = "Выберите, как долго $friendName сможет видеть," +
+                " где Вы находитесь (даже когда приложение закрыто).",
+        fontFamily = SfProText,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        color = Color.Black
+    )
+}
+
 @Composable
 private fun TimeItem(
     title: String,
@@ -837,6 +866,7 @@ private fun TimeItem(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .fillMaxWidth()
             .height(40.dp)
             .clip(
                 shape = CircleShape
@@ -850,6 +880,7 @@ private fun TimeItem(
             ),
     ) {
         Text(
+            textAlign = TextAlign.Start,
             text = title,
             fontFamily = SfProText,
             fontWeight = FontWeight.Normal,
