@@ -259,7 +259,8 @@ fun LiveLocationScreen(
 
     val remainingMillis = ((uiState.myLocation?.expiresTime ?: 0L) - currentTime)
         .coerceAtLeast(0L)
-    val timeToEndOfBroadcasting = remainingMillis.toMinutesRounded(true).toInt()
+
+    val timeToEndOfBroadcasting = formatRemainingTimeNumber(remainingMillis)
 
 
     Box(
@@ -976,7 +977,8 @@ private fun LocationActionButtonItem(
     text: String,
     timeToEnd: Int = 0,
     remainingMillis: Long = 0L,
-    totalDurationMillis: Long = 15 * 60_000L,
+    totalDurationMillis: Long = 15 * 60_000L, // разобраться (скорее всего передавать на
+    // сколько будут транслировать гео
     color: Color,
 ) {
 
@@ -1207,5 +1209,13 @@ private fun buildHybridLabelsOverlay(context: Context): TilesOverlay {
     return TilesOverlay(provider, context).apply {
         loadingBackgroundColor = android.graphics.Color.TRANSPARENT
         loadingLineColor = android.graphics.Color.TRANSPARENT
+    }
+}
+
+fun formatRemainingTimeNumber(remainingMillis: Long): Int {
+    val totalMinutes = (remainingMillis / 60_000L).coerceAtLeast(0L)
+    return when {
+        totalMinutes < 60L -> totalMinutes.toInt()
+        else -> (totalMinutes / 60L).toInt()
     }
 }
