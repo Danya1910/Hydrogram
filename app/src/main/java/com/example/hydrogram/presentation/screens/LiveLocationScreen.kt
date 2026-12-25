@@ -344,7 +344,7 @@ fun LiveLocationScreen(
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 150.dp)
+                .padding(bottom = 160.dp)
         ) {
             AnimatedContent(
                 targetState = isMapSelectionActive,
@@ -406,7 +406,7 @@ fun LiveLocationScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(all = 5.dp),
         ) {
             LocationActionButtons(
