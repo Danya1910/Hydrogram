@@ -66,6 +66,7 @@ import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.presentation.util.MapLayerType
 import com.example.hydrogram.presentation.util.createCircularAvatarMarker
+import com.example.hydrogram.presentation.util.createMineMarker
 import com.example.hydrogram.presentation.util.loadAvatarBitmap
 import com.example.hydrogram.presentation.util.toMinutesRounded
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
@@ -109,6 +110,7 @@ fun LiveLocationScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val myLocation by viewModel.myLocation.collectAsStateWithLifecycle()
 
     val offsetY = remember { Animatable(0f) }
     val coroutineScope = rememberCoroutineScope()
@@ -139,7 +141,7 @@ fun LiveLocationScreen(
             loadAvatarBitmap(client, url)?.let { bmp ->
                 myMarkerIcon = createCircularAvatarMarker(
                     context, bmp,
-                    borderColor = android.graphics.Color.parseColor("#2AABEE")
+                    borderColor = Blue
                 )
             }
         }
@@ -147,7 +149,7 @@ fun LiveLocationScreen(
             loadAvatarBitmap(client, url)?.let { bmp ->
                 friendMarkerIcon = createCircularAvatarMarker(
                     context, bmp,
-                    borderColor = android.graphics.Color.WHITE
+                    borderColor = Color.White
                 )
             }
         }
@@ -167,7 +169,12 @@ fun LiveLocationScreen(
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(16.0)
-            controller.setCenter(GeoPoint(55.7961, 49.1064))
+            controller.setCenter(
+                if(myLocation != null) GeoPoint(
+                    myLocation!!.latitude,
+                    myLocation!!.longitude
+                )
+                else GeoPoint(55.7961, 49.1064))
         }
     }
 
@@ -273,6 +280,8 @@ fun LiveLocationScreen(
                     }
                 },
                 update = { view ->
+
+
                     updateOrRemoveMarker(
                         mapView = view,
                         markerId = "my_marker",
@@ -465,7 +474,8 @@ private fun updateOrRemoveMarker(
     markerId: String,
     location: LiveLocation?,
     title: String,
-    customIcon: Drawable? = null
+    customIcon: Drawable? = null,
+    isMineSimpleMarker: Boolean = false
 ) {
     val existingMarker = mapView.overlays
         .filterIsInstance<Marker>()
@@ -483,8 +493,14 @@ private fun updateOrRemoveMarker(
         mapView.overlays.add(this)
     }
 
-    if (customIcon != null) {
-        marker.icon = customIcon
+    val iconToUse = when {
+        isMineSimpleMarker -> createMineMarker(mapView.context)
+        customIcon != null -> customIcon
+        else -> null
+    }
+
+    if (iconToUse != null) {
+        marker.icon = iconToUse
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
     } else {
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
@@ -492,6 +508,7 @@ private fun updateOrRemoveMarker(
 
     marker.position = point
 }
+
 
 @Composable
 private fun MapActions(
