@@ -15,13 +15,7 @@ class GetDeviceLocationUseCase @Inject constructor(
     ): Flow<LiveLocation> {
         return locationRepository.getDeviceLocation(
             intervalMs = intervalMs
-        ).map { (lat, lng)  ->
-            LiveLocation(
-                latitude = lat,
-                longitude = lng,
-                expiresTime = 0L
-            )
-        }
+        )
     }
 
 }
