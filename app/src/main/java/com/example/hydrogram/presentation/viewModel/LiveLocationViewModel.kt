@@ -1,8 +1,10 @@
 package com.example.hydrogram.presentation.viewModel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.hydrogram.domain.model.LiveLocation
+import com.example.hydrogram.domain.usecase.GetDeviceLocationUseCase
 import com.example.hydrogram.domain.usecase.ObserveFriendLocationUseCase
 import com.example.hydrogram.domain.usecase.StreamMyLocationUseCase
 import com.example.hydrogram.presentation.states.LocationUiState
@@ -10,6 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
@@ -21,23 +24,23 @@ import javax.inject.Inject
 class LiveLocationViewModel @Inject constructor(
     private val observeLocationUseCase: ObserveFriendLocationUseCase,
     private val streamMyLocationUseCase: StreamMyLocationUseCase,
-    private val observeMyLocationUseCase: StreamMyLocationUseCase,
+    private val getDeviceLocationUseCase: GetDeviceLocationUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LocationUiState())
     val uiState = _uiState.asStateFlow()
     
-    private val _myLocating = MutableStateFlow(LiveLocation(
-        latitude = 0.0,
-        longitude = 0.0,
-        expiresTime = 0L
-    ))
+    private val _myLocating = MutableStateFlow<LiveLocation?>(null)
     val myLocation = _myLocating.asStateFlow()
 
     private var sharingJob: Job? = null
     private var sharingMyLocationJob: Job? = null
     private var observingJob: Job? = null
     private var observingMyLocationJob: Job? = null
+
+    init {
+        observeMyLocating()
+    }
 
     fun observeChatLocations(chatId: String, myUserId: String, friendId: String) {
         observingJob?.cancel()
@@ -56,6 +59,19 @@ class LiveLocationViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun observeMyLocating() {
+        observingMyLocationJob?.cancel()
+        observingMyLocationJob = viewModelScope.launch {
+            getDeviceLocationUseCase()
+                .catch { e ->
+                    Log.d("Location", "Error getting location: ${e.message}")
+                }
+                .collect { location ->
+                    _myLocating.value = location
+                }
         }
     }
 
