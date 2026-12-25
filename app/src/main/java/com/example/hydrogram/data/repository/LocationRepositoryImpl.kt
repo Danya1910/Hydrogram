@@ -11,6 +11,7 @@ import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -32,6 +33,16 @@ class LocationRepositoryImpl @Inject constructor(
             expiresAt = location.expiresTime
         )
         rootRef.child(chatId).child(userId).setValue(dto).await()
+    }
+
+    override fun getDeviceLocation(intervalMs: Long): Flow<LiveLocation> {
+        return gpsDataSource.locationUpdates(intervalMs = intervalMs).map { (lat, lng) ->
+            LiveLocation(
+                latitude = lat,
+                longitude = lng,
+                expiresTime = 0L
+            )
+        }
     }
 
     override suspend fun stopSharingLocation(chatId: String, userId: String) {
