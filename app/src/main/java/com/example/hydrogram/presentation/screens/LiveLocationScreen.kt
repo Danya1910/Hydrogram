@@ -117,8 +117,6 @@ fun LiveLocationScreen(
     val density = LocalDensity.current
     val dismissThresholdPx = with(density) { 120.dp.toPx() }
 
-    var hasCenteredInitially by remember { mutableStateOf(false) }
-
     val mapHaze = remember { HazeState() }
 
     var myMarkerIcon by remember { mutableStateOf<Drawable?>(null) }
@@ -155,6 +153,9 @@ fun LiveLocationScreen(
         }
     }
 
+    var hasCenteredOnDevice by remember { mutableStateOf(false) }
+    var hasCenteredOnFirebase by remember { mutableStateOf(false) }
+
     val mapView = remember {
         Configuration.getInstance().apply {
             userAgentValue = "HydrogramMessenger/1.0 (Android)"
@@ -169,12 +170,26 @@ fun LiveLocationScreen(
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(16.0)
-            controller.setCenter(
-                if(myLocation != null) GeoPoint(
-                    myLocation!!.latitude,
-                    myLocation!!.longitude
-                )
-                else GeoPoint(55.7961, 49.1064))
+        }
+    }
+
+    LaunchedEffect(myLocation) {
+        val loc = myLocation
+        if (!hasCenteredOnDevice && loc != null) {
+            mapView.controller.animateTo(
+                GeoPoint(loc.latitude, loc.longitude)
+            )
+            hasCenteredOnDevice = true
+        }
+    }
+
+    LaunchedEffect(uiState.friendLocation, uiState.myLocation) {
+        val target = uiState.friendLocation ?: uiState.myLocation
+        if (!hasCenteredOnFirebase && !hasCenteredOnDevice && target != null) {
+            mapView.controller.animateTo(
+                GeoPoint(target.latitude, target.longitude)
+            )
+            hasCenteredOnFirebase = true
         }
     }
 
@@ -245,7 +260,7 @@ fun LiveLocationScreen(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
-                if(isMapSelectionActive)
+                if (isMapSelectionActive)
                     isMapSelectionActive = false
             }
     ) {
@@ -268,9 +283,11 @@ fun LiveLocationScreen(
                                     }
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
                                 }
+
                                 MotionEvent.ACTION_MOVE -> {
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
                                 }
+
                                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                                     v.parent?.requestDisallowInterceptTouchEvent(false)
                                 }
@@ -281,7 +298,7 @@ fun LiveLocationScreen(
                 },
                 update = { view ->
 
-                    if(!uiState.isSharingMyLocation) {
+                    if (!uiState.isSharingMyLocation) {
                         updateOrRemoveMarker(
                             mapView = view,
                             markerId = "my_simple_marker",
@@ -289,6 +306,14 @@ fun LiveLocationScreen(
                             title = "Вы",
                             customIcon = myMarkerIcon,
                             isMineSimpleMarker = true,
+                        )
+                    } else {
+                        // Если шарим — убираем простой маркер
+                        updateOrRemoveMarker(
+                            mapView = view,
+                            markerId = "my_simple_marker",
+                            location = null,
+                            title = "Вы"
                         )
                     }
 
@@ -307,12 +332,6 @@ fun LiveLocationScreen(
                         title = "Собеседник",
                         customIcon = friendMarkerIcon
                     )
-
-                    val target = uiState.friendLocation ?: uiState.myLocation
-                    if (!hasCenteredInitially && target != null) {
-                        view.controller.animateTo(GeoPoint(target.latitude, target.longitude))
-                        hasCenteredInitially = true
-                    }
 
                     view.invalidate()
                 }
@@ -368,9 +387,12 @@ fun LiveLocationScreen(
                             isMapSelectionActive = true
                         },
                         onGeoClick = {
-                            if (activeTarget != null) {
+                            val target = myLocation
+                                ?: uiState.friendLocation
+                                ?: uiState.myLocation
+                            if (target != null) {
                                 mapView.controller.animateTo(
-                                    GeoPoint(activeTarget.latitude, activeTarget.longitude)
+                                    GeoPoint(target.latitude, target.longitude)
                                 )
                             }
                         },
@@ -659,7 +681,7 @@ private fun LayerItem(
             .clip(
                 shape = CircleShape
             )
-            .clickable{
+            .clickable {
                 onClick()
             }
             .padding(
@@ -672,7 +694,7 @@ private fun LayerItem(
             modifier = Modifier
                 .size(18.dp)
         ) {
-            if(isActive) {
+            if (isActive) {
                 Icon(
                     painter = painterResource(R.drawable.ic_tick),
                     contentDescription = null,
@@ -939,7 +961,14 @@ private fun BackButton(
 
 private fun buildEsriTileSource(type: MapLayerType): OnlineTileSourceBase {
     val host = listOf("server", "arcgisonline", "com").joinToString(".")
-    val path = listOf("ArcGIS", "rest", "services", type.serviceName, "MapServer", "tile").joinToString("/")
+    val path = listOf(
+        "ArcGIS",
+        "rest",
+        "services",
+        type.serviceName,
+        "MapServer",
+        "tile"
+    ).joinToString("/")
     val baseUrl = "https://$host/$path/"
 
     return object : OnlineTileSourceBase(
@@ -958,7 +987,15 @@ private fun buildEsriTileSource(type: MapLayerType): OnlineTileSourceBase {
 
 private fun buildHybridLabelsOverlay(context: Context): TilesOverlay {
     val host = listOf("server", "arcgisonline", "com").joinToString(".")
-    val path = listOf("ArcGIS", "rest", "services", "Reference", "World_Boundaries_and_Places", "MapServer", "tile").joinToString("/")
+    val path = listOf(
+        "ArcGIS",
+        "rest",
+        "services",
+        "Reference",
+        "World_Boundaries_and_Places",
+        "MapServer",
+        "tile"
+    ).joinToString("/")
     val labelsUrl = "https://$host/$path/"
 
     val labelsSource = object : OnlineTileSourceBase(
