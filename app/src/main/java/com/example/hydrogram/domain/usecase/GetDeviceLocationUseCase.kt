@@ -5,7 +5,6 @@ import com.example.hydrogram.domain.repository.LocationRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
-import kotlin.math.ln
 
 class GetDeviceLocationUseCase @Inject constructor(
     private val locationRepository: LocationRepository
