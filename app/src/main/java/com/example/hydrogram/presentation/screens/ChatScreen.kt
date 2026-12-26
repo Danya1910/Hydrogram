@@ -149,6 +149,7 @@ import com.example.hydrogram.presentation.widgets.ChatInputField
 import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
 import com.example.hydrogram.presentation.widgets.MessageActionMenu
 import com.example.hydrogram.presentation.widgets.SaveImageBanner
+import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.presentation.widgets.TopChatBar
 import com.example.hydrogram.presentation.widgets.VideoMessageRecorder
 import com.example.hydrogram.presentation.widgets.messages.image.ImageCollage
@@ -501,7 +502,16 @@ fun ChatScreen(
                                 activeContextMenuMessageId = contextMenuState?.message?.messageId,
                                 onOpenContextMenu = { state -> contextMenuState = state },
                                 externalEditingMessage = editingMessageFromMenu,
-                                onExternalEditingConsumed = { editingMessageFromMenu = null }
+                                onExternalEditingConsumed = { editingMessageFromMenu = null },
+                                onOpenLiveLocation = {
+                                    onOpenLiveLocation(
+                                        chatId,
+                                        mineId,
+                                        penpalId ?: "",
+                                        (mineData as MineState.Success).user?.avatarUrl ?: "",
+                                        (penpalData as UserState.Success).user?.avatarUrl ?: ""
+                                    )
+                                }
                             )
                         }
                     }
@@ -719,65 +729,6 @@ fun ChatScreen(
                 }
             }
         }
-
-        Column(
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight(0.2f)
-                    .background(
-                        color = Red
-                    )
-                    .clickable {
-                        onOpenLiveLocation(
-                            chatId,
-                            mineId,
-                            penpalId ?: "",
-                            (mineData as MineState.Success).user?.avatarUrl ?: "",
-                            (penpalData as UserState.Success).user?.avatarUrl ?: ""
-                        )
-
-                    }
-            ) {
-                Text("Открыть карту", fontSize = 22.sp)
-            }
-//            Box(
-//                modifier = Modifier
-//                    .fillMaxHeight(0.2f)
-//                    .background(
-//                        color = Red
-//                    )
-//                    .clickable {
-//                        locationViewModel.stopSharing()
-//                    }
-//            ) {
-//                Text("Остановить трансляцию")
-//            }
-//            Spacer(modifier = Modifier.height(40.dp))
-//            Box(
-//                modifier = Modifier
-//                    .fillMaxHeight(0.2f)
-//                    .background(
-//                        color = Color.Green
-//                    )
-//                    .clickable {
-//                        permissionLauncher.launch(
-//                            arrayOf(
-//                                Manifest.permission.ACCESS_FINE_LOCATION,
-//                                Manifest.permission.ACCESS_COARSE_LOCATION
-//                            )
-//                        )
-//                    }
-//            ) {
-//                Text("Остановить трансляцию")
-//            }
-        }
-
     }
 
     if (isGalleryOpen && chatsImages?.isNotEmpty() == true) {
@@ -1400,6 +1351,7 @@ private fun Content(
     onOpenContextMenu: (ContextMenuState) -> Unit,
     externalEditingMessage: Message?,
     onExternalEditingConsumed: () -> Unit,
+    onOpenLiveLocation: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1439,6 +1391,8 @@ private fun Content(
 
     var audioPermissionAsked by remember { mutableStateOf(false) }
     var videoPermissionAsked by remember { mutableStateOf(false) }
+
+    var isAttachSelectionActive by remember { mutableStateOf(false) }
 
     val mediaQueue = remember(
         messages,
@@ -1845,7 +1799,17 @@ private fun Content(
 
     val threshold = with(density) { 60.dp.toPx() }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                if(isAttachSelectionActive)
+                    isAttachSelectionActive = false
+            }
+    ) {
 
         Box(
             modifier = Modifier
@@ -2200,11 +2164,7 @@ private fun Content(
                         }
                     },
                     onAttachClick = {
-                        photoPickerLauncher.launch(
-                            PickVisualMediaRequest(
-                                ActivityResultContracts.PickVisualMedia.ImageOnly
-                            )
-                        )
+                        isAttachSelectionActive = true
                     },
                     onStickerClick = { isStickerWidgetVisible = !isStickerWidgetVisible },
                     isExpanded = isExpanded,
@@ -2285,6 +2245,42 @@ private fun Content(
                         }
                     },
                     isSendButtonActive = selectedImageUris.isNotEmpty(),
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 16.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 60.dp)
+        ) {
+            AnimatedVisibility(
+                visible = isAttachSelectionActive,
+                enter = slideInVertically(
+                    animationSpec = spring(stiffness = 400f),
+                    initialOffsetY = { it }
+                ) + fadeIn(tween(200)),
+                exit = slideOutVertically(
+                    animationSpec = spring(stiffness = 400f),
+                    targetOffsetY = { it }
+                ) + fadeOut(tween(200)),
+            ) {
+                AttachSelection(
+                    onGalleryClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                        isAttachSelectionActive = false
+                    },
+                    onGeoClick = {
+                        onOpenLiveLocation()
+                        isAttachSelectionActive = false
+                    },
+                    hazeState = hazeState
                 )
             }
         }
@@ -3537,6 +3533,91 @@ private fun SelectedImagesPreviewRow(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AttachSelection(
+    onGalleryClick: () -> Unit,
+    onGeoClick: () -> Unit,
+    hazeState: HazeState,
+) {
+    Column(
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth(0.45f)
+            .clip(
+                shape = RoundedCornerShape(30.dp)
+            )
+            .hazeChild(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = LightGrayBackground,
+                    blurRadius = 10.dp,
+                    tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.85f)),
+                    noiseFactor = 0.001f
+                ),
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        Color.Black.copy(alpha = 0.06f),
+                        Color.White.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = RoundedCornerShape(30.dp)
+
+            )
+            .padding(all = 16.dp),
+    ) {
+        AttachItem(
+            title = "Галерея",
+            onClick = {
+                onGalleryClick()
+            }
+        )
+        AttachItem(
+            title = "Геолокация",
+            onClick = {
+                onGeoClick()
+            }
+        )
+    }
+}
+
+@Composable
+private fun AttachItem(
+    title: String,
+    onClick: () -> Unit,
+) {
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(
+                shape = CircleShape
+            )
+            .clickable {
+                onClick()
+            }
+            .padding(
+                start = 15.dp,
+                end = 30.dp
+            ),
+    ) {
+        Text(
+            textAlign = TextAlign.Start,
+            text = title,
+            fontFamily = SfProText,
+            fontWeight = FontWeight.Normal,
+            fontSize = 16.sp,
+            color = Color.Black,
+        )
     }
 
 }
