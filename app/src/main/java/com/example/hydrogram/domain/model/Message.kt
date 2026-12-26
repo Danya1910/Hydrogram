@@ -75,6 +75,21 @@ sealed interface Message {
         val durationSeconds: Int? = 0,
     ) : Message
 
+    data class LiveLocation(
+        override val messageId: String = "",
+        override val senderId: String = "",
+        override val type: String = "circleVideo",
+        override val status: String = "sent",
+        override val timestamp: Long = 0L,
+        override val reactions: Map<String, String>? = null,
+        override val replyData: ReplyData? = null,
+        override val isEdited: Boolean = false,
+        val shareId: String,
+        val durationMinutes: Int,
+        val startedAt: Long,
+        val isActive: Boolean = true,
+    ) : Message
+
 
 }
 
