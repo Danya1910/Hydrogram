@@ -78,6 +78,7 @@ import com.example.hydrogram.presentation.util.createCircularAvatarMarker
 import com.example.hydrogram.presentation.util.createMineMarker
 import com.example.hydrogram.presentation.util.loadAvatarBitmap
 import com.example.hydrogram.presentation.util.toMinutesRounded
+import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Blue
@@ -113,52 +114,62 @@ fun LiveLocationScreen(
     myUserId: String,
     friendUserId: String,
     viewModel: LiveLocationViewModel,
+    chatViewModel: ChatViewModel,
     myAvatarUrl: String,
     friendAvatarUrl: String,
     onDismiss: () -> Unit,
+    myName: String,
 ) {
     val context = LocalContext.current
+    val appContext = remember(context) { context.applicationContext }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    remember(appContext) {
+        Configuration.getInstance().apply {
+            userAgentValue = "HydrogramMessenger/1.0 (Android)"
+            val baseDir = File(appContext.cacheDir, "osmdroid").apply { mkdirs() }
+            val cacheDir = File(baseDir, "tiles").apply { mkdirs() }
+            osmdroidBasePath = baseDir
+            osmdroidTileCache = cacheDir
+            tileDownloadThreads = 8
+            tileFileSystemThreads = 8
+        }
+        true
+    }
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val myLocation by viewModel.myLocation.collectAsStateWithLifecycle()
-
     val offsetY = remember { Animatable(0f) }
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val dismissThresholdPx = with(density) { 120.dp.toPx() }
-
     val mapHaze = remember { HazeState() }
 
     var myMarkerIcon by remember { mutableStateOf<Drawable?>(null) }
     var friendMarkerIcon by remember { mutableStateOf<Drawable?>(null) }
 
     LaunchedEffect(chatId, myUserId, friendUserId) {
-        Configuration.getInstance().userAgentValue = context.packageName
         viewModel.observeChatLocations(chatId, myUserId, friendUserId)
     }
 
     var mapType by remember { mutableStateOf(MapLayerType.SCHEMA) }
-    val hybridOverlay = remember { buildHybridLabelsOverlay(context) }
-
+    val hybridOverlay = remember(appContext) { buildHybridLabelsOverlay(appContext) }
     var isMapSelectionActive by remember { mutableStateOf(false) }
     var isTimeSelectionActive by remember { mutableStateOf(false) }
 
     LaunchedEffect(myAvatarUrl, friendAvatarUrl) {
         val client = OkHttpClient()
-
         myAvatarUrl.let { url ->
             loadAvatarBitmap(client, url)?.let { bmp ->
                 myMarkerIcon = createCircularAvatarMarker(
-                    context, bmp,
-                    borderColor = Blue
+                    context, bmp, borderColor = Blue
                 )
             }
         }
         friendAvatarUrl.let { url ->
             loadAvatarBitmap(client, url)?.let { bmp ->
                 friendMarkerIcon = createCircularAvatarMarker(
-                    context, bmp,
-                    borderColor = Color.White
+                    context, bmp, borderColor = Color.White
                 )
             }
         }
@@ -167,29 +178,20 @@ fun LiveLocationScreen(
     var hasCenteredOnDevice by remember { mutableStateOf(false) }
     var hasCenteredOnFirebase by remember { mutableStateOf(false) }
 
-    val mapView = remember {
-        Configuration.getInstance().apply {
-            userAgentValue = "HydrogramMessenger/1.0 (Android)"
-            osmdroidBasePath = context.cacheDir
-            osmdroidTileCache = File(context.cacheDir, "osmdroid")
-            tileDownloadThreads = 8
-            tileFileSystemThreads = 8
-        }
-
-        MapView(context).apply {
+    val mapView = remember(appContext) {
+        MapView(appContext).apply {
             setTileSource(buildEsriTileSource(MapLayerType.SCHEMA))
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            controller.setZoom(16.0)
+            controller.setZoom(15.0)
         }
     }
 
     LaunchedEffect(myLocation) {
         val loc = myLocation
         if (!hasCenteredOnDevice && loc != null) {
-            mapView.controller.animateTo(
-                GeoPoint(loc.latitude, loc.longitude)
-            )
+            mapView.controller.setZoom(15.0)
+            mapView.controller.animateTo(GeoPoint(loc.latitude, loc.longitude))
             hasCenteredOnDevice = true
         }
     }
@@ -197,9 +199,8 @@ fun LiveLocationScreen(
     LaunchedEffect(uiState.friendLocation, uiState.myLocation) {
         val target = uiState.friendLocation ?: uiState.myLocation
         if (!hasCenteredOnFirebase && !hasCenteredOnDevice && target != null) {
-            mapView.controller.animateTo(
-                GeoPoint(target.latitude, target.longitude)
-            )
+            mapView.controller.setZoom(15.0)
+            mapView.controller.animateTo(GeoPoint(target.latitude, target.longitude))
             hasCenteredOnFirebase = true
         }
     }
@@ -222,21 +223,16 @@ fun LiveLocationScreen(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            mapView.onResume()
+        }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             mapView.onDetach()
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            viewModel.startSharing(chatId, myUserId, durationMinutes = 15)
-        }
-    }
+
 
     val blockSheetScrollConnection = remember {
         object : NestedScrollConnection {
@@ -481,6 +477,9 @@ fun LiveLocationScreen(
                             userId = myUserId,
                             durationMinutes = time,
                             chatId = chatId,
+                            myName = myName,
+                            myAvatar = myAvatarUrl,
+                            friendId = friendUserId,
                         )
                         isTimeSelectionActive = false
                     },
@@ -1168,7 +1167,7 @@ private fun buildEsriTileSource(type: MapLayerType): OnlineTileSourceBase {
 
     return object : OnlineTileSourceBase(
         "Esri_${type.name}",
-        0, 19, 256, ".jpg",
+        0, 17, 256, ".jpg",
         arrayOf(baseUrl)
     ) {
         override fun getTileURLString(pMapTileIndex: Long): String {
@@ -1195,14 +1194,14 @@ private fun buildHybridLabelsOverlay(context: Context): TilesOverlay {
 
     val labelsSource = object : OnlineTileSourceBase(
         "Esri_Hybrid_Labels",
-        0, 19, 256, ".png",
+        0, 17, 256, ".png",
         arrayOf(labelsUrl)
     ) {
         override fun getTileURLString(pMapTileIndex: Long): String {
             val z = MapTileIndex.getZoom(pMapTileIndex)
             val y = MapTileIndex.getY(pMapTileIndex)
             val x = MapTileIndex.getX(pMapTileIndex)
-            return "$baseUrl$z/$y/$x"
+            return "$labelsUrl$z/$y/$x"
         }
     }
     val provider = MapTileProviderBasic(context, labelsSource)
@@ -1211,6 +1210,7 @@ private fun buildHybridLabelsOverlay(context: Context): TilesOverlay {
         loadingLineColor = android.graphics.Color.TRANSPARENT
     }
 }
+
 
 fun formatRemainingTimeNumber(remainingMillis: Long): Int {
     val totalMinutes = (remainingMillis / 60_000L).coerceAtLeast(0L)
