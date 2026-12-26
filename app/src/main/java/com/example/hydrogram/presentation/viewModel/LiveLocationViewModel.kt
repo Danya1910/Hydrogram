@@ -40,10 +40,6 @@ class LiveLocationViewModel @Inject constructor(
     private var observingJob: Job? = null
     private var observingMyLocationJob: Job? = null
 
-    init {
-        observeMyLocating()
-    }
-
     fun observeChatLocations(chatId: String, myUserId: String, friendId: String) {
         observingJob?.cancel()
         observingJob = viewModelScope.launch {
