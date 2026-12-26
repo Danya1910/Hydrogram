@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.util.Log
 import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,8 +20,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,7 +30,6 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -55,7 +53,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -77,7 +74,6 @@ import com.example.hydrogram.presentation.util.MapLayerType
 import com.example.hydrogram.presentation.util.createCircularAvatarMarker
 import com.example.hydrogram.presentation.util.createMineMarker
 import com.example.hydrogram.presentation.util.loadAvatarBitmap
-import com.example.hydrogram.presentation.util.toMinutesRounded
 import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.presentation.widgets.SeparatorLine
@@ -123,6 +119,25 @@ fun LiveLocationScreen(
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            viewModel.observeMyLocating()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        permissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
+    }
 
     remember(appContext) {
         Configuration.getInstance().apply {
@@ -178,13 +193,21 @@ fun LiveLocationScreen(
     var hasCenteredOnDevice by remember { mutableStateOf(false) }
     var hasCenteredOnFirebase by remember { mutableStateOf(false) }
 
-    val mapView = remember(appContext) {
-        MapView(appContext).apply {
+    val mapView = remember(context) {
+        MapView(context).apply {
             setTileSource(buildEsriTileSource(MapLayerType.SCHEMA))
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             controller.setZoom(15.0)
+            controller.setCenter(GeoPoint(54.4815, 53.471))
         }
+    }
+
+    LaunchedEffect(myLocation, uiState) {
+        Log.d(
+            "LOC_TEST",
+            "myLocation=$myLocation | uiState.my=${uiState.myLocation} | friend=${uiState.friendLocation} | isSharing=${uiState.isSharingMyLocation}"
+        )
     }
 
     LaunchedEffect(myLocation) {
@@ -1201,7 +1224,9 @@ private fun buildHybridLabelsOverlay(context: Context): TilesOverlay {
             val z = MapTileIndex.getZoom(pMapTileIndex)
             val y = MapTileIndex.getY(pMapTileIndex)
             val x = MapTileIndex.getX(pMapTileIndex)
-            return "$labelsUrl$z/$y/$x"
+            val url = "$baseUrl$z/$y/$x"
+            Log.d("TileURL", "z=$z y=$y x=$x url=$url")
+            return url
         }
     }
     val provider = MapTileProviderBasic(context, labelsSource)
