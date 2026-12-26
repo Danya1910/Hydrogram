@@ -21,4 +21,8 @@ data class MessageDto(
     val videoUrl: String? = "",
     val durationSeconds: Int? = 0,
     val recordingAmplitudes: List<Float>? = emptyList(),
+    val shareId: String = "",
+    val durationMinutes: Int = 0,
+    val startedAt: Long = 0L,
+    val isActive: Boolean = true,
 )
