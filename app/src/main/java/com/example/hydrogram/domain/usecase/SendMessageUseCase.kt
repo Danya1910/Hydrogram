@@ -47,6 +47,10 @@ class SendMessageUseCase @Inject constructor(
         senderName: String,
         senderAvatar: String,
         recordingAmplitudes: List<Float>? = null,
+        shareId: String = "",
+        durationMinutes: Int = 0,
+        startedAt: Long = 0L,
+        isActive: Boolean = true,
     ): Result<Unit> = withContext(Dispatchers.IO) {
 
         val messageId = chatRepository.generateMessageId(chatId)
@@ -59,6 +63,7 @@ class SendMessageUseCase @Inject constructor(
                 "image" -> "Фотография"
                 "voice" -> "Голосовое сообщение"
                 "circleVideo" -> "Видеосообщение"
+                "liveLocation" -> "Трансляция геолокации"
                 else -> "Сообщение"
             }
 
@@ -111,10 +116,23 @@ class SendMessageUseCase @Inject constructor(
                     replyData = replyData,
                     recordingAmplitudes = recordingAmplitudes,
                 )
+                "liveLocation" -> Message.LiveLocation(
+                    messageId = messageId,
+                    senderId = senderId,
+                    status = "sending",
+                    timestamp = timestamp,
+                    replyData = replyData,
+                    shareId = shareId,
+                    durationMinutes = durationMinutes,
+                    startedAt = startedAt,
+                    isActive = isActive,
+                )
                 else -> return@withContext Result.failure(Exception("Неизвестный тип сообщения"))
             }
 
-            chatRepository.savePendingMessage(chatId, pendingMessage)
+            if (messageType != "liveLocation") {
+                chatRepository.savePendingMessage(chatId, pendingMessage)
+            }
 
             val finalMessage: Message = when (messageType) {
                 "text", "sticker" -> pendingMessage
@@ -200,6 +218,18 @@ class SendMessageUseCase @Inject constructor(
                         recordingAmplitudes = recordingAmplitudes,
                     )
                 }
+
+                "liveLocation" -> Message.LiveLocation(
+                    messageId = messageId,
+                    senderId = senderId,
+                    status = "sending",
+                    timestamp = timestamp,
+                    replyData = replyData,
+                    shareId = shareId,
+                    durationMinutes = durationMinutes,
+                    startedAt = startedAt,
+                    isActive = isActive,
+                )
 
                 else -> pendingMessage
             }
