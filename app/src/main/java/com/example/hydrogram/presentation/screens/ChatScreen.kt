@@ -208,7 +208,7 @@ fun ChatScreen(
     messageId: String? = "",
     voicePlayerManager: VoicePlayerManager,
     videoPlayerManager: VideoPlayerManager,
-    onOpenLiveLocation: (String, String, String, String, String) -> Unit,
+    onOpenLiveLocation: (String, String, String, String, String, String) -> Unit,
 ) {
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
@@ -325,24 +325,6 @@ fun ChatScreen(
             chatViewModel.observeChatHistory(chatId = chatId)
         }
     }
-//
-//
-//    val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
-//
-//    LaunchedEffect(chatId, penpalId) {
-//        locationViewModel.startObservingFriend(chatId, penpalId ?: "")
-//    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            locationViewModel.startSharing(chatId, mineId, durationMinutes = 15)
-        }
-    }
-
 
     Box(
         modifier = Modifier
@@ -509,7 +491,8 @@ fun ChatScreen(
                                         mineId,
                                         penpalId ?: "",
                                         (mineData as MineState.Success).user?.avatarUrl ?: "",
-                                        (penpalData as UserState.Success).user?.avatarUrl ?: ""
+                                        (penpalData as UserState.Success).user?.avatarUrl ?: "",
+                                        (mineData as MineState.Success).user?.name ?: "",
                                     )
                                 }
                             )
