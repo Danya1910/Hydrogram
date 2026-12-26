@@ -40,6 +40,7 @@ import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.screen.LiveLocationScreen
 import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
+import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.presentation.widgets.BottomBar
@@ -79,6 +80,7 @@ fun RootNavGraph(
     var friendId by remember { mutableStateOf<String?>(null) }
     var myAvatarUrl by remember { mutableStateOf<String?>(null) }
     var friendAvatarUrl by remember { mutableStateOf<String?>(null) }
+    var myName by remember { mutableStateOf<String?>(null) }
 
     val showBottomBar = currentRoute in listOf(
         Screen.ChatList.route,
@@ -116,12 +118,13 @@ fun RootNavGraph(
                     videoPlayerManager = videoPlayerManager,
                     pendingChatId = pendingChatId,
                     onPendingChatNavigated = onPendingChatNavigated,
-                    onOpenLiveLocation = { cId, mId, fId, mAvatar, fAvatar ->
+                    onOpenLiveLocation = { cId, mId, fId, mAvatar, fAvatar, mName ->
                         chatId = cId
                         mineId = mId
                         friendId = fId
                         myAvatarUrl = mAvatar
                         friendAvatarUrl = fAvatar
+                        myName = mName
                     }
                 )
             }
@@ -172,6 +175,7 @@ fun RootNavGraph(
             val locationViewModel: LiveLocationViewModel = hiltViewModel(
                 key = "live_location_$chatId"
             )
+            val chatViewModel: ChatViewModel = hiltViewModel()
             ModalBottomSheet(
                 onDismissRequest = {
                     allowSheetDismiss = false
@@ -207,7 +211,9 @@ fun RootNavGraph(
                         friendId = null
                         myAvatarUrl = null
                         friendAvatarUrl = null
-                    }
+                    },
+                    chatViewModel = chatViewModel,
+                    myName = myName ?: "",
                 )
             }
         }

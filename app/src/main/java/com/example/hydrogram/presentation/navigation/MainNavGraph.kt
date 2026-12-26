@@ -31,7 +31,7 @@ fun NavGraphBuilder.MainNavGraph(
     videoPlayerManager: VideoPlayerManager,
     pendingChatId: String?,
     onPendingChatNavigated: () -> Unit,
-    onOpenLiveLocation: (String, String, String, String, String) -> Unit,
+    onOpenLiveLocation: (String, String, String, String, String, String) -> Unit,
 ) {
     composable(route = Screen.Contacts.route) { backStackEntry ->
         val parentEntry = remember(backStackEntry) {
@@ -71,9 +71,9 @@ fun NavGraphBuilder.MainNavGraph(
             voicePlayerManager = voicePlayerManager,
             videoPlayerManager = videoPlayerManager,
             locationViewModel = locationViewModel,
-            onOpenLiveLocation = { cId, mId, fId, mAvatar, fAvatar ->
+            onOpenLiveLocation = { cId, mId, fId, mAvatar, fAvatar, mName ->
                onOpenLiveLocation(
-                   cId, mId, fId, mAvatar, fAvatar,
+                   cId, mId, fId, mAvatar, fAvatar, mName
                )
             }
         )
@@ -161,6 +161,7 @@ fun NavGraphBuilder.MainNavGraph(
         )
     ) { backStackEntry ->
         val liveLocationViewModel: LiveLocationViewModel = hiltViewModel(backStackEntry)
+        val chatViewModel: ChatViewModel = hiltViewModel(backStackEntry)
         val chatId = backStackEntry.arguments?.getString("chatId") ?: ""
         val myUserId = backStackEntry.arguments?.getString("myUserId") ?: ""
         val friendUserId = backStackEntry.arguments?.getString("friendUserId") ?: ""
@@ -172,9 +173,11 @@ fun NavGraphBuilder.MainNavGraph(
             myUserId = myUserId,
             friendUserId = friendUserId,
             viewModel = liveLocationViewModel,
+            chatViewModel = chatViewModel,
             myAvatarUrl = myAvatarUrl ?: "",
             friendAvatarUrl = friendAvatarUrl ?: "",
-            onDismiss = {}
+            onDismiss = {},
+            myName = "123"
         )
     }
 
