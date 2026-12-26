@@ -48,9 +48,12 @@ class ChatRepositoryImpl @Inject constructor(
             is Message.Image -> message.copy(messageId = msgId, status = "sending")
             is Message.Voice -> message.copy(messageId = msgId, status = "sending")
             is Message.CircleVideo -> message.copy(messageId = msgId, status = "sending")
+            is Message.LiveLocation -> message.copy(messageId = msgId, status = "sending")
         }
 
-        pendingMessageDao.insertMessage(messageWithId.toPendingEntity(chatId, status = "sending"))
+        if (messageWithId !is Message.LiveLocation) {
+            pendingMessageDao.insertMessage(messageWithId.toPendingEntity(chatId, status = "sending"))
+        }
 
         return try {
             val chatRef = firestore.collection("chats").document(chatId)
@@ -64,6 +67,7 @@ class ChatRepositoryImpl @Inject constructor(
                 is Message.Image -> "Фото" to "image"
                 is Message.Voice -> "Голосовое сообщение" to "voice"
                 is Message.CircleVideo -> "Видеосообщение" to "circleVideo"
+                is Message.LiveLocation -> "Трансляция геолокации" to "liveLocation"
             }
 
             val messageDto = when (messageWithId) {
@@ -121,6 +125,20 @@ class ChatRepositoryImpl @Inject constructor(
                     replyData = messageWithId.replyData,
                     durationSeconds = messageWithId.durationSeconds,
                     videoUrl = messageWithId.videoUrl,
+                )
+                is Message.LiveLocation -> MessageDto(
+                    messageId = msgId,
+                    senderId = messageWithId.senderId,
+                    timestamp = messageWithId.timestamp,
+                    status = "sending",
+                    type = "liveLocation",
+                    reactions = null,
+                    replyData = messageWithId.replyData,
+                    shareId =messageWithId.shareId ,
+                    durationMinutes = messageWithId.durationMinutes,
+                    startedAt = messageWithId.startedAt,
+                    isActive = messageWithId.isActive,
+
                 )
             }
 
@@ -183,6 +201,7 @@ class ChatRepositoryImpl @Inject constructor(
                                     is Message.Image -> domain.copy(status = "sending")
                                     is Message.Voice -> domain.copy(status = "sending")
                                     is Message.CircleVideo -> domain.copy(status = "sending")
+                                    is Message.LiveLocation -> domain.copy(status = "sending")
                                 }
                             } else {
                                 domain
