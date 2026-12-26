@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.domain.usecase.GetDeviceLocationUseCase
 import com.example.hydrogram.domain.usecase.ObserveFriendLocationUseCase
+import com.example.hydrogram.domain.usecase.SendMessageUseCase
 import com.example.hydrogram.domain.usecase.StreamMyLocationUseCase
 import com.example.hydrogram.presentation.states.LocationUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,7 +25,8 @@ import javax.inject.Inject
 class LiveLocationViewModel @Inject constructor(
     private val observeLocationUseCase: ObserveFriendLocationUseCase,
     private val streamMyLocationUseCase: StreamMyLocationUseCase,
-    private val getDeviceLocationUseCase: GetDeviceLocationUseCase
+    private val getDeviceLocationUseCase: GetDeviceLocationUseCase,
+    private val sendMessageUseCase: SendMessageUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LocationUiState())
@@ -78,12 +80,28 @@ class LiveLocationViewModel @Inject constructor(
     fun startSharing(
         chatId: String,
         userId: String,
+        myName: String,
+        myAvatar: String,
+        friendId: String,
         durationMinutes: Int = 15,
     ) {
         if (sharingJob?.isActive == true) return
         sharingJob = viewModelScope.launch {
             _uiState.update { it.copy(isSharingMyLocation = true) }
             try {
+                sendMessageUseCase(
+                    senderId = userId,
+                    chatId = chatId,
+                    content = "Трансляция геопозиции",
+                    messageType = "liveLocation",
+                    targetUserId = friendId,
+                    senderName = myName,
+                    senderAvatar = myAvatar,
+                    shareId = "${System.currentTimeMillis()}",
+                    durationMinutes = durationMinutes,
+                    startedAt = System.currentTimeMillis(),
+                    isActive = true
+                )
                 streamMyLocationUseCase(chatId, userId, durationMinutes)
             } finally {
                 _uiState.update { it.copy(isSharingMyLocation = false) }
