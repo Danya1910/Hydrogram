@@ -98,7 +98,7 @@ class LiveLocationViewModel @Inject constructor(
                     startedAt = System.currentTimeMillis(),
                     isActive = true
                 )
-                streamMyLocationUseCase(chatId, userId, durationMinutes)
+                streamMyLocationUseCase(chatId, userId, durationMinutes, myName)
             } finally {
                 _uiState.update { it.copy(isSharingMyLocation = false) }
             }
