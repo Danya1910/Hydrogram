@@ -146,7 +146,8 @@ import com.example.hydrogram.presentation.viewModel.ChatViewModel
 import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.presentation.viewModel.UserViewModel
 import com.example.hydrogram.presentation.widgets.ChatInputField
-import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
+import com.example.hydrogram.presentation.widgets.CloseTranslationButtons
+import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageAndLocationWidget
 import com.example.hydrogram.presentation.widgets.MessageActionMenu
 import com.example.hydrogram.presentation.widgets.SaveImageBanner
 import com.example.hydrogram.presentation.widgets.TopChatBar
@@ -212,6 +213,8 @@ fun ChatScreen(
     val uiState by chatViewModel.uiState.collectAsStateWithLifecycle()
     val mineId by chatViewModel.currentId.collectAsStateWithLifecycle()
     val presenceState by userViewModel.opponentPresenceState.collectAsStateWithLifecycle()
+
+    val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
 
     var bannerText by remember { mutableStateOf<String?>(null) }
 
@@ -290,6 +293,8 @@ fun ChatScreen(
         } else ""
     }
 
+    var showCloseTranslationButtons by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         chatViewModel.loadStatus.collectLatest { message ->
             bannerText = message
@@ -328,6 +333,13 @@ fun ChatScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                if(showCloseTranslationButtons)
+                    showCloseTranslationButtons = false
+            }
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -518,8 +530,9 @@ fun ChatScreen(
                     .padding(horizontal = 12.dp)
                     .padding(top = 57.dp)
             ) {
-                CurrentVoiceMessageWidget(
+                CurrentVoiceMessageAndLocationWidget(
                     voiceState = activeMediaState,
+                    locationState = locationState,
                     onPlayPauseClick = {
                         if (isVideoActive) videoPlayerManager.togglePlayPause()
                         else voicePlayerManager.togglePlayPause()
@@ -531,6 +544,9 @@ fun ChatScreen(
                     onCloseClick = {
                         if (isVideoActive) videoPlayerManager.stop()
                         else voicePlayerManager.stop()
+                    },
+                    onCloseTranslationClick = {
+                        showCloseTranslationButtons = true
                     },
                     onSeekTo = { progress ->
                         if (isVideoActive) videoPlayerManager.seekTo(progress)
@@ -710,6 +726,27 @@ fun ChatScreen(
                     }
                 }
             }
+        }
+        AnimatedVisibility(
+            visible = showCloseTranslationButtons,
+            enter = slideInVertically(
+                initialOffsetY = { -it },
+                animationSpec = tween(300)
+            ) + fadeIn(animationSpec = tween(300)),
+            exit = slideOutVertically(
+                targetOffsetY = { -it },
+                animationSpec = tween(250)
+            ) + fadeOut(animationSpec = tween(250)),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            CloseTranslationButtons(
+                onStopClick = {
+                    locationViewModel.stopSharing()
+                },
+                onCancelClick = {
+                    showCloseTranslationButtons = false
+                }
+            )
         }
     }
 
