@@ -149,7 +149,6 @@ import com.example.hydrogram.presentation.widgets.ChatInputField
 import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
 import com.example.hydrogram.presentation.widgets.MessageActionMenu
 import com.example.hydrogram.presentation.widgets.SaveImageBanner
-import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.presentation.widgets.TopChatBar
 import com.example.hydrogram.presentation.widgets.VideoMessageRecorder
 import com.example.hydrogram.presentation.widgets.messages.image.ImageCollage
