@@ -183,7 +183,7 @@ fun ChatListScreen(
                 targetOffsetY = { -it },
                 animationSpec = tween(250)
             ) + fadeOut(animationSpec = tween(250)),
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.Center)
         ) {
             CloseTranslationButtons(
                 onStopClick = {
