@@ -15,6 +15,7 @@ class StreamMyLocationUseCase @Inject constructor(
         chatId: String,
         userId: String,
         durationMs: Int,
+        myName: String,
     ) {
         val expiresAt = System.currentTimeMillis() + durationMs * 60_000L
 
@@ -38,6 +39,7 @@ class StreamMyLocationUseCase @Inject constructor(
                     latitude = lat,
                     longitude = lng,
                     expiresTime = expiresAt,
+                    senderName = myName,
                 )
                 locationRepository.updateMyLocation(
                     chatId = chatId,
