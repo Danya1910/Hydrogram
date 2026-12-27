@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.LightGrayBackground
+import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
 
 @Composable
@@ -34,12 +35,12 @@ fun CloseTranslationButtons(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(bottom = 20.dp)
+            .padding(bottom = 10.dp)
             .padding(horizontal = 16.dp)
     ) {
         Buttons(
             text = "Остановить трансляцию",
-            color = Blue,
+            color = Red,
             onClick = {
                 onStopClick()
             }
