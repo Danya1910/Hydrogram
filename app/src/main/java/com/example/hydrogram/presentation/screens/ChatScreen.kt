@@ -740,7 +740,7 @@ fun ChatScreen(
                 targetOffsetY = { -it },
                 animationSpec = tween(250)
             ) + fadeOut(animationSpec = tween(250)),
-            modifier = Modifier.align(Alignment.TopCenter)
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             CloseTranslationButtons(
                 onStopClick = {
