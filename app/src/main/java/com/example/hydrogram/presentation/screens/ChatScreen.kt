@@ -337,7 +337,7 @@ fun ChatScreen(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
-                if(showCloseTranslationButtons)
+                if (showCloseTranslationButtons)
                     showCloseTranslationButtons = false
             }
     ) {
@@ -513,7 +513,10 @@ fun ChatScreen(
             }
         }
         AnimatedVisibility(
-            visible = activeMediaState.message != null,
+            visible = activeMediaState.message != null ||
+                    locationState.myLocation != null ||
+                    locationState.friendLocation != null ||
+                    locationState.isSharingMyLocation,
             enter = slideInVertically(
                 initialOffsetY = { -it },
                 animationSpec = tween(300)
@@ -1825,7 +1828,7 @@ private fun Content(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
-                if(isAttachSelectionActive)
+                if (isAttachSelectionActive)
                     isAttachSelectionActive = false
             }
     ) {
