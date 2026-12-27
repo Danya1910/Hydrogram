@@ -14,12 +14,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,13 +77,16 @@ import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.navigation.Screen
 import com.example.hydrogram.presentation.states.ActiveVoiceState
 import com.example.hydrogram.presentation.states.InboxUiState
+import com.example.hydrogram.presentation.states.LocationUiState
 import com.example.hydrogram.presentation.util.ChatTimeFormatter
 import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
 import com.example.hydrogram.presentation.viewModel.InboxViewModel
+import com.example.hydrogram.presentation.viewModel.LiveLocationViewModel
 import com.example.hydrogram.presentation.widgets.ChatItem
 import com.example.hydrogram.presentation.widgets.ChatListTopBar
-import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageWidget
+import com.example.hydrogram.presentation.widgets.CloseTranslationButtons
+import com.example.hydrogram.presentation.widgets.CurrentVoiceMessageAndLocationWidget
 import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Gray
 import com.example.hydrogram.ui.theme.LightBlack
@@ -95,6 +100,7 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 fun ChatListScreen(
     inboxViewModel: InboxViewModel,
+    locationViewModel: LiveLocationViewModel,
     navController: NavController,
     pendingChatId: String?,
     onPendingChatNavigated: () -> Unit,
@@ -103,6 +109,8 @@ fun ChatListScreen(
 ) {
 
     val mineId by inboxViewModel.currentId.collectAsStateWithLifecycle()
+
+    val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(pendingChatId, mineId) {
         if (!pendingChatId.isNullOrBlank() && mineId.isNotEmpty()) {
@@ -125,26 +133,67 @@ fun ChatListScreen(
 
     var unreadCount by remember { mutableStateOf(0) }
 
+    var showCloseTranslationButtons by remember { mutableStateOf(false) }
+
     LaunchedEffect(unreadCount) {
         Log.d("ChatListScreen", "unreadCount: $unreadCount")
     }
 
 
-    Scaffold(
-        topBar = {
-            ChatListTopBar()
-        },
-    ) { paddingValues ->
-        Content(
-            inboxViewModel = inboxViewModel,
-            navController = navController,
-            paddingValues = paddingValues,
-            addUnreadCount = {
-                unreadCount += it
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    if (showCloseTranslationButtons)
+                        showCloseTranslationButtons = false
+                },
+            topBar = {
+                ChatListTopBar()
             },
-            voicePlayerManager = voicePlayerManager,
-            videoPlayerManager = videoPlayerManager,
-        )
+        ) { paddingValues ->
+            Content(
+                inboxViewModel = inboxViewModel,
+                navController = navController,
+                paddingValues = paddingValues,
+                addUnreadCount = {
+                    unreadCount += it
+                },
+                voicePlayerManager = voicePlayerManager,
+                videoPlayerManager = videoPlayerManager,
+                locationState = locationState,
+                onCloseTranslationClick = {
+                    showCloseTranslationButtons = true
+                }
+            )
+        }
+        AnimatedVisibility(
+            visible = showCloseTranslationButtons,
+            enter = slideInVertically(
+                initialOffsetY = { -it },
+                animationSpec = tween(300)
+            ) + fadeIn(animationSpec = tween(300)),
+            exit = slideOutVertically(
+                targetOffsetY = { -it },
+                animationSpec = tween(250)
+            ) + fadeOut(animationSpec = tween(250)),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            CloseTranslationButtons(
+                onStopClick = {
+                    locationViewModel.stopSharing()
+                },
+                onCancelClick = {
+                    showCloseTranslationButtons = false
+                }
+            )
+        }
     }
 }
 
@@ -156,7 +205,9 @@ private fun Content(
     addUnreadCount: (Int) -> Unit,
     voicePlayerManager: VoicePlayerManager,
     videoPlayerManager: VideoPlayerManager,
-    ) {
+    locationState: LocationUiState,
+    onCloseTranslationClick: () -> Unit,
+) {
 
     val hazeState = remember { HazeState() }
 
@@ -276,7 +327,7 @@ private fun Content(
                                 top = 10.dp
                             )
                     ) {
-                        CurrentVoiceMessageWidget(
+                        CurrentVoiceMessageAndLocationWidget(
                             voiceState = activeMediaState,
                             onPlayPauseClick = {
                                 if (isVideoActive) videoPlayerManager.togglePlayPause()
@@ -309,7 +360,9 @@ private fun Content(
                                     }
                                 }
                             },
-                            hazeState = hazeState
+                            hazeState = hazeState,
+                            locationState = locationState,
+                            onCloseTranslationClick = onCloseTranslationClick,
                         )
                     }
                 }
