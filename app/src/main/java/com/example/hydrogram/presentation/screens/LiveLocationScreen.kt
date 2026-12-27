@@ -3,6 +3,7 @@ package com.example.hydrogram.presentation.screen
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.util.Log
 import android.view.MotionEvent
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -120,11 +122,23 @@ fun LiveLocationScreen(
     val appContext = remember(context) { context.applicationContext }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    var hasLocationPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
                 permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        hasLocationPermission = granted   // ← вот это
         if (granted) {
             viewModel.observeMyLocating()
         }
@@ -240,7 +254,15 @@ fun LiveLocationScreen(
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_RESUME -> {
+                    mapView.onResume()
+                    hasLocationPermission = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.ACCESS_FINE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED ||
+                            ContextCompat.checkSelfPermission(
+                                context, Manifest.permission.ACCESS_COARSE_LOCATION
+                            ) == PackageManager.PERMISSION_GRANTED
+                }
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 else -> Unit
             }
@@ -344,7 +366,6 @@ fun LiveLocationScreen(
                             isMineSimpleMarker = true,
                         )
                     } else {
-                        // Если шарим — убираем простой маркер
                         updateOrRemoveMarker(
                             mapView = view,
                             markerId = "my_simple_marker",
@@ -448,14 +469,6 @@ fun LiveLocationScreen(
                 onResumeClick = {
                     isTimeSelectionActive = true
 
-                    // ВАЖНО НАДО ПРОВЕРЯТЬ ПЕРЕД ОТКРЫТИЕМ ВСЕЙ КАРТЫ
-
-//                    permissionLauncher.launch(
-//                        arrayOf(
-//                            Manifest.permission.ACCESS_FINE_LOCATION,
-//                            Manifest.permission.ACCESS_COARSE_LOCATION
-//                        )
-//                    )
                 },
                 onFinishClick = {
                     viewModel.stopSharing()
@@ -496,15 +509,24 @@ fun LiveLocationScreen(
             ) {
                 TimeSelection(
                     onClick = { time ->
-                        viewModel.startSharing(
-                            userId = myUserId,
-                            durationMinutes = time,
-                            chatId = chatId,
-                            myName = myName,
-                            myAvatar = myAvatarUrl,
-                            friendId = friendUserId,
-                        )
-                        isTimeSelectionActive = false
+                        if (!hasLocationPermission) {
+                            permissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        } else {
+                            viewModel.startSharing(
+                                userId = myUserId,
+                                durationMinutes = time,
+                                chatId = chatId,
+                                myName = myName,
+                                myAvatar = myAvatarUrl,
+                                friendId = friendUserId,
+                            )
+                            isTimeSelectionActive = false
+                        }
                     },
                     hazeState = mapHaze,
                 )
