@@ -4,4 +4,5 @@ data class LiveLocation (
     val latitude: Double,
     val longitude: Double,
     val expiresTime: Long,
+    val senderName: String,
 )
