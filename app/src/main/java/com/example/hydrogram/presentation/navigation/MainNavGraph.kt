@@ -88,13 +88,15 @@ fun NavGraphBuilder.MainNavGraph(
             navController.getBackStackEntry("main_graph")
         }
 
+        val mainGraphEntry = remember(backStackEntry) {
+            navController.getBackStackEntry("main_graph")
+        }
+
         val inboxViewModel: InboxViewModel = hiltViewModel(
             parentEntry
         )
 
-        val locationViewModel: LiveLocationViewModel = hiltViewModel(
-            parentEntry
-        )
+        val locationViewModel: LiveLocationViewModel = hiltViewModel(mainGraphEntry)
 
         ChatListScreen(
             inboxViewModel = inboxViewModel,
