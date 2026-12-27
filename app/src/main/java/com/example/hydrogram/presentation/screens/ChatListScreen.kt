@@ -257,11 +257,15 @@ private fun Content(
         }
     }
 
+
+    val hasActiveLocation = locationState.myLocation != null ||
+            locationState.friendLocation != null ||
+            locationState.isSharingMyLocation
+
     val animatedTopPadding by animateDpAsState(
-        targetValue = if (activeMediaState.message != null) 60.dp else 0.dp,
+        targetValue = if (activeMediaState.message != null || hasActiveLocation) 60.dp else 0.dp,
         animationSpec = tween(300),
     )
-
 
     when (val state = uiState) {
         is InboxUiState.Success -> {
@@ -306,7 +310,7 @@ private fun Content(
                     )
                 }
                 AnimatedVisibility(
-                    visible = activeMediaState.message != null,
+                    visible = activeMediaState.message != null || hasActiveLocation,
                     enter = slideInVertically(
                         initialOffsetY = { -it },
                         animationSpec = tween(300)
