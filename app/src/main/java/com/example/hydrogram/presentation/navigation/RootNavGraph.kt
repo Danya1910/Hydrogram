@@ -172,9 +172,13 @@ fun RootNavGraph(
             }
         }
         if (chatId != null) {
-            val locationViewModel: LiveLocationViewModel = hiltViewModel(
-                key = "live_location_$chatId"
-            )
+            val mainGraphEntry = remember(navBackStackEntry) {
+                runCatching { navController.getBackStackEntry("main_graph") }.getOrNull()
+            }
+            val locationViewModel: LiveLocationViewModel = mainGraphEntry?.let {
+                hiltViewModel(it)
+            } ?: hiltViewModel()
+
             val chatViewModel: ChatViewModel = hiltViewModel()
             ModalBottomSheet(
                 onDismissRequest = {

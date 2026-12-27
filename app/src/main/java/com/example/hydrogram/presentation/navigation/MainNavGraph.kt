@@ -56,9 +56,12 @@ fun NavGraphBuilder.MainNavGraph(
             }
         )
     ) { backStackEntry ->
+        val mainGraphEntry = remember(backStackEntry) {
+            navController.getBackStackEntry("main_graph")
+        }
         val chatViewModel: ChatViewModel = hiltViewModel()
         val userViewModel: UserViewModel = hiltViewModel()
-        val locationViewModel: LiveLocationViewModel = hiltViewModel()
+        val locationViewModel: LiveLocationViewModel = hiltViewModel(mainGraphEntry)
         val penpalId = backStackEntry.arguments?.getString("id") ?: ""
         val messageId = backStackEntry.arguments?.getString("messageId") ?: ""
 
@@ -149,41 +152,6 @@ fun NavGraphBuilder.MainNavGraph(
         )
     }
 
-    composable(
-        route = Screen.LiveLocation.route,
-        arguments = listOf(
-            navArgument("chatId") { type = NavType.StringType },
-            navArgument("myUserId") { type = NavType.StringType },
-            navArgument("friendUserId") { type = NavType.StringType },
-            navArgument("myAvatar") {
-                type = NavType.StringType
-                defaultValue = ""
-            },
-            navArgument("friendAvatar") {
-                type = NavType.StringType
-                defaultValue = ""
-            }
-        )
-    ) { backStackEntry ->
-        val liveLocationViewModel: LiveLocationViewModel = hiltViewModel(backStackEntry)
-        val chatViewModel: ChatViewModel = hiltViewModel(backStackEntry)
-        val chatId = backStackEntry.arguments?.getString("chatId") ?: ""
-        val myUserId = backStackEntry.arguments?.getString("myUserId") ?: ""
-        val friendUserId = backStackEntry.arguments?.getString("friendUserId") ?: ""
-        val myAvatarUrl = backStackEntry.arguments?.getString("myAvatar")?.takeIf { it.isNotEmpty() }
-        val friendAvatarUrl = backStackEntry.arguments?.getString("friendAvatar")?.takeIf { it.isNotEmpty() }
 
-        LiveLocationScreen(
-            chatId = chatId,
-            myUserId = myUserId,
-            friendUserId = friendUserId,
-            viewModel = liveLocationViewModel,
-            chatViewModel = chatViewModel,
-            myAvatarUrl = myAvatarUrl ?: "",
-            friendAvatarUrl = friendAvatarUrl ?: "",
-            onDismiss = {},
-            myName = "123"
-        )
-    }
 
 }
