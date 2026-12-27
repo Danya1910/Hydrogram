@@ -89,8 +89,13 @@ fun NavGraphBuilder.MainNavGraph(
             parentEntry
         )
 
+        val locationViewModel: LiveLocationViewModel = hiltViewModel(
+            parentEntry
+        )
+
         ChatListScreen(
             inboxViewModel = inboxViewModel,
+            locationViewModel = locationViewModel,
             navController = navController,
             pendingChatId = pendingChatId,
             onPendingChatNavigated = onPendingChatNavigated,
