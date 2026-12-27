@@ -40,7 +40,8 @@ class LocationRepositoryImpl @Inject constructor(
             LiveLocation(
                 latitude = lat,
                 longitude = lng,
-                expiresTime = 0L
+                expiresTime = 0L,
+                senderName = "Вы"
             )
         }
     }
@@ -49,23 +50,29 @@ class LocationRepositoryImpl @Inject constructor(
         rootRef.child(chatId).child(userId).removeValue().await()
     }
 
-    override fun observeFriendLocation(chatId: String, friendId: String): Flow<LiveLocation?> = callbackFlow {
-        val ref = rootRef.child(chatId).child(friendId)
-        val listener = object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                val dto = snapshot.getValue(LiveLocationDto::class.java)
-                val domainModel = dto?.let {
-                    LiveLocation(latitude = it.lat, longitude = it.lng, expiresTime = it.expiresAt)
+    override fun observeFriendLocation(chatId: String, friendId: String): Flow<LiveLocation?> =
+        callbackFlow {
+            val ref = rootRef.child(chatId).child(friendId)
+            val listener = object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val dto = snapshot.getValue(LiveLocationDto::class.java)
+                    val domainModel = dto?.let {
+                        LiveLocation(
+                            latitude = it.lat,
+                            longitude = it.lng,
+                            expiresTime = it.expiresAt,
+                            senderName = it.senderName,
+                        )
+                    }
+                    trySend(domainModel)
                 }
-                trySend(domainModel)
-            }
 
-            override fun onCancelled(error: DatabaseError) {
-                close(error.toException())
+                override fun onCancelled(error: DatabaseError) {
+                    close(error.toException())
+                }
             }
+            ref.addValueEventListener(listener)
+            awaitClose { ref.removeEventListener(listener) }
         }
-        ref.addValueEventListener(listener)
-        awaitClose { ref.removeEventListener(listener) }
-    }
 
 }
