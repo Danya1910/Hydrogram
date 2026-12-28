@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,12 +46,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.modifier.modifierLocalMapOf
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.hydrogram.R
 import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.util.MessageCallbacks
@@ -72,6 +78,7 @@ fun LiveLocationMessage(
     messageCallbacks: MessageCallbacks,
     messageData: MessageData,
     isMine: Boolean,
+    senderAvatarUrl: String,
 ) {
 
     val formattedTime = DateFormat.format(
@@ -178,20 +185,22 @@ fun LiveLocationMessage(
             Column(
                 modifier = Modifier
                     .padding(
-                        top = 5.dp,
-                        start = 10.dp,
-                        end = if (message.isEdited) 70.dp else 16.dp,
+                        top = 1.dp,
+                        start = 1.dp,
                         bottom = 16.dp
                     )
                     .animateContentSize(
                         animationSpec = tween(200)
                     )
             ) {
+                MapImitation(
+                    avatarUrl = senderAvatarUrl,
+                )
                 Box {
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(end = 80.dp)
+                            .padding(start = 16.dp, end = 80.dp)
                     ) {
                         Text(
                             text = "Трансляция геопозиции",
@@ -205,6 +214,7 @@ fun LiveLocationMessage(
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
+                            .padding(end = 16.dp)
                     ) {
                         LiveLocationTimerRing(
                             durationMinutes = message.durationMinutes,
@@ -271,6 +281,54 @@ fun LiveLocationMessage(
                     )
                 }
             }
+        }
+    }
+
+}
+
+@Composable
+private fun MapImitation(
+    avatarUrl: String,
+) {
+
+    Box(
+        modifier = Modifier
+            .width(300.dp)
+            .height(150.dp)
+            .clip(
+                RoundedCornerShape(
+                    topStart = 16.dp,
+                    topEnd = 16.dp,
+                )
+            )
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.map),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(50.dp)
+                .clip(
+                    shape = CircleShape,
+                )
+                .background(
+                    color = Blue
+                )
+                .padding(
+                    all = 5.dp
+                )
+        ) {
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+            )
         }
     }
 
