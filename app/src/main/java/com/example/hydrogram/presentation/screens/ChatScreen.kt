@@ -733,11 +733,11 @@ fun ChatScreen(
         AnimatedVisibility(
             visible = showCloseTranslationButtons,
             enter = slideInVertically(
-                initialOffsetY = { -it },
+                initialOffsetY = { it },
                 animationSpec = tween(300)
             ) + fadeIn(animationSpec = tween(300)),
             exit = slideOutVertically(
-                targetOffsetY = { -it },
+                targetOffsetY = { it }, // Уход вниз
                 animationSpec = tween(250)
             ) + fadeOut(animationSpec = tween(250)),
             modifier = Modifier.align(Alignment.BottomCenter)
