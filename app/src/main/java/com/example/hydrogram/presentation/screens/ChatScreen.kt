@@ -152,6 +152,7 @@ import com.example.hydrogram.presentation.widgets.MessageActionMenu
 import com.example.hydrogram.presentation.widgets.SaveImageBanner
 import com.example.hydrogram.presentation.widgets.TopChatBar
 import com.example.hydrogram.presentation.widgets.VideoMessageRecorder
+import com.example.hydrogram.presentation.widgets.messages.LiveLocationMessage
 import com.example.hydrogram.presentation.widgets.messages.image.ImageCollage
 import com.example.hydrogram.presentation.widgets.messages.image.MineImageMessage
 import com.example.hydrogram.presentation.widgets.messages.image.MineReplyImageMessage
@@ -651,6 +652,10 @@ fun ChatScreen(
                         MessageItem(
                             message = state.message,
                             isMine = state.isMine,
+                            senderAvatar = if (state.message.senderId == mineId)
+                                (mineData as MineState.Success).user?.avatarUrl
+                                    ?: "" else (penpalData as UserState.Success).user?.avatarUrl
+                                ?: "",
                             mineId = mineId,
                             mineName = mineUser?.name ?: "",
                             penpalName = penpalUser?.name ?: "",
@@ -1715,53 +1720,6 @@ private fun Content(
             return@rememberLauncherForActivityResult
         }
 
-//        val reply = currentMessageAnswer
-//        if (reply == null) {
-//            if (uris.size == 1) {
-//                chatViewModel.sendImage(
-//                    senderId = mineId,
-//                    chatId = chatId,
-//                    imageUri = uris.first(),
-//                    targetUserId = penpalData?.uid ?: "",
-//                    senderName = mineName,
-//                    senderAvatar = mineData?.avatarUrl ?: "",
-//                )
-//            } else {
-//                chatViewModel.sendListOfImages(
-//                    senderId = mineId,
-//                    chatId = chatId,
-//                    imagesUri = uris,
-//                    targetUserId = penpalData?.uid ?: "",
-//                    senderName = mineName,
-//                    senderAvatar = mineData?.avatarUrl ?: "",
-//                )
-//            }
-//
-//        } else {
-//            if (uris.size == 1) {
-//
-//                chatViewModel.sendImage(
-//                    senderId = mineId,
-//                    chatId = chatId,
-//                    imageUri = uris.first(),
-//                    replyData = reply.toReplyData(),
-//                    targetUserId = penpalData?.uid ?: "",
-//                    senderName = mineName,
-//                    senderAvatar = mineData?.avatarUrl ?: "",
-//                )
-//            } else {
-//                chatViewModel.sendListOfImages(
-//                    senderId = mineId,
-//                    chatId = chatId,
-//                    imagesUri = uris,
-//                    replyData = reply.toReplyData(),
-//                    targetUserId = penpalData?.uid ?: "",
-//                    senderName = mineName,
-//                    senderAvatar = mineData?.avatarUrl ?: "",
-//                )
-//            }
-//        }
-
         selectedImageUris = (selectedImageUris + uris).distinct().take(5)
     }
 
@@ -1923,6 +1881,8 @@ private fun Content(
                             MessageItem(
                                 message = message,
                                 isMine = message.senderId == mineId,
+                                senderAvatar = if (message.senderId == mineId) mineData?.avatarUrl
+                                    ?: "" else penpalData?.avatarUrl ?: "",
                                 mineId = mineId,
                                 mineName = mineName,
                                 penpalName = penpalName,
@@ -2390,6 +2350,7 @@ private fun MessageItem(
     message: Message,
     isMine: Boolean,
     mineId: String,
+    senderAvatar: String,
     mineName: String,
     penpalName: String,
     mineData: User?,
@@ -2476,6 +2437,16 @@ private fun MessageItem(
                             messageData = messageData,
                         )
                     }
+                }
+
+                "liveLocation" -> {
+                    LiveLocationMessage(
+                        messageCallbacks = callbacks,
+                        messageData = messageData,
+                        message = message as Message.LiveLocation,
+                        isMine = true,
+                        senderAvatarUrl = senderAvatar,
+                    )
                 }
 
                 "sticker" -> {
@@ -2664,6 +2635,16 @@ private fun MessageItem(
                             messageData = messageData,
                         )
                     }
+                }
+
+                "liveLocation" -> {
+                    LiveLocationMessage(
+                        messageCallbacks = callbacks,
+                        messageData = messageData,
+                        message = message as Message.LiveLocation,
+                        isMine = false,
+                        senderAvatarUrl = senderAvatar,
+                    )
                 }
 
                 "sticker" -> {
