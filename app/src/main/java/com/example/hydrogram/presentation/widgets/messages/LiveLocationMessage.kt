@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.modifier.modifierLocalMapOf
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -80,7 +79,6 @@ fun LiveLocationMessage(
     isMine: Boolean,
     senderAvatarUrl: String,
 ) {
-
     val formattedTime = DateFormat.format(
         "HH:mm", Date(message.timestamp)
     ).toString()
@@ -99,13 +97,10 @@ fun LiveLocationMessage(
     var penpalReactionId: String? = null
     var penpalReactionEmoji: String? = null
 
-
-
     message.reactions?.entries?.forEach { entry ->
         if (entry.key == messageData.mineId) {
             mineReactionId = entry.key
             mineReactionEmoji = entry.value
-
         } else {
             penpalReactionId = entry.key
             penpalReactionEmoji = entry.value
@@ -114,10 +109,26 @@ fun LiveLocationMessage(
         Log.d("Reaction", "$penpalReactionId reacted with $penpalReactionEmoji")
     }
 
-
+    val bubbleAlignment = if (isMine) Alignment.CenterEnd else Alignment.CenterStart
+    val bubbleColor = if (isMine) LightGreen else Color.White
+    val bubbleShape = if (isMine) {
+        RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp,
+            bottomStart = 16.dp,
+            bottomEnd = 2.dp
+        )
+    } else {
+        RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp,
+            bottomStart = 2.dp,
+            bottomEnd = 16.dp
+        )
+    }
 
     BoxWithConstraints(
-        contentAlignment = Alignment.CenterEnd,
+        contentAlignment = bubbleAlignment,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
@@ -157,17 +168,8 @@ fun LiveLocationMessage(
                 .offset { IntOffset(animatedOffset.roundToInt(), 0) }
                 .heightIn(min = 32.dp)
                 .widthIn(max = maxBubbleWidth)
-                .clip(
-                    shape = RoundedCornerShape(
-                        bottomEnd = 2.dp,
-                        topStart = 16.dp,
-                        topEnd = 16.dp,
-                        bottomStart = 16.dp,
-                    )
-                )
-                .background(
-                    color = LightGreen,
-                )
+                .clip(shape = bubbleShape)
+                .background(color = bubbleColor)
                 .combinedClickable(
                     onClick = {},
                     onDoubleClick = {
@@ -176,9 +178,7 @@ fun LiveLocationMessage(
                         )
                     },
                     onLongClick = {
-                        messageCallbacks.onLongClick(
-                            false
-                        )
+                        messageCallbacks.onLongClick(false)
                     }
                 )
         ) {
@@ -187,6 +187,7 @@ fun LiveLocationMessage(
                     .padding(
                         top = 1.dp,
                         start = 1.dp,
+                        end = 1.dp,
                         bottom = 16.dp
                     )
                     .animateContentSize(
@@ -196,11 +197,11 @@ fun LiveLocationMessage(
                 MapImitation(
                     avatarUrl = senderAvatarUrl,
                 )
-                Box {
+                Box(modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 16.dp, end = 80.dp)
+                            .padding(start = 16.dp, end = 56.dp)
                     ) {
                         Text(
                             text = "Трансляция геопозиции",
@@ -236,9 +237,7 @@ fun LiveLocationMessage(
                 modifier = Modifier
                     .padding(horizontal = 10.dp)
                     .padding(bottom = 2.dp)
-                    .align(
-                        Alignment.BottomEnd
-                    ),
+                    .align(Alignment.BottomEnd),
             ) {
                 if (message.isEdited) {
                     EditedText()
@@ -249,42 +248,49 @@ fun LiveLocationMessage(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = SfProText,
-                    color = MineMessageTimeColor,
+                    color = if (isMine) MineMessageTimeColor else Color.Gray,
                 )
-                Spacer(modifier = Modifier.width(5.dp))
-                if (message.status == "read") {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_read_status),
-                        contentDescription = null,
-                        tint = MineMessageTimeColor,
-                    )
-                } else if (message.status == "sent") {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_sent_status),
-                        contentDescription = null,
-                        tint = MineMessageTimeColor,
-                        modifier = Modifier.size(15.dp)
-                    )
-                } else if (message.status == "error") {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_warming_sign),
-                        contentDescription = null,
-                        tint = Red,
-                        modifier = Modifier.size(11.dp)
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_sending),
-                        contentDescription = null,
-                        tint = MineMessageTimeColor,
-                        modifier = Modifier.size(11.dp)
-                    )
+                if (isMine) {
+                    Spacer(modifier = Modifier.width(5.dp))
+                    when (message.status) {
+                        "read" -> {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_read_status),
+                                contentDescription = null,
+                                tint = MineMessageTimeColor,
+                            )
+                        }
+                        "sent" -> {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sent_status),
+                                contentDescription = null,
+                                tint = MineMessageTimeColor,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        "error" -> {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_warming_sign),
+                                contentDescription = null,
+                                tint = Red,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        }
+                        else -> {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sending),
+                                contentDescription = null,
+                                tint = MineMessageTimeColor,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
     }
-
 }
+
 
 @Composable
 private fun MapImitation(
