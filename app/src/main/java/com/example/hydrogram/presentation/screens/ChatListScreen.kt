@@ -4,10 +4,14 @@ import android.content.Context
 import android.os.Build.VERSION.SDK_INT
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -175,14 +179,18 @@ fun ChatListScreen(
         }
         AnimatedVisibility(
             visible = showCloseTranslationButtons,
-            enter = slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = tween(300)
-            ) + fadeIn(animationSpec = tween(300)),
-            exit = slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = tween(250)
-            ) + fadeOut(animationSpec = tween(250)),
+            enter = scaleIn(
+                initialScale = 0.8f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            ) + fadeIn(animationSpec = tween(250)),
+
+            exit = scaleOut(
+                targetScale = 0.8f,
+                animationSpec = tween(200)
+            ) + fadeOut(animationSpec = tween(200)),
             modifier = Modifier.align(Alignment.Center)
         ) {
             CloseTranslationButtons(
