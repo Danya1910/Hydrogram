@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -24,15 +25,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -46,12 +54,15 @@ import com.example.hydrogram.domain.model.Message
 import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.ReactionsBlock
+import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.LightGreen
 import com.example.hydrogram.ui.theme.MineMessageTimeColor
 import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
+import kotlinx.coroutines.delay
 import java.util.Date
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 
@@ -164,169 +175,179 @@ fun LiveLocationMessage(
                     }
                 )
         ) {
-            message.text?.length?.let {
-                if (it <= 20) {
-                    Column(
+            Column(
+                modifier = Modifier
+                    .padding(
+                        top = 5.dp,
+                        start = 10.dp,
+                        end = if (message.isEdited) 70.dp else 16.dp,
+                        bottom = 16.dp
+                    )
+                    .animateContentSize(
+                        animationSpec = tween(200)
+                    )
+            ) {
+                Box {
+                    Box(
                         modifier = Modifier
-                            .padding(
-                                top = 5.dp,
-                                start = 10.dp,
-                                end = if (message.isEdited) 122.dp else 68.dp,
-                                bottom = 5.dp
-                            )
-                            .animateContentSize(
-                                animationSpec = tween(200)
-                            )
+                            .align(Alignment.CenterStart)
+                            .padding(end = 80.dp)
                     ) {
                         Text(
-                            text = message.text,
-                            fontFamily = SfProText,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.Black,
-                        )
-                        ReactionsBlock(
-                            message = message,
-                            mineId = messageData.mineId,
-                            mineAvatar = messageData.mineAvatar,
-                            penpalAvatar = messageData.penpalAvatar,
-                            onReactionClick = { messageCallbacks.onReactionClick() },
-                            mineColors = Color(0xFF40C13B) to Green,
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(horizontal = 10.dp)
-                            .padding(bottom = 3.dp)
-                            .align(
-                                Alignment.BottomEnd
-                            ),
-                    ) {
-                        if (message.isEdited) {
-                            EditedText()
-                            Spacer(modifier = Modifier.width(5.dp))
-                        }
-                        Text(
-                            text = formattedTime,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Normal,
-                            fontFamily = SfProText,
-                            color = MineMessageTimeColor,
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        if (message.status == "read") {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_read_status),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                            )
-                        } else if(message.status == "sent") {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sent_status),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        } else if(message.status == "error") {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_warming_sign),
-                                contentDescription = null,
-                                tint = Red,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        } else  {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sending),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .padding(
-                                top = 5.dp,
-                                start = 10.dp,
-                                end = if (message.isEdited) 70.dp else 16.dp,
-                                bottom = 16.dp
-                            )
-                            .animateContentSize(
-                                animationSpec = tween(200)
-                            )
-                    ) {
-                        Text(
-                            text = message.text,
+                            text = "Трансляция геопозиции",
                             fontFamily = SfProText,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.Black,
                             letterSpacing = (-0.43).sp,
                         )
-                        ReactionsBlock(
-                            message = message,
-                            mineId = messageData.mineId,
-                            mineAvatar = messageData.mineAvatar,
-                            penpalAvatar = messageData.penpalAvatar,
-                            onReactionClick = { messageCallbacks.onReactionClick() },
-                            mineColors = Color(0xFF40C13B) to Green,
-                        )
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Box(
                         modifier = Modifier
-                            .padding(horizontal = 10.dp)
-                            .padding(bottom = 2.dp)
-                            .align(
-                                Alignment.BottomEnd
-                            ),
+                            .align(Alignment.CenterEnd)
                     ) {
-                        if (message.isEdited) {
-                            EditedText()
-                            Spacer(modifier = Modifier.width(5.dp))
-                        }
-                        Text(
-                            text = formattedTime,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Normal,
-                            fontFamily = SfProText,
-                            color = MineMessageTimeColor,
+                        LiveLocationTimerRing(
+                            durationMinutes = message.durationMinutes,
+                            startedAt = message.startedAt,
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        if (message.status == "read") {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_read_status),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                            )
-                        } else if(message.status == "sent") {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sent_status),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        } else if(message.status == "error") {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_warming_sign),
-                                contentDescription = null,
-                                tint = Red,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        } else  {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sending),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        }
                     }
+                }
+                ReactionsBlock(
+                    message = message,
+                    mineId = messageData.mineId,
+                    mineAvatar = messageData.mineAvatar,
+                    penpalAvatar = messageData.penpalAvatar,
+                    onReactionClick = { messageCallbacks.onReactionClick() },
+                    mineColors = Color(0xFF40C13B) to Green,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(horizontal = 10.dp)
+                    .padding(bottom = 2.dp)
+                    .align(
+                        Alignment.BottomEnd
+                    ),
+            ) {
+                if (message.isEdited) {
+                    EditedText()
+                    Spacer(modifier = Modifier.width(5.dp))
+                }
+                Text(
+                    text = formattedTime,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontFamily = SfProText,
+                    color = MineMessageTimeColor,
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                if (message.status == "read") {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_read_status),
+                        contentDescription = null,
+                        tint = MineMessageTimeColor,
+                    )
+                } else if (message.status == "sent") {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sent_status),
+                        contentDescription = null,
+                        tint = MineMessageTimeColor,
+                        modifier = Modifier.size(15.dp)
+                    )
+                } else if (message.status == "error") {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_warming_sign),
+                        contentDescription = null,
+                        tint = Red,
+                        modifier = Modifier.size(11.dp)
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sending),
+                        contentDescription = null,
+                        tint = MineMessageTimeColor,
+                        modifier = Modifier.size(11.dp)
+                    )
                 }
             }
         }
     }
 
+}
+
+@Composable
+fun LiveLocationTimerRing(
+    durationMinutes: Int,
+    startedAt: Long,
+    modifier: Modifier = Modifier
+) {
+    var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(startedAt, durationMinutes) {
+        while (true) {
+            currentTimeMillis = System.currentTimeMillis()
+            val totalMillis = durationMinutes * 60_000L
+            if (currentTimeMillis >= startedAt + totalMillis) break
+            delay(1000L)
+        }
+    }
+
+    val totalDurationMillis = (durationMinutes * 60_000L).coerceAtLeast(1L)
+    val elapsedMillis = (currentTimeMillis - startedAt).coerceIn(0L, totalDurationMillis)
+    val remainingMillis = (totalDurationMillis - elapsedMillis).coerceAtLeast(0L)
+
+    val remainingMinutes = ceil(remainingMillis / 60_000.0).toInt()
+    val progress = remainingMillis.toFloat() / totalDurationMillis.toFloat()
+
+    val displayValue = if (remainingMinutes >= 60) {
+        ceil(remainingMinutes / 60.0).toInt()
+    } else {
+        remainingMinutes
+    }
+
+    val strokeWidth = 2.dp
+    val clampedProgress = progress.coerceIn(0f, 1f)
+    val elapsedProgress = 1f - clampedProgress
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(25.dp)
+            .drawBehind {
+                val strokePx = strokeWidth.toPx()
+                val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                val topLeft = Offset(strokePx / 2f, strokePx / 2f)
+
+                drawArc(
+                    color = Blue.copy(alpha = 0.25f),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx)
+                )
+
+                if (clampedProgress > 0f) {
+                    drawArc(
+                        color = Blue,
+                        startAngle = -90f + (360f * elapsedProgress),
+                        sweepAngle = 360f * clampedProgress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+                }
+            }
+    ) {
+        Text(
+            text = displayValue.toString(),
+            fontFamily = SfProText,
+            fontWeight = FontWeight.Normal,
+            fontSize = 14.sp,
+            color = Blue,
+        )
+    }
 }
