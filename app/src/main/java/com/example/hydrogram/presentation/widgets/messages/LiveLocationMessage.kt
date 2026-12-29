@@ -203,7 +203,10 @@ fun LiveLocationMessage(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Box(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .padding( top = 4.dp)
+                ) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
