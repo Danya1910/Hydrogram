@@ -9,6 +9,7 @@ import com.example.hydrogram.domain.usecase.ObserveFriendLocationUseCase
 import com.example.hydrogram.domain.usecase.SendMessageUseCase
 import com.example.hydrogram.domain.usecase.StreamMyLocationUseCase
 import com.example.hydrogram.presentation.states.LocationUiState
+import com.example.hydrogram.presentation.util.ActiveLocationSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,9 @@ class LiveLocationViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(LocationUiState())
     val uiState = _uiState.asStateFlow()
+
+    private val _activeSession = MutableStateFlow<ActiveLocationSession?>(null)
+    val activeSession = _activeSession.asStateFlow()
     
     private val _myLocating = MutableStateFlow<LiveLocation?>(null)
     val myLocation = _myLocating.asStateFlow()
@@ -39,6 +43,33 @@ class LiveLocationViewModel @Inject constructor(
     private var sharingMyLocationJob: Job? = null
     private var observingJob: Job? = null
     private var observingMyLocationJob: Job? = null
+
+    fun syncSessionFromChat(
+        chatId: String,
+        mineId: String,
+        friendId: String,
+        mineAvatar: String,
+        friendAvatar: String,
+        mineName: String
+    ) {
+        val currentUiState = _uiState.value
+        val hasActiveLocation = currentUiState.myLocation != null ||
+                currentUiState.friendLocation != null ||
+                currentUiState.isSharingMyLocation
+
+        if (hasActiveLocation) {
+            _activeSession.value = ActiveLocationSession(
+                chatId = chatId,
+                mineId = mineId,
+                friendId = friendId,
+                mineAvatar = mineAvatar,
+                friendAvatar = friendAvatar,
+                mineName = mineName
+            )
+        } else if (_activeSession.value?.chatId == chatId) {
+            _activeSession.value = null
+        }
+    }
 
     fun observeChatLocations(chatId: String, myUserId: String, friendId: String) {
         observingJob?.cancel()
@@ -79,9 +110,20 @@ class LiveLocationViewModel @Inject constructor(
         myName: String,
         myAvatar: String,
         friendId: String,
+        friendAvatar: String,
         durationMinutes: Int = 15,
     ) {
         if (sharingJob?.isActive == true) return
+
+        _activeSession.value = ActiveLocationSession(
+            chatId = chatId,
+            mineId = userId,
+            friendId = friendId,
+            mineAvatar = myAvatar,
+            friendAvatar = friendAvatar,
+            mineName = myName
+        )
+
         sharingJob = viewModelScope.launch {
             _uiState.update { it.copy(isSharingMyLocation = true) }
             try {
@@ -101,11 +143,13 @@ class LiveLocationViewModel @Inject constructor(
                 streamMyLocationUseCase(chatId, userId, durationMinutes, myName)
             } finally {
                 _uiState.update { it.copy(isSharingMyLocation = false) }
+                _activeSession.value = null
             }
         }
     }
 
     fun stopSharing() {
+        _activeSession.value = null
         sharingJob?.cancel()
     }
 
