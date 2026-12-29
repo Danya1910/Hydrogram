@@ -105,6 +105,11 @@ fun NavGraphBuilder.MainNavGraph(
             onPendingChatNavigated = onPendingChatNavigated,
             voicePlayerManager = voicePlayerManager,
             videoPlayerManager = videoPlayerManager,
+            onOpenLiveLocation = { cId, mId, fId, mAvatar, fAvatar, mName ->
+                onOpenLiveLocation(
+                    cId, mId, fId, mAvatar, fAvatar, mName
+                )
+            }
         )
     }
 
