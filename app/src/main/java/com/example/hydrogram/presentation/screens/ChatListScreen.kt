@@ -82,6 +82,8 @@ import com.example.hydrogram.presentation.navigation.Screen
 import com.example.hydrogram.presentation.states.ActiveVoiceState
 import com.example.hydrogram.presentation.states.InboxUiState
 import com.example.hydrogram.presentation.states.LocationUiState
+import com.example.hydrogram.presentation.states.MineState
+import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.ChatTimeFormatter
 import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
@@ -110,6 +112,7 @@ fun ChatListScreen(
     onPendingChatNavigated: () -> Unit,
     voicePlayerManager: VoicePlayerManager,
     videoPlayerManager: VideoPlayerManager,
+    onOpenLiveLocation: (String, String, String, String, String, String) -> Unit,
 ) {
 
     val mineId by inboxViewModel.currentId.collectAsStateWithLifecycle()
@@ -174,6 +177,9 @@ fun ChatListScreen(
                 locationState = locationState,
                 onCloseTranslationClick = {
                     showCloseTranslationButtons = true
+                },
+                onOpenLiveLocation = { cId, mId, pId, mAvatar, pAvatar, mName ->
+
                 }
             )
         }
@@ -215,6 +221,7 @@ private fun Content(
     videoPlayerManager: VideoPlayerManager,
     locationState: LocationUiState,
     onCloseTranslationClick: () -> Unit,
+    onOpenLiveLocation: (String, String, String, String, String, String) -> Unit,
 ) {
 
     val hazeState = remember { HazeState() }
@@ -371,6 +378,9 @@ private fun Content(
                                         launchSingleTop = true
                                     }
                                 }
+                            },
+                            onTranslationClick = {
+
                             },
                             hazeState = hazeState,
                             locationState = locationState,
