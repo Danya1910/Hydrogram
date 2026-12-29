@@ -1,9 +1,13 @@
 package com.example.hydrogram.data.repository
 
 import com.example.hydrogram.data.dto.LiveLocationDto
+import com.example.hydrogram.data.local.dao.LocationSessionDao
+import com.example.hydrogram.data.local.entity.toDomain
+import com.example.hydrogram.data.local.entity.toEntity
 import com.example.hydrogram.data.source.GpsLocationDataSource
 import com.example.hydrogram.domain.model.LiveLocation
 import com.example.hydrogram.domain.repository.LocationRepository
+import com.example.hydrogram.presentation.util.ActiveLocationSession
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
@@ -17,6 +21,7 @@ import javax.inject.Inject
 
 class LocationRepositoryImpl @Inject constructor(
     private val gpsDataSource: GpsLocationDataSource,
+    private val locationSessionDao: LocationSessionDao,
     private val firebaseDb: FirebaseDatabase,
 ) : LocationRepository {
 
@@ -47,7 +52,21 @@ class LocationRepositoryImpl @Inject constructor(
     }
 
     override suspend fun stopSharingLocation(chatId: String, userId: String) {
+        locationSessionDao.clearSession()
         rootRef.child(chatId).child(userId).removeValue().await()
+    }
+
+    override suspend fun saveActiveSession(session: ActiveLocationSession) {
+        locationSessionDao.saveSession(session.toEntity())
+    }
+
+    override suspend fun getActiveSession(): ActiveLocationSession? {
+        val entity = locationSessionDao.getSession() ?: return null
+        if (entity.expiresAt <= System.currentTimeMillis()) {
+            locationSessionDao.clearSession()
+            return null
+        }
+        return entity.toDomain()
     }
 
     override fun observeFriendLocation(chatId: String, friendId: String): Flow<LiveLocation?> =
@@ -74,5 +93,9 @@ class LocationRepositoryImpl @Inject constructor(
             ref.addValueEventListener(listener)
             awaitClose { ref.removeEventListener(listener) }
         }
+
+    override suspend fun clearActiveSession() {
+        locationSessionDao.clearSession()
+    }
 
 }
