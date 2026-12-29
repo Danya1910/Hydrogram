@@ -441,4 +441,32 @@ class ChatRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun deactivateLiveLocationMessages(
+        chatId: String,
+        senderId: String
+    ): Result<Unit> {
+        return try {
+            val snapshot = firestore.collection("chats")
+                .document(chatId)
+                .collection("messages")
+                .whereEqualTo("senderId", senderId)
+                .whereEqualTo("type", "liveLocation")
+                .get()
+                .await()
+
+            val batch = firestore.batch()
+            for (doc in snapshot.documents) {
+                val active = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true
+                if (active) {
+                    batch.update(doc.reference, "isActive", false)
+                }
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e("ChatRepositoryImpl", "Ошибка деактивации liveLocation", e)
+            Result.failure(e)
+        }
+    }
+
 }
