@@ -5,4 +5,5 @@ data class LiveLocationDto(
     val lng: Double = 0.0,
     val expiresAt: Long = 0L,
     val senderName: String = "",
+    val shareId: String = "",
 )
