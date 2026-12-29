@@ -6,5 +6,6 @@ data class ActiveLocationSession(
     val friendId: String,
     val mineAvatar: String?,
     val friendAvatar: String?,
-    val mineName: String
+    val mineName: String,
+    val expiresAt: Long = 0L,
 )
