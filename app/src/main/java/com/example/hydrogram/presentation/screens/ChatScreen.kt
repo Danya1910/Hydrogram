@@ -574,7 +574,17 @@ fun ChatScreen(
                             }
                         }
                     },
-                    hazeState = hazeState
+                    hazeState = hazeState,
+                    onTranslationClick = {
+                        onOpenLiveLocation(
+                            chatId,
+                            mineId,
+                            penpalId ?: "",
+                            (mineData as MineState.Success).user?.avatarUrl ?: "",
+                            (penpalData as UserState.Success).user?.avatarUrl ?: "",
+                            (mineData as MineState.Success).user?.name ?: "",
+                        )
+                    }
                 )
             }
         }
