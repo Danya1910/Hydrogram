@@ -1,4 +1,10 @@
 package com.example.hydrogram.presentation.util
 
-class CurrentLiveLocationSession {
-}
+data class ActiveLocationSession(
+    val chatId: String,
+    val mineId: String,
+    val friendId: String,
+    val mineAvatar: String?,
+    val friendAvatar: String?,
+    val mineName: String
+)
