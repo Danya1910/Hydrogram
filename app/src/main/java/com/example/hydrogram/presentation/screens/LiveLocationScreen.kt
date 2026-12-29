@@ -186,20 +186,23 @@ fun LiveLocationScreen(
     var isMapSelectionActive by remember { mutableStateOf(false) }
     var isTimeSelectionActive by remember { mutableStateOf(false) }
 
+
     LaunchedEffect(myAvatarUrl, friendAvatarUrl) {
         val client = OkHttpClient()
-        myAvatarUrl.let { url ->
-            loadAvatarBitmap(client, url)?.let { bmp ->
-                myMarkerIcon = createCircularAvatarMarker(
-                    context, bmp, borderColor = Blue
-                )
+        if (myAvatarUrl.isNotBlank()) {
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                loadAvatarBitmap(client, myAvatarUrl)
+            }
+            if (bmp != null) {
+                myMarkerIcon = createCircularAvatarMarker(context, bmp, borderColor = Blue)
             }
         }
-        friendAvatarUrl.let { url ->
-            loadAvatarBitmap(client, url)?.let { bmp ->
-                friendMarkerIcon = createCircularAvatarMarker(
-                    context, bmp, borderColor = Color.White
-                )
+        if (friendAvatarUrl.isNotBlank()) {
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                loadAvatarBitmap(client, friendAvatarUrl)
+            }
+            if (bmp != null) {
+                friendMarkerIcon = createCircularAvatarMarker(context, bmp, borderColor = Color.White)
             }
         }
     }
@@ -355,32 +358,27 @@ fun LiveLocationScreen(
                     }
                 },
                 update = { view ->
+                    val activeMyLocation = uiState.myLocation ?: myLocation
 
-                    if (!uiState.isSharingMyLocation) {
+                    if(uiState.isSharingMyLocation) {
+                        updateOrRemoveMarker(
+                            mapView = view,
+                            markerId = "my_marker",
+                            location = activeMyLocation,
+                            title = "Вы",
+                            customIcon = myMarkerIcon,
+                            isMineSimpleMarker = (myMarkerIcon == null)
+                        )
+                    } else {
                         updateOrRemoveMarker(
                             mapView = view,
                             markerId = "my_simple_marker",
                             location = myLocation,
                             title = "Вы",
                             customIcon = myMarkerIcon,
-                            isMineSimpleMarker = true,
-                        )
-                    } else {
-                        updateOrRemoveMarker(
-                            mapView = view,
-                            markerId = "my_simple_marker",
-                            location = null,
-                            title = "Вы"
+                            isMineSimpleMarker = true
                         )
                     }
-
-                    updateOrRemoveMarker(
-                        mapView = view,
-                        markerId = "my_marker",
-                        location = uiState.myLocation,
-                        title = "Вы",
-                        customIcon = myMarkerIcon
-                    )
 
                     updateOrRemoveMarker(
                         mapView = view,
@@ -392,6 +390,7 @@ fun LiveLocationScreen(
 
                     view.invalidate()
                 }
+
             )
         }
 
@@ -524,6 +523,7 @@ fun LiveLocationScreen(
                                 myName = myName,
                                 myAvatar = myAvatarUrl,
                                 friendId = friendUserId,
+                                friendAvatar = friendAvatarUrl,
                             )
                             isTimeSelectionActive = false
                         }
