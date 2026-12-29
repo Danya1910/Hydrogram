@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.hydrogram.domain.model.LiveLocation
+import com.example.hydrogram.domain.repository.LocationRepository
 import com.example.hydrogram.domain.usecase.GetDeviceLocationUseCase
 import com.example.hydrogram.domain.usecase.ObserveFriendLocationUseCase
 import com.example.hydrogram.domain.usecase.SendMessageUseCase
@@ -12,6 +13,7 @@ import com.example.hydrogram.presentation.states.LocationUiState
 import com.example.hydrogram.presentation.util.ActiveLocationSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 
@@ -28,6 +31,7 @@ class LiveLocationViewModel @Inject constructor(
     private val streamMyLocationUseCase: StreamMyLocationUseCase,
     private val getDeviceLocationUseCase: GetDeviceLocationUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
+    private val locationRepository: LocationRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LocationUiState())
@@ -35,7 +39,7 @@ class LiveLocationViewModel @Inject constructor(
 
     private val _activeSession = MutableStateFlow<ActiveLocationSession?>(null)
     val activeSession = _activeSession.asStateFlow()
-    
+
     private val _myLocating = MutableStateFlow<LiveLocation?>(null)
     val myLocation = _myLocating.asStateFlow()
 
@@ -43,6 +47,20 @@ class LiveLocationViewModel @Inject constructor(
     private var sharingMyLocationJob: Job? = null
     private var observingJob: Job? = null
     private var observingMyLocationJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val savedSession = locationRepository.getActiveSession()
+            if (savedSession != null) {
+                _activeSession.value = savedSession
+                observeChatLocations(
+                    savedSession.chatId,
+                    savedSession.mineId,
+                    savedSession.friendId
+                )
+            }
+        }
+    }
 
     fun syncSessionFromChat(
         chatId: String,
@@ -115,16 +133,19 @@ class LiveLocationViewModel @Inject constructor(
     ) {
         if (sharingJob?.isActive == true) return
 
-        _activeSession.value = ActiveLocationSession(
+        val session = ActiveLocationSession(
             chatId = chatId,
             mineId = userId,
             friendId = friendId,
             mineAvatar = myAvatar,
             friendAvatar = friendAvatar,
-            mineName = myName
+            mineName = myName,
+            expiresAt = System.currentTimeMillis() + durationMinutes * 60_000L
         )
+        _activeSession.value = session
 
         sharingJob = viewModelScope.launch {
+            locationRepository.saveActiveSession(session)
             _uiState.update { it.copy(isSharingMyLocation = true) }
             try {
                 sendMessageUseCase(
@@ -143,14 +164,28 @@ class LiveLocationViewModel @Inject constructor(
                 streamMyLocationUseCase(chatId, userId, durationMinutes, myName)
             } finally {
                 _uiState.update { it.copy(isSharingMyLocation = false) }
-                _activeSession.value = null
+                if (System.currentTimeMillis() >= session.expiresAt) {
+                    _activeSession.value = null
+                    withContext(NonCancellable) {
+                        locationRepository.clearActiveSession()
+                    }
+
+                }
             }
         }
     }
 
     fun stopSharing() {
+        val session = _activeSession.value
         _activeSession.value = null
         sharingJob?.cancel()
+        viewModelScope.launch {
+            if (session != null) {
+                locationRepository.stopSharingLocation(session.chatId, session.mineId)
+            } else {
+                locationRepository.clearActiveSession()
+            }
+        }
     }
 
 }
