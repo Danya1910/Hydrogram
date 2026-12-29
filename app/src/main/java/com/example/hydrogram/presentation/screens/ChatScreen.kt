@@ -506,7 +506,8 @@ fun ChatScreen(
                                         (penpalData as UserState.Success).user?.avatarUrl ?: "",
                                         (mineData as MineState.Success).user?.name ?: "",
                                     )
-                                }
+                                },
+                                locationViewModel = locationViewModel,
                             )
                         }
                     }
@@ -1376,6 +1377,7 @@ private fun DeleteImageSelection(
 private fun Content(
     messages: List<Message>,
     chatViewModel: ChatViewModel,
+    locationViewModel: LiveLocationViewModel,
     cameraHolder: CameraHolder,
     bottomPadding: Dp,
     mineId: String,
@@ -1410,6 +1412,8 @@ private fun Content(
     val activeVideoId = videoState.message?.messageId
 
     var highlightedMessageId by remember { mutableStateOf<String?>(null) }
+
+    val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
 
     var textState by remember { mutableStateOf("") }
     var isVideoRecording by remember { mutableStateOf(false) }
@@ -1798,6 +1802,34 @@ private fun Content(
     var stickerDragOffset by remember { mutableStateOf(0f) }
 
     val threshold = with(density) { 60.dp.toPx() }
+
+
+
+    LaunchedEffect(
+        chatId,
+        mineId,
+        penpalData,
+        mineData,
+        penpalData,
+        locationState.myLocation,
+        locationState.friendLocation,
+        locationState.isSharingMyLocation
+    ) {
+        val mineUser = (mineData as? MineState.Success)?.user
+        val penpalUser = (penpalData as? UserState.Success)?.user
+
+        if (chatId.isNotEmpty() && mineId.isNotEmpty() && !penpalData?.uid.isNullOrEmpty() &&
+            mineUser != null && penpalUser != null) {
+            locationViewModel.syncSessionFromChat(
+                chatId = chatId,
+                mineId = mineId,
+                friendId = penpalData.uid,
+                mineAvatar = mineUser.avatarUrl ?: "",
+                friendAvatar = penpalUser.avatarUrl ?: "",
+                mineName = mineUser.name ?: ""
+            )
+        }
+    }
 
     Box(
         modifier = Modifier
