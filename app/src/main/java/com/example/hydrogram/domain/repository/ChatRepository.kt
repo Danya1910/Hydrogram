@@ -49,5 +49,7 @@ interface ChatRepository {
         change: String,
     ): Result<Unit>
 
+    suspend fun deactivateLiveLocationMessages(chatId: String, senderId: String): Result<Unit>
+
 
 }
