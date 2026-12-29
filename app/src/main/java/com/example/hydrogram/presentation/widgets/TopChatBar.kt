@@ -283,7 +283,7 @@ private fun UserName(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .fillMaxWidth(0.62f)
+            .fillMaxWidth(0.7f)
             .height(44.dp)
             .clip(
                 shape = CircleShape
