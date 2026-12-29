@@ -234,7 +234,7 @@ fun LiveLocationMessage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 4.dp)
+                            .padding(top = 4.dp, bottom = 2.dp)
                     ) {
                         Box(
                             modifier = Modifier
