@@ -1,6 +1,7 @@
 package com.example.hydrogram.domain.repository
 
 import com.example.hydrogram.domain.model.LiveLocation
+import com.example.hydrogram.presentation.util.ActiveLocationSession
 import kotlinx.coroutines.flow.Flow
 
 interface LocationRepository {
@@ -14,5 +15,11 @@ interface LocationRepository {
     fun observeFriendLocation(chatId: String, friendId: String,) : Flow<LiveLocation?>
 
     fun getDeviceLocation(intervalMs: Long = 3000L): Flow<LiveLocation>
+
+    suspend fun saveActiveSession(session: ActiveLocationSession)
+
+    suspend fun getActiveSession(): ActiveLocationSession?
+
+    suspend fun clearActiveSession()
 
 }
