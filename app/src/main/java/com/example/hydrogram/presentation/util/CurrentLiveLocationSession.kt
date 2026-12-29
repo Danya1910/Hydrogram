@@ -8,4 +8,5 @@ data class ActiveLocationSession(
     val friendAvatar: String?,
     val mineName: String,
     val expiresAt: Long = 0L,
+    val shareId: String = "",
 )
