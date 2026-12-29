@@ -210,7 +210,7 @@ fun LiveLocationMessage(
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 16.dp, top = 4.dp, end = 56.dp)
+                            .padding(start = 10.dp, top = 4.dp, end = 56.dp)
                     ) {
                         Text(
                             text = "Трансляция геопозиции",
