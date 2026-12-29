@@ -198,6 +198,8 @@ fun ChatListScreen(
             CloseTranslationButtons(
                 onStopClick = {
                     locationViewModel.stopSharing()
+                    showCloseTranslationButtons = false
+
                 },
                 onCancelClick = {
                     showCloseTranslationButtons = false
