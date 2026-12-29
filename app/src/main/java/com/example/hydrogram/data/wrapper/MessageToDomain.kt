@@ -66,6 +66,20 @@ fun MessageDto.toDomain(): Message {
             durationSeconds = durationSeconds,
             videoUrl = videoUrl,
         )
+        "liveLocation" -> Message.LiveLocation(
+            messageId = messageId,
+            senderId = senderId,
+            timestamp = timestamp,
+            type = type,
+            status = status,
+            reactions = reactions,
+            replyData = replyData,
+            isEdited = isEdited,
+            shareId = shareId,
+            durationMinutes = durationMinutes,
+            startedAt = startedAt,
+            isActive = isActive,
+        )
 
         else -> {
             Message.Text(
