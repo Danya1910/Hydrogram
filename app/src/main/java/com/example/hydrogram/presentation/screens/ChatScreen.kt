@@ -126,8 +126,10 @@ import com.example.hydrogram.domain.model.User
 import com.example.hydrogram.presentation.navigation.Screen
 import com.example.hydrogram.presentation.states.ActiveVoiceState
 import com.example.hydrogram.presentation.states.ChatUiState
+import com.example.hydrogram.presentation.states.LocationUiState
 import com.example.hydrogram.presentation.states.MineState
 import com.example.hydrogram.presentation.states.UserState
+import com.example.hydrogram.presentation.util.ActiveLocationSession
 import com.example.hydrogram.presentation.util.CameraHolder
 import com.example.hydrogram.presentation.util.CopyTextToClipboard
 import com.example.hydrogram.presentation.util.GlassBorder
@@ -295,6 +297,9 @@ fun ChatScreen(
     }
 
     var showCloseTranslationButtons by remember { mutableStateOf(false) }
+
+    val activeSession by locationViewModel.activeSession.collectAsStateWithLifecycle()
+
 
     LaunchedEffect(Unit) {
         chatViewModel.loadStatus.collectLatest { message ->
@@ -701,7 +706,9 @@ fun ChatScreen(
                                     (penpalData as UserState.Success).user?.avatarUrl ?: "",
                                     (mineData as MineState.Success).user?.name ?: "",
                                 )
-                            }
+                            },
+                            locationState = locationState,
+                            activeSession = activeSession,
                         )
                     }
 
@@ -771,6 +778,7 @@ fun ChatScreen(
             CloseTranslationButtons(
                 onStopClick = {
                     locationViewModel.stopSharing()
+                    showCloseTranslationButtons = false
                 },
                 onCancelClick = {
                     showCloseTranslationButtons = false
@@ -1413,6 +1421,8 @@ private fun Content(
 
     var highlightedMessageId by remember { mutableStateOf<String?>(null) }
 
+    val activeSession by locationViewModel.activeSession.collectAsStateWithLifecycle()
+
     val locationState by locationViewModel.uiState.collectAsStateWithLifecycle()
 
     var textState by remember { mutableStateOf("") }
@@ -1977,7 +1987,9 @@ private fun Content(
                                 mediaQueue = mediaQueue,
                                 onOpenLiveLocation = {
                                     onOpenLiveLocation()
-                                }
+                                },
+                                locationState = locationState,
+                                activeSession = activeSession
                             )
                             Spacer(Modifier.height(4.dp))
                         }
@@ -2427,6 +2439,8 @@ private fun MessageItem(
     setCurrentFullSizeImage: (String?, String?, Long?) -> Unit,
     mediaQueue: List<MediaQueueItem>,
     onOpenLiveLocation: () -> Unit,
+    locationState: LocationUiState,
+    activeSession: ActiveLocationSession?,
 ) {
     var coordinates: LayoutCoordinates? = null
     val boxModifier = Modifier.onGloballyPositioned { coordinates = it }
@@ -2496,15 +2510,23 @@ private fun MessageItem(
                 }
 
                 "liveLocation" -> {
+
+                    val liveLocMsg = message as Message.LiveLocation
+                    val activeShareId = locationState.myLocation?.shareId ?: activeSession?.shareId
+                    val isTranslatingNow = liveLocMsg.isActive &&
+                            (locationState.isSharingMyLocation || locationState.myLocation != null) &&
+                            liveLocMsg.shareId == activeShareId
+
                     LiveLocationMessage(
                         messageCallbacks = callbacks,
                         messageData = messageData,
-                        message = message as Message.LiveLocation,
+                        message = message,
                         isMine = true,
                         senderAvatarUrl = senderAvatar,
                         onMapClick = {
                             onOpenLiveLocation()
-                        }
+                        },
+                        isTranslating = isTranslatingNow
                     )
                 }
 
@@ -2697,15 +2719,22 @@ private fun MessageItem(
                 }
 
                 "liveLocation" -> {
+
+                    val liveLocMsg = message as Message.LiveLocation
+                    val isTranslatingNow = liveLocMsg.isActive &&
+                            locationState.friendLocation != null &&
+                            liveLocMsg.shareId == locationState.friendLocation.shareId
+
                     LiveLocationMessage(
                         messageCallbacks = callbacks,
                         messageData = messageData,
-                        message = message as Message.LiveLocation,
+                        message = message,
                         isMine = false,
                         senderAvatarUrl = senderAvatar,
                         onMapClick = {
                             onOpenLiveLocation()
-                        }
+                        },
+                        isTranslating = isTranslatingNow,
                     )
                 }
 
