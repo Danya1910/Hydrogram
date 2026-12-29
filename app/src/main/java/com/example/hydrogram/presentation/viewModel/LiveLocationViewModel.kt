@@ -98,11 +98,14 @@ class LiveLocationViewModel @Inject constructor(
             ) { myLoc, friendLoc ->
                 myLoc to friendLoc
             }.collect { (myLoc, friendLoc) ->
+                val validMyLoc = myLoc?.takeIf { it.expiresTime > System.currentTimeMillis() }
+                val isCurrentlySharing = validMyLoc != null || sharingJob?.isActive == true
+
                 _uiState.update {
                     it.copy(
-                        myLocation = myLoc,
+                        myLocation = validMyLoc,
                         friendLocation = friendLoc,
-                        isSharingMyLocation = myLoc != null || sharingJob?.isActive == true
+                        isSharingMyLocation = isCurrentlySharing
                     )
                 }
             }
@@ -179,13 +182,26 @@ class LiveLocationViewModel @Inject constructor(
         val session = _activeSession.value
         _activeSession.value = null
         sharingJob?.cancel()
+
+        _uiState.update {
+            it.copy(
+                myLocation = null,
+                isSharingMyLocation = false
+            )
+        }
+
         viewModelScope.launch {
-            if (session != null) {
-                locationRepository.stopSharingLocation(session.chatId, session.mineId)
-            } else {
-                locationRepository.clearActiveSession()
+            try {
+                if (session != null) {
+                    locationRepository.stopSharingLocation(session.chatId, session.mineId)
+                } else {
+                    locationRepository.clearActiveSession()
+                }
+            } catch (e: Exception) {
+                Log.e("LiveLocation", "Failed to stop sharing in Firebase", e)
             }
         }
     }
+
 
 }
