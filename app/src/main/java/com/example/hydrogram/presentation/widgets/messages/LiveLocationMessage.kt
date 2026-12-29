@@ -200,13 +200,14 @@ fun LiveLocationMessage(
                     avatarUrl = senderAvatarUrl,
                     onClick = {
                         onMapClick()
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 16.dp, end = 56.dp)
+                            .padding(start = 16.dp, top = 4.dp, end = 56.dp)
                     ) {
                         Text(
                             text = "Трансляция геопозиции",
@@ -301,10 +302,11 @@ fun LiveLocationMessage(
 private fun MapImitation(
     avatarUrl: String,
     onClick: () -> Unit,
+    modifier: Modifier,
 ) {
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .width(300.dp)
             .height(150.dp)
             .clip(
