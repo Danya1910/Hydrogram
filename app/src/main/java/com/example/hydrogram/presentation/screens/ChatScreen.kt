@@ -681,6 +681,16 @@ fun ChatScreen(
                             onScrollToMessage = {},
                             setCurrentFullSizeImage = { _, _, _ -> },
                             mediaQueue = emptyList(),
+                            onOpenLiveLocation = {
+                                onOpenLiveLocation(
+                                    chatId,
+                                    mineId,
+                                    penpalId ?: "",
+                                    (mineData as MineState.Success).user?.avatarUrl ?: "",
+                                    (penpalData as UserState.Success).user?.avatarUrl ?: "",
+                                    (mineData as MineState.Success).user?.name ?: "",
+                                )
+                            }
                         )
                     }
 
@@ -1923,6 +1933,9 @@ private fun Content(
                                     )
                                 },
                                 mediaQueue = mediaQueue,
+                                onOpenLiveLocation = {
+                                    onOpenLiveLocation()
+                                }
                             )
                             Spacer(Modifier.height(4.dp))
                         }
@@ -2371,6 +2384,7 @@ private fun MessageItem(
     onScrollToMessage: (String) -> Unit,
     setCurrentFullSizeImage: (String?, String?, Long?) -> Unit,
     mediaQueue: List<MediaQueueItem>,
+    onOpenLiveLocation: () -> Unit,
 ) {
     var coordinates: LayoutCoordinates? = null
     val boxModifier = Modifier.onGloballyPositioned { coordinates = it }
@@ -2446,6 +2460,9 @@ private fun MessageItem(
                         message = message as Message.LiveLocation,
                         isMine = true,
                         senderAvatarUrl = senderAvatar,
+                        onMapClick = {
+                            onOpenLiveLocation()
+                        }
                     )
                 }
 
@@ -2644,6 +2661,9 @@ private fun MessageItem(
                         message = message as Message.LiveLocation,
                         isMine = false,
                         senderAvatarUrl = senderAvatar,
+                        onMapClick = {
+                            onOpenLiveLocation()
+                        }
                     )
                 }
 
