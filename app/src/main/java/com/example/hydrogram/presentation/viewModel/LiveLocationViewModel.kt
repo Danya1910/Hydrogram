@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.hydrogram.domain.model.LiveLocation
+import com.example.hydrogram.domain.repository.ChatRepository
 import com.example.hydrogram.domain.repository.LocationRepository
 import com.example.hydrogram.domain.usecase.GetDeviceLocationUseCase
 import com.example.hydrogram.domain.usecase.ObserveFriendLocationUseCase
@@ -32,6 +33,7 @@ class LiveLocationViewModel @Inject constructor(
     private val getDeviceLocationUseCase: GetDeviceLocationUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
     private val locationRepository: LocationRepository,
+    private val chatRepository: ChatRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LocationUiState())
@@ -53,11 +55,11 @@ class LiveLocationViewModel @Inject constructor(
             val savedSession = locationRepository.getActiveSession()
             if (savedSession != null) {
                 _activeSession.value = savedSession
-                observeChatLocations(
-                    savedSession.chatId,
-                    savedSession.mineId,
-                    savedSession.friendId
-                )
+                observeChatLocations(savedSession.chatId, savedSession.mineId, savedSession.friendId)
+
+                if (savedSession.expiresAt > System.currentTimeMillis()) {
+                    launchLocationStream(savedSession)
+                }
             }
         }
     }
@@ -134,7 +136,12 @@ class LiveLocationViewModel @Inject constructor(
         friendAvatar: String,
         durationMinutes: Int = 15,
     ) {
-        if (sharingJob?.isActive == true) return
+        // Если уже шла трансляция — отменяем старую джобу перед запуском новой
+        sharingJob?.cancel()
+
+        val now = System.currentTimeMillis()
+        val expiresAt = now + durationMinutes * 60_000L
+        val shareId = now.toString()
 
         val session = ActiveLocationSession(
             chatId = chatId,
@@ -143,14 +150,21 @@ class LiveLocationViewModel @Inject constructor(
             mineAvatar = myAvatar,
             friendAvatar = friendAvatar,
             mineName = myName,
-            expiresAt = System.currentTimeMillis() + durationMinutes * 60_000L
+            expiresAt = expiresAt,
+            shareId = shareId,
         )
         _activeSession.value = session
 
         sharingJob = viewModelScope.launch {
+            // 1. Гасим все старые сообщения о геопозиции в этом чате
+            chatRepository.deactivateLiveLocationMessages(chatId, userId)
+
+            // 2. Сохраняем новую сессию в Room
             locationRepository.saveActiveSession(session)
             _uiState.update { it.copy(isSharingMyLocation = true) }
+
             try {
+                // 3. Отправляем новое сообщение в чат с этим же shareId
                 sendMessageUseCase(
                     senderId = userId,
                     chatId = chatId,
@@ -159,20 +173,52 @@ class LiveLocationViewModel @Inject constructor(
                     targetUserId = friendId,
                     senderName = myName,
                     senderAvatar = myAvatar,
-                    shareId = "${System.currentTimeMillis()}",
+                    shareId = shareId,
                     durationMinutes = durationMinutes,
-                    startedAt = System.currentTimeMillis(),
-                    isActive = true
+                    startedAt = now,
+                    isActive = true,
                 )
-                streamMyLocationUseCase(chatId, userId, durationMinutes, myName)
+                // 4. Запускаем стрим координат
+                streamMyLocationUseCase(
+                    chatId = chatId,
+                    userId = userId,
+                    expiresAt = expiresAt,
+                    myName = myName,
+                    shareId = shareId,
+                )
             } finally {
                 _uiState.update { it.copy(isSharingMyLocation = false) }
                 if (System.currentTimeMillis() >= session.expiresAt) {
                     _activeSession.value = null
                     withContext(NonCancellable) {
+                        chatRepository.deactivateLiveLocationMessages(chatId, userId)
                         locationRepository.clearActiveSession()
                     }
+                }
+            }
+        }
+    }
 
+    private fun launchLocationStream(session: ActiveLocationSession) {
+        sharingJob?.cancel()
+        sharingJob = viewModelScope.launch {
+            _uiState.update { it.copy(isSharingMyLocation = true) }
+            try {
+                streamMyLocationUseCase(
+                    chatId = session.chatId,
+                    userId = session.mineId,
+                    expiresAt = session.expiresAt,
+                    myName = session.mineName,
+                    shareId = session.shareId,
+                )
+            } finally {
+                _uiState.update { it.copy(isSharingMyLocation = false) }
+                if (System.currentTimeMillis() >= session.expiresAt) {
+                    _activeSession.value = null
+                    withContext(NonCancellable) {
+                        chatRepository.deactivateLiveLocationMessages(session.chatId, session.mineId)
+                        locationRepository.clearActiveSession()
+                    }
                 }
             }
         }
@@ -183,22 +229,20 @@ class LiveLocationViewModel @Inject constructor(
         _activeSession.value = null
         sharingJob?.cancel()
 
+        // Мгновенно сбрасываем состояние UI (убирает плашку, таймер и синий круг)
         _uiState.update {
             it.copy(
                 myLocation = null,
-                isSharingMyLocation = false
+                isSharingMyLocation = false,
             )
         }
 
         viewModelScope.launch {
-            try {
-                if (session != null) {
-                    locationRepository.stopSharingLocation(session.chatId, session.mineId)
-                } else {
-                    locationRepository.clearActiveSession()
-                }
-            } catch (e: Exception) {
-                Log.e("LiveLocation", "Failed to stop sharing in Firebase", e)
+            if (session != null) {
+                chatRepository.deactivateLiveLocationMessages(session.chatId, session.mineId)
+                locationRepository.stopSharingLocation(session.chatId, session.mineId)
+            } else {
+                locationRepository.clearActiveSession()
             }
         }
     }
