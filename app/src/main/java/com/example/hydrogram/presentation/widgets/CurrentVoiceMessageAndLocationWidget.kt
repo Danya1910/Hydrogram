@@ -76,6 +76,7 @@ fun CurrentVoiceMessageAndLocationWidget(
     onCloseClick: () -> Unit,
     onCloseTranslationClick: () -> Unit,
     onWidgetClick: () -> Unit,
+    onTranslationClick: () -> Unit,
     onSeekTo: (Float) -> Unit,
     hazeState: HazeState,
 ) {
@@ -345,6 +346,9 @@ fun CurrentVoiceMessageAndLocationWidget(
                 modifier = Modifier
                     .height(40.dp)
                     .fillMaxWidth()
+                    .clickable{
+                        onTranslationClick()
+                    }
                     .padding(horizontal = 12.dp)
             ) {
                 Icon(
