@@ -190,7 +190,7 @@ fun LiveLocationMessage(
                         top = 1.dp,
                         start = 1.dp,
                         end = 1.dp,
-                        bottom = 16.dp
+                        bottom = 20.dp
                     )
                     .animateContentSize(
                         animationSpec = tween(200)
@@ -326,6 +326,7 @@ private fun MapImitation(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
+                .align(Alignment.Center)
                 .size(50.dp)
                 .clip(
                     shape = CircleShape,
@@ -343,6 +344,9 @@ private fun MapImitation(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
+                    .clip(
+                        shape = CircleShape,
+                    )
             )
         }
     }
