@@ -1,6 +1,5 @@
 package com.example.hydrogram.presentation.widgets.messages
 
-import android.text.format.DateFormat
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -18,20 +17,16 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,13 +61,11 @@ import com.example.hydrogram.presentation.util.MessageCallbacks
 import com.example.hydrogram.presentation.util.MessageData
 import com.example.hydrogram.presentation.util.ReactionsBlock
 import com.example.hydrogram.ui.theme.Blue
+import com.example.hydrogram.ui.theme.Gray
 import com.example.hydrogram.ui.theme.Green
 import com.example.hydrogram.ui.theme.LightGreen
-import com.example.hydrogram.ui.theme.MineMessageTimeColor
-import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProText
 import kotlinx.coroutines.delay
-import java.util.Date
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -86,9 +79,6 @@ fun LiveLocationMessage(
     senderAvatarUrl: String,
     onMapClick: () -> Unit,
 ) {
-    val formattedTime = DateFormat.format(
-        "HH:mm", Date(message.timestamp)
-    ).toString()
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
@@ -216,10 +206,7 @@ fun LiveLocationMessage(
             Column(
                 modifier = Modifier
                     .padding(
-                        top = 1.dp,
-                        start = 1.dp,
-                        end = 1.dp,
-                        bottom = 20.dp
+                        all = 1.dp
                     )
                     .animateContentSize(
                         animationSpec = tween(200)
@@ -230,7 +217,8 @@ fun LiveLocationMessage(
                     onClick = {
                         onMapClick()
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    isTranslating = displayValue != 0,
                 )
                 AnimatedVisibility(
                     visible = displayValue != 0,
@@ -283,61 +271,6 @@ fun LiveLocationMessage(
                     mineColors = Color(0xFF40C13B) to Green,
                 )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .padding(horizontal = 10.dp)
-                    .padding(bottom = 2.dp)
-                    .align(Alignment.BottomEnd),
-            ) {
-                if (message.isEdited) {
-                    EditedText()
-                    Spacer(modifier = Modifier.width(5.dp))
-                }
-                Text(
-                    text = formattedTime,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    fontFamily = SfProText,
-                    color = if (isMine) MineMessageTimeColor else Color.Gray,
-                )
-                if (isMine) {
-                    Spacer(modifier = Modifier.width(5.dp))
-                    when (message.status) {
-                        "read" -> {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_read_status),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                            )
-                        }
-                        "sent" -> {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sent_status),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                        "error" -> {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_warming_sign),
-                                contentDescription = null,
-                                tint = Red,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        }
-                        else -> {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sending),
-                                contentDescription = null,
-                                tint = MineMessageTimeColor,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }
@@ -348,12 +281,13 @@ private fun MapImitation(
     avatarUrl: String,
     onClick: () -> Unit,
     modifier: Modifier,
+    isTranslating: Boolean,
 ) {
 
     Box(
         modifier = modifier
-            .width(300.dp)
-            .height(150.dp)
+            .fillMaxWidth(0.6f)
+            .fillMaxHeight(0.25f)
             .clip(
                 RoundedCornerShape(
                     topStart = 16.dp,
@@ -379,7 +313,7 @@ private fun MapImitation(
                     shape = CircleShape,
                 )
                 .background(
-                    color = Blue
+                    color = if(isTranslating) Blue else Gray
                 )
                 .padding(
                     all = 5.dp
@@ -422,7 +356,7 @@ fun LiveLocationTimerRing(
                 val topLeft = Offset(strokePx / 2f, strokePx / 2f)
 
                 drawArc(
-                    color = Blue.copy(alpha = 0.25f),
+                    color = Color(0xFF63E83F).copy(alpha = 0.5f),
                     startAngle = 0f,
                     sweepAngle = 360f,
                     useCenter = false,
@@ -433,7 +367,7 @@ fun LiveLocationTimerRing(
 
                 if (clampedProgress > 0f) {
                     drawArc(
-                        color = Blue,
+                        color = Color(0xFF63E83F),
                         startAngle = -90f + (360f * elapsedProgress),
                         sweepAngle = 360f * clampedProgress,
                         useCenter = false,
@@ -449,7 +383,7 @@ fun LiveLocationTimerRing(
             fontFamily = SfProText,
             fontWeight = FontWeight.Normal,
             fontSize = 14.sp,
-            color = Blue,
+            color = Color(0xFF63E83F),
         )
     }
 }
