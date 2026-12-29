@@ -18,7 +18,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -136,7 +135,6 @@ class LiveLocationViewModel @Inject constructor(
         friendAvatar: String,
         durationMinutes: Int = 15,
     ) {
-        // Если уже шла трансляция — отменяем старую джобу перед запуском новой
         sharingJob?.cancel()
 
         val now = System.currentTimeMillis()
@@ -156,15 +154,12 @@ class LiveLocationViewModel @Inject constructor(
         _activeSession.value = session
 
         sharingJob = viewModelScope.launch {
-            // 1. Гасим все старые сообщения о геопозиции в этом чате
             chatRepository.deactivateLiveLocationMessages(chatId, userId)
 
-            // 2. Сохраняем новую сессию в Room
             locationRepository.saveActiveSession(session)
             _uiState.update { it.copy(isSharingMyLocation = true) }
 
             try {
-                // 3. Отправляем новое сообщение в чат с этим же shareId
                 sendMessageUseCase(
                     senderId = userId,
                     chatId = chatId,
@@ -178,7 +173,6 @@ class LiveLocationViewModel @Inject constructor(
                     startedAt = now,
                     isActive = true,
                 )
-                // 4. Запускаем стрим координат
                 streamMyLocationUseCase(
                     chatId = chatId,
                     userId = userId,
@@ -229,7 +223,6 @@ class LiveLocationViewModel @Inject constructor(
         _activeSession.value = null
         sharingJob?.cancel()
 
-        // Мгновенно сбрасываем состояние UI (убирает плашку, таймер и синий круг)
         _uiState.update {
             it.copy(
                 myLocation = null,
