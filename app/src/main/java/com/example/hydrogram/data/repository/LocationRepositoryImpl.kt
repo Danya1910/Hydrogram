@@ -35,7 +35,9 @@ class LocationRepositoryImpl @Inject constructor(
         val dto = LiveLocationDto(
             lat = location.latitude,
             lng = location.longitude,
-            expiresAt = location.expiresTime
+            expiresAt = location.expiresTime,
+            senderName = location.senderName,
+            shareId = location.shareId,
         )
         rootRef.child(chatId).child(userId).setValue(dto).await()
     }
@@ -81,6 +83,7 @@ class LocationRepositoryImpl @Inject constructor(
                             longitude = it.lng,
                             expiresTime = it.expiresAt,
                             senderName = it.senderName,
+                            shareId = it.shareId,
                         )
                     }
                     trySend(domainModel)
