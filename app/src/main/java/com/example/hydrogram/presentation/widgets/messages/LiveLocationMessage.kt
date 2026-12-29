@@ -78,6 +78,7 @@ fun LiveLocationMessage(
     isMine: Boolean,
     senderAvatarUrl: String,
     onMapClick: () -> Unit,
+    isTranslating: Boolean,
 ) {
 
     var dragAmount by remember { mutableFloatStateOf(0f) }
@@ -126,6 +127,20 @@ fun LiveLocationMessage(
 
     var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
+    LaunchedEffect(message.startedAt, message.durationMinutes, isTranslating) {
+        if (!isTranslating) {
+            currentTimeMillis = message.startedAt + (message.durationMinutes * 60_000L)
+            return@LaunchedEffect
+        }
+        while (true) {
+            currentTimeMillis = System.currentTimeMillis()
+            val totalMillis = message.durationMinutes * 60_000L
+            if (currentTimeMillis >= message.startedAt + totalMillis) break
+            delay(1000L)
+        }
+    }
+
+
     LaunchedEffect(message.startedAt, message.durationMinutes) {
         while (true) {
             currentTimeMillis = System.currentTimeMillis()
@@ -147,6 +162,9 @@ fun LiveLocationMessage(
     } else {
         remainingMinutes
     }
+
+    val isActive = isTranslating && displayValue != 0
+
 
     BoxWithConstraints(
         contentAlignment = bubbleAlignment,
@@ -218,10 +236,10 @@ fun LiveLocationMessage(
                         onMapClick()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    isTranslating = displayValue != 0,
+                    isTranslating = isActive,
                 )
                 AnimatedVisibility(
-                    visible = displayValue != 0,
+                    visible = isActive,
                     enter = slideInVertically(
                         initialOffsetY = { -it },
                         animationSpec = tween(300)
