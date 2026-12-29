@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -78,6 +79,7 @@ fun LiveLocationMessage(
     messageData: MessageData,
     isMine: Boolean,
     senderAvatarUrl: String,
+    onMapClick: () -> Unit,
 ) {
     val formattedTime = DateFormat.format(
         "HH:mm", Date(message.timestamp)
@@ -196,6 +198,9 @@ fun LiveLocationMessage(
             ) {
                 MapImitation(
                     avatarUrl = senderAvatarUrl,
+                    onClick = {
+                        onMapClick()
+                    }
                 )
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Box(
@@ -295,6 +300,7 @@ fun LiveLocationMessage(
 @Composable
 private fun MapImitation(
     avatarUrl: String,
+    onClick: () -> Unit,
 ) {
 
     Box(
@@ -307,6 +313,9 @@ private fun MapImitation(
                     topEnd = 16.dp,
                 )
             )
+            .clickable{
+                onClick()
+            }
     ) {
         Image(
             painter = painterResource(id = R.drawable.map),
