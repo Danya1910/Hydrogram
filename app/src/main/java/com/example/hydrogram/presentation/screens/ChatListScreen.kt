@@ -112,7 +112,7 @@ fun ChatListScreen(
     onPendingChatNavigated: () -> Unit,
     voicePlayerManager: VoicePlayerManager,
     videoPlayerManager: VideoPlayerManager,
-    onOpenLiveLocation: (String, String, String, String, String, String) -> Unit,
+    onOpenLiveLocation: () -> Unit,
 ) {
 
     val mineId by inboxViewModel.currentId.collectAsStateWithLifecycle()
@@ -141,10 +141,6 @@ fun ChatListScreen(
     var unreadCount by remember { mutableStateOf(0) }
 
     var showCloseTranslationButtons by remember { mutableStateOf(false) }
-
-    LaunchedEffect(unreadCount) {
-        Log.d("ChatListScreen", "unreadCount: $unreadCount")
-    }
 
 
     Box(
@@ -178,8 +174,8 @@ fun ChatListScreen(
                 onCloseTranslationClick = {
                     showCloseTranslationButtons = true
                 },
-                onOpenLiveLocation = { cId, mId, pId, mAvatar, pAvatar, mName ->
-
+                onOpenLiveLocation = {
+                    onOpenLiveLocation()
                 }
             )
         }
@@ -221,7 +217,7 @@ private fun Content(
     videoPlayerManager: VideoPlayerManager,
     locationState: LocationUiState,
     onCloseTranslationClick: () -> Unit,
-    onOpenLiveLocation: (String, String, String, String, String, String) -> Unit,
+    onOpenLiveLocation: () -> Unit,
 ) {
 
     val hazeState = remember { HazeState() }
@@ -380,7 +376,7 @@ private fun Content(
                                 }
                             },
                             onTranslationClick = {
-
+                                onOpenLiveLocation()
                             },
                             hazeState = hazeState,
                             locationState = locationState,
