@@ -2,9 +2,14 @@ package com.example.hydrogram.presentation.widgets.messages
 
 import android.text.format.DateFormat
 import android.util.Log
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,6 +134,30 @@ fun LiveLocationMessage(
         )
     }
 
+    var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(message.startedAt, message.durationMinutes) {
+        while (true) {
+            currentTimeMillis = System.currentTimeMillis()
+            val totalMillis = message.durationMinutes * 60_000L
+            if (currentTimeMillis >= message.startedAt + totalMillis) break
+            delay(1000L)
+        }
+    }
+
+    val totalDurationMillis = (message.durationMinutes * 60_000L).coerceAtLeast(1L)
+    val elapsedMillis = (currentTimeMillis - message.startedAt).coerceIn(0L, totalDurationMillis)
+    val remainingMillis = (totalDurationMillis - elapsedMillis).coerceAtLeast(0L)
+
+    val remainingMinutes = ceil(remainingMillis / 60_000.0).toInt()
+    val progress = remainingMillis.toFloat() / totalDurationMillis.toFloat()
+
+    val displayValue = if (remainingMinutes >= 60) {
+        ceil(remainingMinutes / 60.0).toInt()
+    } else {
+        remainingMinutes
+    }
+
     BoxWithConstraints(
         contentAlignment = bubbleAlignment,
         modifier = Modifier
@@ -203,33 +232,46 @@ fun LiveLocationMessage(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .padding( top = 4.dp)
+                AnimatedVisibility(
+                    visible = displayValue != 0,
+                    enter = slideInVertically(
+                        initialOffsetY = { -it },
+                        animationSpec = tween(300)
+                    ) + fadeIn(animationSpec = tween(300)),
+                    exit = slideOutVertically(
+                        targetOffsetY = { -it },
+                        animationSpec = tween(250)
+                    ) + fadeOut(animationSpec = tween(250))
                 ) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(start = 10.dp, top = 4.dp, end = 56.dp)
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
                     ) {
-                        Text(
-                            text = "Трансляция геопозиции",
-                            fontFamily = SfProText,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.Black,
-                            letterSpacing = (-0.43).sp,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = 16.dp)
-                    ) {
-                        LiveLocationTimerRing(
-                            durationMinutes = message.durationMinutes,
-                            startedAt = message.startedAt,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(start = 10.dp, top = 4.dp, end = 56.dp)
+                        ) {
+                            Text(
+                                text = "Трансляция геопозиции",
+                                fontFamily = SfProText,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.Black,
+                                letterSpacing = (-0.43).sp,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 16.dp)
+                        ) {
+                            LiveLocationTimerRing(
+                                displayValue = displayValue,
+                                progress = progress
+                            )
+                        }
                     }
                 }
                 ReactionsBlock(
@@ -360,33 +402,11 @@ private fun MapImitation(
 
 @Composable
 fun LiveLocationTimerRing(
-    durationMinutes: Int,
-    startedAt: Long,
+    displayValue: Int,
+    progress: Float,
     modifier: Modifier = Modifier
 ) {
-    var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    LaunchedEffect(startedAt, durationMinutes) {
-        while (true) {
-            currentTimeMillis = System.currentTimeMillis()
-            val totalMillis = durationMinutes * 60_000L
-            if (currentTimeMillis >= startedAt + totalMillis) break
-            delay(1000L)
-        }
-    }
-
-    val totalDurationMillis = (durationMinutes * 60_000L).coerceAtLeast(1L)
-    val elapsedMillis = (currentTimeMillis - startedAt).coerceIn(0L, totalDurationMillis)
-    val remainingMillis = (totalDurationMillis - elapsedMillis).coerceAtLeast(0L)
-
-    val remainingMinutes = ceil(remainingMillis / 60_000.0).toInt()
-    val progress = remainingMillis.toFloat() / totalDurationMillis.toFloat()
-
-    val displayValue = if (remainingMinutes >= 60) {
-        ceil(remainingMinutes / 60.0).toInt()
-    } else {
-        remainingMinutes
-    }
 
     val strokeWidth = 2.dp
     val clampedProgress = progress.coerceIn(0f, 1f)
