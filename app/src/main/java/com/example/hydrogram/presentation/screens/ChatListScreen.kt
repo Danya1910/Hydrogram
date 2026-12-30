@@ -346,12 +346,7 @@ private fun Content(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(
-                                horizontal = 12.dp
-                            )
-                            .padding(
-                                top = 10.dp
-                            )
+                            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 20.dp)
                     ) {
                         CurrentVoiceMessageAndLocationWidget(
                             voiceState = activeMediaState,
