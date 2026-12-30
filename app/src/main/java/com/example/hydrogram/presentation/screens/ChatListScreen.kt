@@ -595,7 +595,7 @@ private fun ChatActionRow(
                 .shadow(
                     elevation = 20.dp,
                     shape = RoundedCornerShape(34.dp),
-                    clip = true,
+                    clip = false,
                     ambientColor = Color.Black.copy(alpha = 0.9f),
                 )
                 .clip(
