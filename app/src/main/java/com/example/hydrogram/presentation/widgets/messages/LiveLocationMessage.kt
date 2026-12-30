@@ -202,13 +202,10 @@ fun LiveLocationMessage(
                 .background(color = bubbleColor)
                 .combinedClickable(
                     onClick = {},
-                    onDoubleClick = {
-                        messageCallbacks.onDoubleClick(
-                            message.reactions?.get(messageData.mineId) != null
-                        )
-                    },
+                    onDoubleClick = null,
                     onLongClick = {
-                        messageCallbacks.onLongClick(false)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        messageCallbacks.onLongClick(isMine)
                     }
                 )
         ) {
@@ -223,8 +220,10 @@ fun LiveLocationMessage(
             ) {
                 MapImitation(
                     avatarUrl = senderAvatarUrl,
-                    onClick = {
-                        onMapClick()
+                    onClick = { onMapClick() },
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        messageCallbacks.onLongClick(isMine)
                     },
                     modifier = Modifier.fillMaxWidth(),
                     isTranslating = isActive,
@@ -289,6 +288,7 @@ fun LiveLocationMessage(
 private fun MapImitation(
     avatarUrl: String,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier,
     isTranslating: Boolean,
 ) {
@@ -303,9 +303,11 @@ private fun MapImitation(
                     topEnd = 16.dp,
                 )
             )
-            .clickable{
-                onClick()
-            }
+            .combinedClickable(
+                onClick = onClick,
+                onDoubleClick = null,
+                onLongClick = onLongClick,
+            )
     ) {
         Image(
             painter = painterResource(id = R.drawable.map),
