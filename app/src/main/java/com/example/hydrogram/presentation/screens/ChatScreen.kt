@@ -722,15 +722,18 @@ fun ChatScreen(
                             }
                             .alpha(if (menuSize == IntSize.Zero) 0f else 1f)
                     ) {
+                        val isLiveLocation = state.message is Message.LiveLocation
                         MessageActionMenu(
-                            onReactionClick = { reaction ->
-                                chatViewModel.toggleReaction(
-                                    reaction = reaction,
-                                    chatId = chatId,
-                                    messageId = state.message.messageId,
-                                )
-                                contextMenuState = null
-                            },
+                            onReactionClick = if (!isLiveLocation) {
+                                { reaction ->
+                                    chatViewModel.toggleReaction(
+                                        reaction = reaction,
+                                        chatId = chatId,
+                                        messageId = state.message.messageId,
+                                    )
+                                    contextMenuState = null
+                                }
+                            } else null,
                             onCopyClick = if (state.message.type == "text") {
                                 {
                                     CopyTextToClipboard(
@@ -740,10 +743,12 @@ fun ChatScreen(
                                     contextMenuState = null
                                 }
                             } else null,
-                            onAnswerClick = {
-                                currentMessageAnswer = state.message
-                                contextMenuState = null
-                            },
+                            onAnswerClick = if (!isLiveLocation) {
+                                {
+                                    currentMessageAnswer = state.message
+                                    contextMenuState = null
+                                }
+                            } else null,
                             onDeleteClick = {
                                 chatViewModel.deleteMessage(
                                     chatId = chatId,
