@@ -2512,10 +2512,12 @@ private fun MessageItem(
                 "liveLocation" -> {
 
                     val liveLocMsg = message as Message.LiveLocation
-                    val activeShareId = locationState.myLocation?.shareId ?: activeSession?.shareId
+                    val activeShareId = locationState.myLocation?.shareId?.takeIf { it.isNotBlank() }
+                        ?: activeSession?.shareId?.takeIf { it.isNotBlank() }
+
                     val isTranslatingNow = liveLocMsg.isActive &&
                             (locationState.isSharingMyLocation || locationState.myLocation != null) &&
-                            liveLocMsg.shareId == activeShareId
+                            (activeShareId == null || liveLocMsg.shareId == activeShareId)
 
                     LiveLocationMessage(
                         messageCallbacks = callbacks,
