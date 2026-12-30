@@ -101,6 +101,10 @@ import com.example.hydrogram.ui.theme.Red
 import com.example.hydrogram.ui.theme.SfProDisplay
 import com.example.hydrogram.ui.theme.SfProText
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 
 
 @Composable
@@ -300,27 +304,32 @@ private fun Content(
                         topPadding = animatedTopPadding,
                     )
                 } else {
-                    ChatsList(
-                        chats = chats,
-                        mineId = mineId,
-                        navController = navController,
-                        onChatLongClick = { chat, coordinates ->
-                            selectedChat = chat
-                            selectedChatCoordinates = coordinates
+                    Box(
+                        modifier = Modifier
+                            .haze(hazeState)
+                    ) {
+                        ChatsList(
+                            chats = chats,
+                            mineId = mineId,
+                            navController = navController,
+                            onChatLongClick = { chat, coordinates ->
+                                selectedChat = chat
+                                selectedChatCoordinates = coordinates
 
-                            val positionInRoot = coordinates.positionInRoot()
-                            contextMenuState = ChatContextMenuState(
-                                chat = chat,
-                                position = IntOffset(
-                                    positionInRoot.x.toInt(),
-                                    positionInRoot.y.toInt()
-                                ),
-                                size = coordinates.size.width,
-                                isMine = true
-                            )
-                        },
-                        topPadding = animatedTopPadding,
-                    )
+                                val positionInRoot = coordinates.positionInRoot()
+                                contextMenuState = ChatContextMenuState(
+                                    chat = chat,
+                                    position = IntOffset(
+                                        positionInRoot.x.toInt(),
+                                        positionInRoot.y.toInt()
+                                    ),
+                                    size = coordinates.size.width,
+                                    isMine = true
+                                )
+                            },
+                            topPadding = animatedTopPadding,
+                        )
+                    }
                 }
                 AnimatedVisibility(
                     visible = activeMediaState.message != null || hasActiveLocation,
@@ -421,7 +430,8 @@ private fun Content(
                     contextMenuState = null
                     selectedChat = null
                     selectedChatCoordinates = null
-                }
+                },
+                hazeState = hazeState
             )
         }
     }
@@ -569,15 +579,8 @@ private fun EmptyChatList(
 @Composable
 private fun ChatActionRow(
     onDeleteClick: () -> Unit,
+    hazeState: HazeState,
 ) {
-
-    val brush = Brush.linearGradient(
-        colors = listOf(
-            LightGrayBackground,
-            Color.White,
-            Color.White,
-        )
-    )
 
     Column(
         horizontalAlignment = Alignment.End,
@@ -589,23 +592,34 @@ private fun ChatActionRow(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .width(238.dp)
-                .clip(
-                    shape = RoundedCornerShape(34.dp),
-                )
                 .shadow(
-                    elevation = 12.dp,
-                    shape = CircleShape,
-                    clip = false,
+                    elevation = 20.dp,
+                    shape = RoundedCornerShape(34.dp),
+                    clip = true,
                     ambientColor = Color.Black.copy(alpha = 0.9f),
-                    spotColor = Color.Black.copy(alpha = 0.2f),
                 )
-                .background(
-                    brush = brush,
+                .clip(
+                    shape = RoundedCornerShape(34.dp)
+                )
+                .hazeChild(
+                    state = hazeState,
+                    style = HazeStyle(
+                        backgroundColor = LightGrayBackground,
+                        blurRadius = 10.dp,
+                        tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                        noiseFactor = 0.001f
+                    ),
                 )
                 .border(
-                    width = 0.4.dp,
-                    color = LightBlack.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(34.dp),
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.85f),
+                            Color.Black.copy(alpha = 0.06f),
+                            Color.White.copy(alpha = 0.55f),
+                        ),
+                    ),
+                    RoundedCornerShape(34.dp)
                 )
         ) {
             Column(
