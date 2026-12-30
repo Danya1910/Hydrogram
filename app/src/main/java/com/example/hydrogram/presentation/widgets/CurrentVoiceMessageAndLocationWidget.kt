@@ -109,12 +109,15 @@ fun CurrentVoiceMessageAndLocationWidget(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(40.dp),
-                ambientColor = Color.Black.copy(alpha = 0.16f),
-                spotColor = Color.Black.copy(alpha = 0.16f),
-            )
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = 24.dp.toPx()
+                shape = CircleShape
+                clip = false
+                ambientShadowColor = Color.Black
+                spotShadowColor = Color.Black
+            }
             .clip(
                 shape = CircleShape
             )
@@ -136,7 +139,7 @@ fun CurrentVoiceMessageAndLocationWidget(
                         Color.White.copy(alpha = 0.55f),
                     ),
                 ),
-                shape = RoundedCornerShape(40.dp)
+                shape = CircleShape
             )
             .graphicsLayer {
                 scaleX = scale
@@ -167,6 +170,7 @@ fun CurrentVoiceMessageAndLocationWidget(
                 modifier = Modifier
                     .height(40.dp)
                     .fillMaxWidth()
+
             ) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(
