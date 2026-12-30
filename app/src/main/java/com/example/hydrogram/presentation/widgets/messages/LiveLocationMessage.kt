@@ -141,15 +141,6 @@ fun LiveLocationMessage(
     }
 
 
-    LaunchedEffect(message.startedAt, message.durationMinutes) {
-        while (true) {
-            currentTimeMillis = System.currentTimeMillis()
-            val totalMillis = message.durationMinutes * 60_000L
-            if (currentTimeMillis >= message.startedAt + totalMillis) break
-            delay(1000L)
-        }
-    }
-
     val totalDurationMillis = (message.durationMinutes * 60_000L).coerceAtLeast(1L)
     val elapsedMillis = (currentTimeMillis - message.startedAt).coerceIn(0L, totalDurationMillis)
     val remainingMillis = (totalDurationMillis - elapsedMillis).coerceAtLeast(0L)
