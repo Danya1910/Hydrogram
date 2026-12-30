@@ -54,7 +54,11 @@ class LiveLocationViewModel @Inject constructor(
             val savedSession = locationRepository.getActiveSession()
             if (savedSession != null) {
                 _activeSession.value = savedSession
-                observeChatLocations(savedSession.chatId, savedSession.mineId, savedSession.friendId)
+                observeChatLocations(
+                    savedSession.chatId,
+                    savedSession.mineId,
+                    savedSession.friendId
+                )
 
                 if (savedSession.expiresAt > System.currentTimeMillis()) {
                     launchLocationStream(savedSession)
@@ -135,13 +139,15 @@ class LiveLocationViewModel @Inject constructor(
         friendAvatar: String,
         durationMinutes: Int = 15,
     ) {
+
+        val previousSession = _activeSession.value
         sharingJob?.cancel()
 
         val now = System.currentTimeMillis()
         val expiresAt = now + durationMinutes * 60_000L
         val shareId = now.toString()
 
-        val session = ActiveLocationSession(
+        val newSession = ActiveLocationSession(
             chatId = chatId,
             mineId = userId,
             friendId = friendId,
@@ -151,12 +157,22 @@ class LiveLocationViewModel @Inject constructor(
             expiresAt = expiresAt,
             shareId = shareId,
         )
-        _activeSession.value = session
+        _activeSession.value = newSession
 
         sharingJob = viewModelScope.launch {
+            val savedSession = previousSession ?: locationRepository.getActiveSession()
+            if (savedSession != null && savedSession.chatId != chatId) {
+                chatRepository.deactivateLiveLocationMessages(
+                    savedSession.chatId,
+                    savedSession.mineId
+                )
+                locationRepository.stopSharingLocation(savedSession.chatId, savedSession.mineId)
+            }
+
             chatRepository.deactivateLiveLocationMessages(chatId, userId)
 
-            locationRepository.saveActiveSession(session)
+            locationRepository.saveActiveSession(newSession)
+            observeChatLocations(chatId, userId, friendId)
             _uiState.update { it.copy(isSharingMyLocation = true) }
 
             try {
@@ -182,7 +198,7 @@ class LiveLocationViewModel @Inject constructor(
                 )
             } finally {
                 _uiState.update { it.copy(isSharingMyLocation = false) }
-                if (System.currentTimeMillis() >= session.expiresAt) {
+                if (System.currentTimeMillis() >= newSession.expiresAt) {
                     _activeSession.value = null
                     withContext(NonCancellable) {
                         chatRepository.deactivateLiveLocationMessages(chatId, userId)
@@ -210,7 +226,10 @@ class LiveLocationViewModel @Inject constructor(
                 if (System.currentTimeMillis() >= session.expiresAt) {
                     _activeSession.value = null
                     withContext(NonCancellable) {
-                        chatRepository.deactivateLiveLocationMessages(session.chatId, session.mineId)
+                        chatRepository.deactivateLiveLocationMessages(
+                            session.chatId,
+                            session.mineId
+                        )
                         locationRepository.clearActiveSession()
                     }
                 }
