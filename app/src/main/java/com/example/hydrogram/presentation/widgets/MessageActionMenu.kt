@@ -1,6 +1,5 @@
 package com.example.hydrogram.presentation.widgets
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -31,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hydrogram.R
-import com.example.hydrogram.presentation.util.glassEffect
 import com.example.hydrogram.ui.theme.LightBlack
 import com.example.hydrogram.ui.theme.LightGrayBackground
 import com.example.hydrogram.ui.theme.Red
@@ -44,10 +42,10 @@ import dev.chrisbanes.haze.hazeChild
 
 @Composable
 fun MessageActionMenu(
-    onReactionClick: (String) -> Unit,
+    onReactionClick: ((String) -> Unit)?,
     onCopyClick: (() -> Unit)? = null,
     onEditClick: (() -> Unit)? = null,
-    onAnswerClick: () -> Unit,
+    onAnswerClick: (() -> Unit)?,
     onDeleteClick: () -> Unit,
     hazeState: HazeState,
 ) {
@@ -68,70 +66,72 @@ fun MessageActionMenu(
         modifier = Modifier
             .padding(end = 25.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .padding(start = 35.dp, end = 16.dp)
-                .height(47.dp)
-                .shadow(
-                    elevation = 8.dp,
-                    shape = RoundedCornerShape(40.dp),
-                    ambientColor = Color.Black.copy(alpha = 0.16f),
-                    spotColor = Color.Black.copy(alpha = 0.16f),
-                )
-                .clip(
-                    shape = CircleShape
-                )
-                .hazeChild(
-                    state = hazeState,
-                    style = HazeStyle(
-                        backgroundColor = LightGrayBackground,
-                        blurRadius = 10.dp,
-                        tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
-                        noiseFactor = 0.001f
-                    ),
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.85f),
-                            Color.Black.copy(alpha = 0.06f),
-                            Color.White.copy(alpha = 0.55f),
+        onReactionClick?.let {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .padding(start = 35.dp, end = 16.dp)
+                    .height(47.dp)
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = RoundedCornerShape(40.dp),
+                        ambientColor = Color.Black.copy(alpha = 0.16f),
+                        spotColor = Color.Black.copy(alpha = 0.16f),
+                    )
+                    .clip(
+                        shape = CircleShape
+                    )
+                    .hazeChild(
+                        state = hazeState,
+                        style = HazeStyle(
+                            backgroundColor = LightGrayBackground,
+                            blurRadius = 10.dp,
+                            tint = HazeTint(color = LightGrayBackground.copy(alpha = 0.65f)),
+                            noiseFactor = 0.001f
                         ),
-                    ),
-                    shape = RoundedCornerShape(40.dp)
-                )
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp)
-                .align(
-                    alignment = Alignment.Start,
-                )
-        ) {
-            Box {
-                Spacer(
-                    modifier = Modifier
-                        .matchParentSize()
-                )
-                Spacer(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(1.dp)
-                        .clip(CircleShape)
-                )
-            }
-            listOfReactions.forEach { reaction ->
-                Text(
-                    text = reaction,
-                    fontFamily = SfProText,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 22.sp,
-                    modifier = Modifier
-                        .clickable {
-                            onReactionClick(reaction)
-                        }
-                )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.85f),
+                                Color.Black.copy(alpha = 0.06f),
+                                Color.White.copy(alpha = 0.55f),
+                            ),
+                        ),
+                        shape = RoundedCornerShape(40.dp)
+                    )
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 10.dp)
+                    .align(
+                        alignment = Alignment.Start,
+                    )
+            ) {
+                Box {
+                    Spacer(
+                        modifier = Modifier
+                            .matchParentSize()
+                    )
+                    Spacer(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .padding(1.dp)
+                            .clip(CircleShape)
+                    )
+                }
+                listOfReactions.forEach { reaction ->
+                    Text(
+                        text = reaction,
+                        fontFamily = SfProText,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 22.sp,
+                        modifier = Modifier
+                            .clickable {
+                                onReactionClick(reaction)
+                            }
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(5.dp))
@@ -179,16 +179,19 @@ fun MessageActionMenu(
                 modifier = Modifier
                     .fillMaxWidth()
             ) {
-                RowMessageAction(
-                    item = RowMessageActionItem(
-                        icon = R.drawable.ic_reply,
-                        title = "Ответить",
-                        onClick = {
-                            onAnswerClick()
-                        },
-                        color = LightBlack,
+                if(onAnswerClick != null) {
+                    RowMessageAction(
+                        item = RowMessageActionItem(
+                            icon = R.drawable.ic_reply,
+                            title = "Ответить",
+                            onClick = {
+                                onAnswerClick()
+
+                            },
+                            color = LightBlack,
+                        )
                     )
-                )
+                }
                 onCopyClick?.let {
                     RowMessageAction(
                         item = RowMessageActionItem(
@@ -218,7 +221,7 @@ fun MessageActionMenu(
                         icon = R.drawable.ic_trashbox,
                         title = "Удалить",
                         onClick = {
-                            onDeleteClick()
+                                onDeleteClick()
                         },
                         color = Red,
                     )
