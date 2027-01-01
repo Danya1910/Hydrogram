@@ -135,10 +135,8 @@ private fun Content(
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            searchViewModel.syncContacts()
-        }
+    ) { _ ->
+
     }
 
     LaunchedEffect(hasContactsPermission) {
@@ -180,13 +178,7 @@ private fun Content(
     }
 
     LaunchedEffect(Unit) {
-        val hasPermission = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.READ_CONTACTS
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (hasPermission) {
-            searchViewModel.syncContacts()
-        } else {
+        if (!hasContactsPermission) {
             permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
         }
     }
