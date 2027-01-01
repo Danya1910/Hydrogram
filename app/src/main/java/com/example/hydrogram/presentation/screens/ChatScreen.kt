@@ -806,6 +806,17 @@ fun ChatScreen(
 
         var showDeleteSelectionWidget by remember { mutableStateOf(false) }
 
+        BackHandler(enabled = true) {
+            if (showDeleteSelectionWidget) {
+                showDeleteSelectionWidget = false
+            } else if (showMore) {
+                showMore = false
+            } else {
+                currentFullSizeImageData = null
+            }
+        }
+
+
 
         val pagerState = rememberPagerState(
             initialPage = startIndex,
@@ -2082,6 +2093,15 @@ private fun Content(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    if(isAttachSelectionActive) {
+                        isAttachSelectionActive = false
+                    }
+                }
+                .navigationBarsPadding()
                 .imePadding()
         ) {
 
