@@ -2101,7 +2101,6 @@ private fun Content(
                         isAttachSelectionActive = false
                     }
                 }
-                .navigationBarsPadding()
                 .imePadding()
         ) {
 
