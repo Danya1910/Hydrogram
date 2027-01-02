@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,8 +81,6 @@ import com.example.hydrogram.presentation.navigation.Screen
 import com.example.hydrogram.presentation.states.ActiveVoiceState
 import com.example.hydrogram.presentation.states.InboxUiState
 import com.example.hydrogram.presentation.states.LocationUiState
-import com.example.hydrogram.presentation.states.MineState
-import com.example.hydrogram.presentation.states.UserState
 import com.example.hydrogram.presentation.util.ChatTimeFormatter
 import com.example.hydrogram.presentation.util.VideoPlayerManager
 import com.example.hydrogram.presentation.util.VoicePlayerManager
