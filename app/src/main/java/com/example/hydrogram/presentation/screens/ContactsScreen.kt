@@ -90,7 +90,6 @@ import com.example.hydrogram.presentation.util.formatLastSeen
 import com.example.hydrogram.presentation.util.openAppSettings
 import com.example.hydrogram.presentation.util.showToast
 import com.example.hydrogram.presentation.viewModel.SearchViewModel
-import com.example.hydrogram.presentation.widgets.BottomBar
 import com.example.hydrogram.presentation.widgets.SeparatorLine
 import com.example.hydrogram.ui.theme.Blue
 import com.example.hydrogram.ui.theme.LightBlack
