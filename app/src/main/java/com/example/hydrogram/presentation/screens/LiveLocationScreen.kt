@@ -1025,8 +1025,7 @@ private fun LocationActionButtonItem(
     text: String,
     timeToEnd: Int = 0,
     remainingMillis: Long = 0L,
-    totalDurationMillis: Long = 15 * 60_000L, // разобраться (скорее всего передавать на
-    // сколько будут транслировать гео
+    totalDurationMillis: Long = 15 * 60_000L,
     color: Color,
 ) {
 
