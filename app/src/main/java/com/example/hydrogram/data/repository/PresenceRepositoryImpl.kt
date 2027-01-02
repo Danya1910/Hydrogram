@@ -107,7 +107,8 @@ class PresenceRepositoryImpl @Inject constructor(
                 }
 
                 override fun onCancelled(error: DatabaseError) {
-                    close(error.toException())
+                    Log.e("PresenceRepository", "observeMultiplePresence cancelled: ${error.message}")
+                    close()
                 }
 
             })
