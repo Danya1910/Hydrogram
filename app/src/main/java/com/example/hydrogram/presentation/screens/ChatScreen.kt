@@ -775,7 +775,7 @@ fun ChatScreen(
                 animationSpec = tween(300)
             ) + fadeIn(animationSpec = tween(300)),
             exit = slideOutVertically(
-                targetOffsetY = { it }, // Уход вниз
+                targetOffsetY = { it },
                 animationSpec = tween(250)
             ) + fadeOut(animationSpec = tween(250)),
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -1983,7 +1983,7 @@ private fun Content(
                                         ContextMenuState(
                                             message = msg,
                                             position = pos,
-                                            isMine = msg.senderId == mineId, // Передаем реальный isMine!
+                                            isMine = msg.senderId == mineId,
                                             size = size
                                         )
                                     )
@@ -2202,7 +2202,7 @@ private fun Content(
                                     senderId = mineId,
                                     chatId = chatId,
                                     imageUri = imagesToSend.first(),
-                                    caption = text, // <-- Передаем подпись!
+                                    caption = text,
                                     replyData = reply?.toReplyData(),
                                     targetUserId = penpalData?.uid ?: "",
                                     senderName = mineName,
@@ -2213,7 +2213,7 @@ private fun Content(
                                     senderId = mineId,
                                     chatId = chatId,
                                     imagesUri = imagesToSend,
-                                    caption = text, // <-- Передаем подпись!
+                                    caption = text,
                                     replyData = reply?.toReplyData(),
                                     targetUserId = penpalData?.uid ?: "",
                                     senderName = mineName,
